@@ -2,8 +2,7 @@
 
 同一份工艺模型可以接收现场回执，也可以在虚拟时钟上跑完一个班次。
 
-首版以一张工单代表一个独立流转单元。支持多条顺序路线、共享资源、并行容量、停派、返工和报废。内核依赖 Chez Scheme、Swish 及其内嵌的 SQLite。工作台采用 Goeteia、AntV X6 和 Apache ECharts。Python 仅用于外部验收测试。
-
+首版以一张工单代表一个独立流转单元。支持多条顺序路线、共享资源、并行容量、停派、返工和报废。内核依赖 Chez Scheme、Swish 及其内嵌的 SQLite。工作台采用 Goeteia、AntV X6 和 Apache ECharts。
 ## MES Studio 可视化工作台
 
 已安装依赖时，执行 `make studio` 并打开 [http://127.0.0.1:7311](http://127.0.0.1:7311)。新检出项目先运行下面的命令。
