@@ -1,3 +1,4 @@
+import {projectId} from './projects.js'
 import {terminal} from './modeling.js'
 import { Graph, Shape } from '@antv/x6'
 import { $, svg, esc, machine, op, seconds } from './ui.js'
@@ -120,7 +121,7 @@ export function createRouteGraph(container, select) {
     draw(route,index,nodes) {
       trace=nodes
       selected=index
-      const k = 'mes.layout.' + JSON.stringify([route.id,...route.steps.map(s=>s.id),route.states,route.flows,nodes.map(n=>n.shape)])
+      const k = 'mes.layout.'+projectId+'.'+ JSON.stringify([route.id,...route.steps.map(s=>s.id),route.states,route.flows,nodes.map(n=>n.shape)])
       if (k!==key) {key=k; current=route; layout()}
       else if (route!==current) {
         current=route

@@ -8,7 +8,7 @@ const phases={pending:'待决策',future:'未投放',waiting:'等待派工',runn
 const eventNames={signaled:'业务决定',released:'投放工单',dispatched:'派工',completed:'工序完成',blocked:'暂停派工',unblocked:'恢复派工',failed:'加工失败',retried:'重新排队',scrapped:'报废'}
 const equipment={lathe:'数控车床',mill:'加工中心',inspect:'检测设备',robot:'工业机械臂',pack:'包装设备',stock:'物料托盘'}
 const colorDot = i => `<i class="color-dot" style="background:${orderColor(i)}"></i>`
-const control = (action,icon,title,disabled=false)=>`<button class="tool" data-act="${action}" title="${title}" aria-label="${title}" ${disabled?'disabled':''}>${svg(icon)}</button>`
+const control = (action,icon,title,disabled=false)=>`<button class="tool" type="button" data-act="${action}" title="${title}" aria-label="${title}" ${disabled?'disabled':''}>${svg(icon)}</button>`
 const opDuration = steps => seconds(steps.reduce((sum,s)=>sum+s.duration,0))
 export const jobsOf=run=>{
   const jobs=new Map(run.status.orders.map(o=>[o.id,o]))
@@ -86,17 +86,11 @@ export function tables({run,tab,jobs,mode}) {
 export function render(v) {
   const {mode,r,run,tab,jobs}=v, route=run.model.routes[r]
   $('boot').hidden=true
-  $('title').innerHTML=`${svg('Workflow')}<b>${esc(route.id)}</b><small>${route.steps.length} 道工序 · ${opDuration(route.steps)} s</small>`
+  $('title').innerHTML=`${svg('Workflow')}<b>${esc(route.id)}</b><small title="逐道工序的标准时长之和，不含等待和返工">${route.steps.length} 道工序 · 标准工时 ${opDuration(route.steps)} s</small>`
   tree(v)
   inspector(v)
-  $('events-badge').textContent=run.events.length
-  $('scrub').max=run.status.time_ms
-  $('total').textContent=clock(run.status.time_ms)
-  $('status').innerHTML=`${svg('CircleCheck')}${mode==='live'?'生产 R'+run.revision+' · 等待现场回执':mode==='history'?(run.revision?'生产回放 R'+run.revision+' · 相对时间':'已校验历史事件'):'模型校验通过'}<i></i>${svg('GitBranch')}v${run.model.version}`
   $('summary').innerHTML=`${svg('Layers')}${run.model.routes.length} 条路线 <i></i> ${run.model.resources.length} 台设备 <i></i> ${run.status.seq} 条事件`
   $('live-footer').textContent=`现场流 · ${jobs.filter(o=>o.phase==='running').length} 执行中，${jobs.filter(o=>o.phase==='waiting').length} 等待派工，${jobs.filter(o=>o.phase==='done').length} 已完工`
-  $('chart').hidden=!['gantt','load'].includes(tab)
-  $('table').hidden=!$('chart').hidden
   if (!$('table').hidden) tables(v)
 }
 

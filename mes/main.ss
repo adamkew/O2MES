@@ -4,7 +4,7 @@
 (library-directories (list (path-parent (path-parent (car (command-line))))))
 (import (swish json)
         (mes metamodel) (mes representation) (mes model) (mes plan) (mes journal) (mes calendar) (mes engine)
-        (mes analysis) (mes simulation) (mes live) (mes protocol))
+        (mes analysis) (mes simulation) (mes live) (mes protocol) (only (mes factory model) read-factory) (mes factory service))
 
 (define usage "Usage:
   mes metamodel [SCHEMA [INSTANCE]]
@@ -14,6 +14,10 @@
   mes simulate MODEL SCENARIO [DB]
   mes replay MODEL DB live|simulation
   mes serve MODEL DB PORT
+  mes factory MODEL SCENARIO [DB]
+  mes factory-study MODEL SCENARIO
+  mes factory-replay MODEL DB live|simulation
+  mes factory-serve MODEL DB PORT
   mes send PORT JSON")
 
 (define (with-db opener model path mode proc)
@@ -43,6 +47,15 @@
          (and (= n 4) (read-model (cadddr args))))]
       [(and (equal? op "plan") (= n 2))
        (plan-info (model->plan (read-model (cadr args))))]
+      [(and (equal? op "factory") (memv n '(3 4)))
+       (factory-simulate (read-factory (cadr args)) (read-scenario (caddr args))
+                         (if (= n 4) (cadddr args) ":memory:"))]
+      [(and (equal? op "factory-study") (= n 3))
+       (factory-study (read-factory (cadr args)) (read-scenario (caddr args)))]
+      [(and (equal? op "factory-replay") (= n 4))
+       (factory-replay (read-factory (cadr args)) (caddr args) (string->symbol (cadddr args)))]
+      [(and (equal? op "factory-serve") (= n 4))
+       (factory-serve (read-factory (cadr args)) (caddr args) (port-number (cadddr args)))]
       [(and (equal? op "simulate") (memv n '(3 4)))
        (let ([model (read-model (cadr args))] [scenario (read-scenario (caddr args))])
          (with-db open-journal model (if (= n 4) (cadddr args) ":memory:") 'simulation

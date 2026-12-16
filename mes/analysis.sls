@@ -106,7 +106,7 @@
         [done done] [scrapped scrapped] [open (- n done scrapped)]
         [resources (audit-capacity run)]
         [blocked (get status 'blocked)] [waits (reverse waits)]
-        [publishable (and (positive? n) (get status 'settled) (null? (get status 'blocked)))])))
+        [publishable (and (positive? done) (get status 'settled) (null? (get status 'blocked)))])))
 
   ;; Compare ordered event payloads AND time/causation. A state-only branch
   ;; can differ without changing the emitted command event, so check the

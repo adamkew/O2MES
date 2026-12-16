@@ -33,6 +33,15 @@
   (define (url id) (string-append "/api/runs/" id))
   (define (column rows key) (map (lambda (row) (field row key)) rows))
 
+  (let* ([inputs (get "/api/factory")] [cases (field inputs 'cases)]
+         [body (json:make-object [source (field inputs 'source)]
+                 [scenario (field (car cases) 'scenario)])]
+         [result (post "/api/factory" body)])
+    (assert (= 20 (length cases)))
+    (assert (= 100 (field result 'serial)))
+    (assert (field result 'fulfilled))
+    (json:set! body 'source "(factory bad)")
+    (reject (call studio 'POST "/api/factory" body)))
   (let ([sample (get "/api/preview")])
     (assert (equal? "" (field sample 'id)))
     (assert (= 17 (length (field sample 'events))))

@@ -1,3 +1,5 @@
+import {renderFactory,factoryFrame,factoryTree,factoryTables,factoryAction} from './factory.js'
+import {workspace,isFactory,projects,api,request,scene} from './projects.js'
 import {loadGoeteia} from '../.runtime/goeteia/rt/web.mjs'
 import {createRouteGraph} from './graph.js'
 import {createCharts} from './charts.js'
@@ -11,7 +13,6 @@ import {releaseView,elapsedArchive} from './releases.js'
 let editBehavior,editRelease,modalRevision
 let emit, graph, charts, view, modalJob, timer, liveResult, refreshing=false
 const dialog=$('dialog')
-const key=base=>'mes.draft.'+JSON.stringify(base)
 const hide=()=>dialog.close()
 function toast(text,error=false){
   const el=$('notice')
@@ -23,18 +24,58 @@ function toast(text,error=false){
 }
 function fail(text){
   if(dialog.open) $('problem').textContent=text
-  else if (!view) $('boot').textContent=text
+  else if (!view) {
+    $('boot').textContent=text+'　'
+    const home=document.createElement('a')
+    home.href='/?project=default'
+    home.textContent='返回默认项目'
+    $('boot').append(home)
+  }
   else toast(text,true)
 }
-async function api(path,body) {
-  try {
-    const response=await fetch(path, body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {})
-    return await response.json()
-  } catch {
-    return {ok:false,offline:true,error:'无法连接内核，请检查服务状态。执行结果未知时请先核对事件。'}
-  }
+function prepareMode(target){
+  clearInterval(polling)
+  if(target!=='live')liveResult=null
+  $('studio').classList.remove('expanded')
+  $('search').value=''
+  $('frame-info').textContent=''
+}
+function speed(duration){
+  // One complete factory shift should be watchable in tens of seconds.
+  const rates=[.1,.5,1,2,5,10,30,60,120,300,600,1200,2400]
+  while(duration/rates.at(-1)>45000) rates.push(rates.at(-1)*2)
+  const rate=duration>180000 ? rates.find(k=>duration/k<=45000) : (duration>0&&duration<2000 ? .1 : 1)
+  for(const el of document.querySelectorAll('.player button,.player input,.player select'))el.disabled=!duration
+  $('scrub').title=duration?'定位到仿真或回放时刻':'所有事件都发生在起点，请查看事件日志和工单'
+  $('rate').innerHTML=rates.map(k=>`<option value="${k}" ${k===rate?'selected':''}>${k}×</option>`).join('')
+  return rate
 }
 function draw(run,mode,tab,route,step) {
+  const project=workspace()
+  const live=mode==='live', factory=isFactory()
+  $('studio').dataset.family=project.family
+  $('project-name').textContent=project.name
+  $('resource-label').textContent=factory?'工厂资源':'模型资源'
+  $('scene').hidden=live||mode==='history'||project.cases.length===1
+  $('scene').innerHTML=project.cases.map(c=>`<option value="${esc(c.id)}" ${c.id===project.selected?'selected':''}>${esc(c.title)}</option>`).join('')
+  $('scene').title=scene().title+' · 选择项目场景'
+  $('boot').hidden=true
+  $('events-badge').textContent=run.events.length
+  $('scrub').max=run.status.time_ms
+  $('total').textContent=clock(run.status.time_ms)
+  $('status').innerHTML=`${svg('CircleCheck')}${live?'生产 R'+run.revision+' · 等待现场回执':
+    mode==='history'?(run.revision?'生产回放 R'+run.revision+' · 相对时间':'历史回放 · '+esc(run.scene)) :
+    mode==='sim'?(run.id?'仿真记录 · '+esc(run.scene):'草稿预览'):'草稿已保存'}<i></i>${svg('GitBranch')}${esc(run.model.name)} v${run.model.version}`
+  $('chart').hidden=!['gantt','load'].includes(tab)
+  $('table').hidden=!$('chart').hidden
+  if(factory){
+    view={run,mode,tab,r:0,s:0,jobs:run.status.orders}
+    renderFactory(view)
+    factoryTables(view)
+    if(!$('chart').hidden)charts.render(run,tab)
+    if(live){charts.cursor(-1);factoryFrame(view,null)}
+    return
+  }
   const r=Math.max(0,Math.min(route,run.model.routes.length-1))
   const s=Math.max(0,Math.min(step,run.model.routes[r].steps.length-1))
   const jobs=jobsOf(run)
@@ -51,11 +92,14 @@ function cursor(ms) {
   $('elapsed').textContent=clock(ms)
   $('scrub').value=ms
   $('scrub').style.setProperty('--pct',(ms/(+$('scrub').max||1))*100+'%')
-  charts.cursor(ms)
+  charts.cursor(view.mode==='model'?-1:ms)
 }
 // A missing row has not yet been released at the selected virtual time.
 function frame(positions, batch) {
   const {run,tab,r,planned}=view
+  view.batch=batch
+  if(isFactory())factoryFrame(view,batch)
+  else{
   view.jobs=positions ? planned.map(o=>positions.get(o.id)||{
     id:o.id,route:o.route,released_ms:o.released_ms,phase:'future'
   }) : planned
@@ -67,10 +111,22 @@ function frame(positions, batch) {
   }
   graph.progress(active,batch?.blocked)
   if(tab==='orders') tables(view)
+  const counts=phase=>view.jobs.filter(x=>x.phase===phase).length
+  $('frame-info').textContent=positions?`#${batch?.seq??0} · 加工 ${counts('running')} · 待决 ${counts('pending')} · 完工 ${counts('done')}`:'整次预览 · 播放查看过程'
+  for(const el of document.querySelectorAll('#orders [data-act=job]')){
+    const o=view.jobs[+el.dataset.arg]
+    el.classList.toggle('executing',!!o?.token||!!o?.ticket)
+    if(o)el.querySelector('small').textContent=positions?({pending:'待决策',future:'未投放',waiting:'等待',running:'执行中',held:'挂起',scrapped:'已报废',done:'已完工'})[o.phase]:o.route
+  }
+  }
   if(tab==='events'){
     const current=$('table').querySelector('tr.current')
     current?.classList.remove('current')
-    if(batch) $('table').querySelector('tbody').rows[batch.seq-1]?.classList.add('current')
+    if(batch){
+      const row=$('table').querySelector('tbody')?.rows[batch.seq-1]
+      row?.classList.add('current')
+      row?.scrollIntoView({block:'nearest'})
+    }
   }
 }
 
@@ -87,10 +143,11 @@ function modal(title,body,ok,onSubmit,large=false){
     if (onSubmit) onSubmit(Object.fromEntries(new FormData(e.target)))
   }
   if(!dialog.open) dialog.showModal()
+  dialog.scrollTop=0
 }
 function runs(list) {
   modal('历史回放', list.length ? list.map(run=>`<button type="button" class="run" data-act="open-run" data-arg="${esc(run.id)}">
-    ${svg('History')}<span><b>${esc(run.name)}</b><small>${new Date(run.created_ms).toLocaleString()} · ${run.seq} 条事件</small></span>
+    ${svg('History')}<span><b>${esc(run.name)} · ${esc(run.scene)}</b><small>${new Date(run.created_ms).toLocaleString()} · ${run.seq} 条事件</small></span>
     ${clock(run.time_ms)} ${svg('ChevronRight')}</button>`).join('') :
     '<p>还没有保存的仿真记录。点击「运行仿真」后即可在这里回放。</p>')
 }
@@ -103,11 +160,32 @@ function action(name,arg){
   if (!view) return
   if (Object.hasOwn(graph.tools,name)) return graph.tools[name]()
   const {run,mode,r,s,jobs}=view, live=mode==='live', edit=mode==='model'
-  const model=structuredClone(run.model), steps=model.routes[r].steps
   const studio=$('studio')
-  if(live&&['job','release','resource'].includes(name)) modalRevision=run.revision
+  if(live&&!dialog.open)modalRevision=run.revision
   switch(name){
     case 'bump':case 'confirm-publish':case 'confirm-rollback':return editRelease(name,arg)
+    case 'schema':return modal('制造元模型',schemaView(run),null,null,true)
+    case 'project':return projects(modal,fail,run)
+    case 'collapse-left':case 'show-left':return studio.classList.toggle('no-left')
+    case 'collapse-right':case 'show-right':return studio.classList.toggle('no-right')
+    case 'expand':return studio.classList.toggle('expanded')
+    case 'help':return modal('工作台使用帮助',`<h3>项目与建模</h3><p>点击顶部项目名切换、创建、复制或导入。模型与场景通过校验后保存到当前项目。生产只使用已发布的版本。</p>
+      <h3>仿真和回放</h3><p>运行仿真后自动播放并保存记录。使用播放条、上一步、下一步或点击甘特图定位时刻。动态状态来自内核的命令批次，负载和追溯展示整次运行的结果。</p>
+      <h3>现场回执</h3><p>生产不会自动完工。${isFactory()?'在当前派工里点选任务报工，在资源与人员中记录故障、保养和缺勤。':'在工单列表选择工单，按当前状态报工、处置或复核。'}</p>`)
+    case 'dsl':case 'scenario':{
+      const both=name==='dsl'
+      return modal(both?'编辑模型和场景':'编辑仿真场景',
+        (both?`<label>制造模型 · S-expression<textarea name="source" required spellcheck="false" rows="14">${esc(run.source)}</textarea></label>`:'')+
+        `<label>${esc(scene().title)} · 时间单位 ms<textarea name="scenario" required rows="7" spellcheck="false">${esc(run.scenario)}</textarea></label>
+         <label>另存场景（留空更新当前场景）<input name="sceneName" maxlength="100" placeholder="输入新场景名称"></label>`,
+        '校验并应用',d=>{const title=d.sceneName.trim()
+          emit('apply',{input:{source:both?d.source:run.source},scenario:d.scenario,route:0,step:0,
+            ...(title?{selected:crypto.randomUUID(),new_title:title}:{})})},true)
+    }
+  }
+  if(isFactory())return factoryAction(view,name,arg,{modal,command,apply,api,fail})
+  const model=structuredClone(run.model),steps=model.routes[r].steps
+  switch(name){
     case 'validation':
       modal('验证实验 · '+run.model.name,`<section id="report"></section>
         <p>使用当前草稿的同一场景运行两份模型。可粘贴基线 DSL，或选择示例对照。</p>
@@ -120,29 +198,10 @@ function action(name,arg){
         '运行实验',d=>emit('experiment',d.baseline),true)
       dialog.classList.add('engineering')
       return emit('experiment','')
-    case 'schema': return modal('制造元模型',schemaView(run),null,null,true)
     case 'trace': return modal('转换追踪',traceView(run,r),null,null,true)
     case 'signal':
       if(live) return command(['signal',modalJob.id,modalJob.ticket,modalJob.actions[+arg]])
       return
-    case 'help':
-      return modal('工作台使用帮助',`<h3>工艺建模</h3><p>点击工序卡片编辑属性，拖动画布上的设备调整位置，用左右箭头更改工序顺序。DSL 可同时编辑模型和仿真场景。草稿保存在本浏览器。</p>
-      <h3>仿真分析与历史回放</h3><p>运行仿真会保存一份独立记录。点选甘特图或拖动时间轴，查看对应时刻的在制工单。时间由事件日志决定。</p>
-      <h3>生产执行</h3><p>生产服务使用已发布的模型，独立于建模草稿。投单后从工单列表报告完工或失败，不会按时长自动完工。</p>`)
-    case 'project':
-      return modal(run.model.name,`<p>模型版本 v${model.version} · ${model.routes.length} 条路线 · ${model.resources.length} 台设备</p>
-        <label>当前模型<textarea readonly rows="10">${esc(run.source)}</textarea></label>
-        <div class="modal-actions"><button type="button" data-act="export" class="btn">${svg('ArrowDownToLine')} 导出模型</button>
-        <button type="button" data-act="export-scenario" class="btn">导出场景</button></div>`)
-    case 'export': case 'export-scenario': {
-      const a=document.createElement('a')
-      a.href=URL.createObjectURL(new Blob([name==='export'?run.source:run.scenario],{type:'text/plain'}))
-      a.download=name==='export'?'plant.scm':'scenario.scm'
-      a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); return
-    }
-    case 'collapse-left':case 'show-left': return studio.classList.toggle('no-left')
-    case 'collapse-right':case 'show-right':return studio.classList.toggle('no-right')
-    case 'expand':return studio.classList.toggle('expanded')
     case 'job':
       modalJob=jobs[+arg]
       return modal('工单 · '+modalJob.id,jobDetails(modalJob,live))
@@ -180,7 +239,7 @@ function action(name,arg){
   if(!edit) return
   switch(name){
     case 'behavior': editBehavior=behaviorEditor(view,modal,apply);return
-    case 'new-state':case 'remove-state':case 'new-flow':case 'remove-flow':return editBehavior(name,arg)
+    case 'override-flow':case 'new-state':case 'remove-state':case 'new-flow':case 'remove-flow':return editBehavior(name,arg)
     case 'examples':
       return modal('载入示例',`<p>用示例替换建模草稿，可通过撤销恢复。生产版本保持不变。</p>
         ${[['review','轴件复核 · 返修回车削'],['retest','轴件复核 · 直接复检'],['base','启动模型与原始场景']].map(([id,label])=>`<button class="run" type="button" data-act="example" data-arg="${id}">${svg('Boxes')}${label}</button>`).join('')}`)
@@ -209,17 +268,11 @@ function action(name,arg){
       if(steps[t]) { [steps[s],steps[t]]=[steps[t],steps[s]]; apply(model,r,t) }
       return
     }
-    case 'dsl':case 'scenario':{
-      const both=name==='dsl'
-      return modal(both?'编辑工艺 DSL':'仿真场景',
-       (both?`<label>工艺模型 · S-expression<textarea name="source" spellcheck="false" rows="14">${esc(run.source)}</textarea></label>`:'')+
-       `<label>仿真场景 · 时间单位 ms<textarea name="scenario" rows="7" spellcheck="false">${esc(run.scenario)}</textarea></label>`,
-       '校验并应用',d=>emit('apply',{input:{source:d.source||(!both?run.source:'')},scenario:d.scenario,route:0,step:0}),true)
-    }
   }
 }
 
 function emptyLive(base){
+  if(isFactory())return liveResult={...base,events:[],frames:[],status:{mode:'live',orders:[],runs:[],wip:[],offline:[],materials:[],stock:[],trace:[],serial:0,reworked:0,scrap:0,time_ms:0,seq:-1,performance:{resources:[],queues:[]}}}
   return liveResult={...base,events:[],frames:[],status:{mode:'live',orders:[],blocked:[],time_ms:0,seq:0}}
 }
 // Reconcile against the authoritative snapshot. Catch up using a cursor even
@@ -230,15 +283,25 @@ async function poll(done){
   try{
     const starting=liveResult
     const status=await api('/api/live',{query:'status'})
-    if(!status.ok) return done(null)
     if(starting!==liveResult) return
+    if(!status.ok) return done(null)
     let base=starting
     if(status.revision!==base.revision){
       base=await api('/api/active')
+      if(starting!==liveResult)return
       if(!base.ok||status.revision!==base.revision) return done(null)
       base.events=[]
       base.frames=[]
       if(dialog.open) {hide();toast('生产版本已切换，请重新核对工单。')}
+    }
+    if(isFactory()){
+      if(base.status?.seq===status.seq&&base===starting)return done(base)
+      const result=await api('/api/live',{query:'result',revision:status.revision})
+      if(starting!==liveResult)return
+      if(!result.ok)return done(null)
+      const {events,model,...details}=result
+      liveResult={...base,model,status:details,events,frames:[]}
+      return done(liveResult)
     }
     let events=base.events
     if(status.seq<events.length) events=[]
@@ -261,12 +324,22 @@ function listen(dispatch){
     const button=e.target.closest('[data-act]')
     if(button) {e.preventDefault(); emit(button.dataset.act, button.dataset.arg??'')}
   })
-  $('search').oninput=()=>view&&tree(view)
+  $('search').oninput=()=>view&&(isFactory()?factoryTree():tree(view))
+  $('scene').onchange=e=>{
+    const c=workspace().cases.find(c=>c.id===e.target.value)
+    e.target.value=scene().id
+    if(c&&c.id!==scene().id)emit('apply',{input:{source:view.run.source},scenario:c.scenario,selected:c.id,route:0,step:0})
+  }
   $('scrub').oninput=e=>emit('seek',+e.target.value)
   $('rate').onchange=e=>emit('rate',+e.target.value)
+  $('table').addEventListener('click',e=>{
+    if(view.mode==='live'||view.tab!=='events')return
+    const row=e.target.closest('tbody tr')
+    if(row)emit('seek',view.run.events[row.sectionRowIndex].time_ms)
+  })
   $('inspector').onsubmit=e=>{
     e.preventDefault()
-    if(view.mode!=='model') return
+    if(view.mode!=='model'||isFactory()) return
     const model=structuredClone(view.run.model)
     const route=model.routes[view.r], old=route.steps[view.s].id
     const changed=station(Object.fromEntries(new FormData(e.target)))
@@ -295,17 +368,18 @@ window.studio={
       $('report').parentElement.scrollTop=0
     }
   },
-  baseline(data){const input=dialog.querySelector('[name=baseline]');if(input) input.value=data.source},
+  baseline(data){const input=dialog.querySelector('[name=baseline]');if(input){input.value=data.source;emit('experiment',input.value)}},
   next(ms){return view.run.events.find(e=>e.time_ms>ms)?.time_ms??view.run.status.time_ms},
-  cache(base,data){try{localStorage.setItem(key(base),JSON.stringify(data))}catch{toast('本地存储不可用，草稿仅本次有效',true)}},
-  recall(base){try{return JSON.parse(localStorage.getItem(key(base)))}catch{return null}},
-  async request(path,body,callback){callback(await api(path,body))},
+  previous(ms){return view.run.events.findLast(e=>e.time_ms<ms)?.time_ms??0},
+  prepareMode,speed,request,setRate(rate){$('rate').value=rate},
+  draftData(compiled,spec){return {source:compiled.source,scenario:spec.scenario,selected:spec.selected,new_title:spec.new_title,cases:spec.cases}},
   poll(done){
     clearInterval(polling)
     poll(done)
     polling=setInterval(()=>view.mode==='live'?poll(done):clearInterval(polling),2000)
   },
   acknowledge(ack){
+    if(isFactory())return toast(ack.dispatches.length?`报工已记录，新增 ${ack.dispatches.length} 次派工`:'生产事件已记录')
     toast(ack.dispatches.length?ack.dispatches.map(d=>`${d.order} → ${d.resource} · token ${d.token}`).join('，'):'生产事件已记录')
   }
 }

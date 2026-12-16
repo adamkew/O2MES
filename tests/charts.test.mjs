@@ -25,6 +25,29 @@ test('release order defines colors even when dispatch order differs', () => {
   assert.equal(orderColor(5), orderColor(0))
 })
 
+test('factory dispatch tokens end once on interruption, rejection or report',()=>{
+  const data=run([
+    [0,'lot','@B1','MO','AX',1,'R'],
+    [0,'dispatched','@B1',2,'首件','QA',60000],
+    [100,'interrupted',2,'故障',59900],
+    [200,'dispatched','@B1',4,'首件','QA',59900],
+    [300,'rejected','@B1',4,'偏差'],
+    [400,'dispatched','@B1',6,'首件','QA',60000],
+    [450,'reported',4,1,0,0],
+    [500,'reported',6,1,0,0],
+  ])
+  data.model={assets:[{id:'QA',pool:'检验'},{id:'P',pool:'工人'}],
+    pools:[{id:'检验',kind:'machine'},{id:'工人',kind:'skill'}],
+    parts:[{id:'BUY',kind:'buy'},{id:'AX',kind:'make'}]}
+  const t=timeline(data)
+  assert.deepEqual(t.bars.map(b=>[b.start,b.end,b.state]),[[0,100,'failed'],[200,300,'failed'],[400,500,'completed']])
+  assert.deepEqual(t.rows.map(r=>[r.id,r.load]),[['QA',60]])
+  assert.ok(t.bars.every(b=>b.color===orderColor(0)))
+  t.duration=34330000
+  const axis=chartOption(t,'gantt',1120).xAxis
+  assert.equal(axis.axisLabel.formatter(24000000),'06:40')
+})
+
 test('release latency, parallel lanes, failures and retries use actual occupied time', () => {
   const {duration, bars, rows} = timeline(run([
     [100, 'released', 'B', 'r'], [130, 'released', 'A', 'r'],

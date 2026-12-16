@@ -11,7 +11,8 @@ export const traceOf=(run,r)=>run.plan.trace.filter(n=>n.route===run.model.route
   const {shape,events}=entity(run,n.kind).node
   return {...n,shape,edges:n.edges.map(e=>({...e,label:events?.find(a=>a.id===e.event)?.label??e.event}))}
 })
-const select=(items,value)=>items.map(k=>`<option value="${esc(k)}" ${value===k?'selected':''}>${esc(terminal(k))}</option>`).join('')
+const select=(items,value)=>(value===''?'<option value="">请选择</option>':'')+
+  items.map(k=>`<option value="${esc(k)}" ${value===k?'selected':''}>${esc(terminal(k))}</option>`).join('')
 
 export function fields(run,kind,item,options={}){
   const {scope={},prefix='',locked=[]}=options
@@ -45,15 +46,37 @@ export function readFields(run,kind,data,prefix=''){
 const button=(id,title,glyph,arg='')=>`<button type="button" class="btn" data-act="${id}" data-arg="${arg}">${svg(glyph)}${title}</button>`
 const remove=(kind,i)=>`<button class="tool" type="button" data-act="remove-${kind}" data-arg="${i}" aria-label="删除">${svg('Trash2')}</button>`
 
-export function schemaView({schema}){
+export function schemaView({schema,model,plan}){
+  const instances=new Map()
+  function visit(id,instance,parent='') {
+    const list=instances.get(id)||[]
+    list.push({instance,parent})
+    instances.set(id,list)
+    for(const c of schema.entities.find(e=>e.id===id).children){
+      for(const item of instance[c.key])visit(c.entity,item,instance.id??instance.name)
+    }
+  }
+  visit(schema.entities[0].id,model)
+  function values(e){
+    const list=instances.get(e.id)||[]
+    const label=({instance:x})=>x.id??x.name??(x.from?x.from+' → '+terminal(x.to):x.pool??x.part)
+    const defaults=e.id==='flow'&&plan?plan.trace.flatMap(n=>n.edges).filter(edge=>edge.implicit).length:0
+    const note=defaults?`<p>只统计显式转换。编译器另生成 ${defaults} 条默认转换，可在「行为建模」查看。</p>`:''
+    if(!list.length)return '<div class="entity-sample">当前模型 · 0 项</div>'+note
+    return `<details class="entity-items" data-entity="${esc(e.id)}">
+      <summary class="entity-sample">${svg('ChevronDown')}当前模型 · ${list.length} 项<span>${esc(list.slice(0,3).map(label).join('、'))}${list.length>3?'…':''}</span></summary>
+      <div class="fac-table"><table><thead><tr><th>所属</th>${e.fields.map(f=>`<th>${esc(f.label)}</th>`).join('')}</tr></thead>
+      <tbody>${list.map(({instance,parent})=>`<tr><td>${esc(parent||'根模型')}</td>${e.fields.map(f=>`<td>${esc(instance[f.key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    </details>${note}`
+  }
   const type=f=>f.type==='ref'?'→ '+f.targets.concat(f.constants).join(' / '):
-    f.type==='integer'?`整数 · ${f.min} – ${f.max}`:f.type==='id'?'唯一标识':'文本'
-  return `<div class="engineering-heading"><b>${esc(schema.name)} · v${schema.version}</b><small>元模型 / ${schema.entities.length} 个实体</small></div>
-    <div class="entity-grid">${schema.entities.map(e=>`<section><b>${svg('Box')}${esc(e.label)}<code>${esc(e.id)}</code></b>
+    f.type==='integer'?`整数 · ${f.min} – ${f.max}`:f.type==='id'?'标识符':'文本'
+  return `<div class="engineering-heading"><b>${esc(schema.name)} · v${schema.version}</b><small>${esc(model.name)} v${model.version} · ${schema.entities.length} 个实体类型</small></div>
+    <div class="entity-grid">${schema.entities.map(e=>`<section><b>${svg('Box')}${esc(e.label)}<code>${esc(e.id)}</code></b>${values(e)}
      ${e.node?`<div><code>${esc(e.node.shape)}</code><small>${esc(e.node.events?.map(a=>a.label).join(' / ')??'自定义事件')}</small></div>`:''}
      ${e.fields.map(f=>`<div><span>${esc(f.label)}</span><small>${esc(type(f))}</small></div>`).join('')}
      ${e.children.map(c=>`<div><code>${esc(c.key)}</code><small>包含 ${esc(c.entity)} [${c.min}..${c.max??'*'}]</small></div>`).join('')}</section>`).join('')}</div>
-    <p>属性类型、取值范围、引用目标与集合数量均来自 metamodels/manufacturing.scm。图形和 DSL 共享编译校验。</p>`
+    <p>实体与字段由 metamodels/${esc(schema.name)}.scm 定义。展开蓝色行可核对当前模型的全部实例和字段原值，包含关系的数量范围按单个父节点计算。</p>`
 }
 
 export function traceView(run,r){
@@ -74,6 +97,12 @@ export function traceView(run,r){
 export function behaviorEditor(view,modal,apply){
   const {run,r,s}=view, model=structuredClone(run.model), route=model.routes[r]
   const {states,flows,steps}=route
+  // Display the compiler's edges. Only reconstruct a fallback if an
+  // explicit edge is removed inside this as-yet uncompiled form.
+  const defaults=traceOf(run,r).filter(n=>n.kind==='step').flatMap(n=>
+    n.edges.map(e=>({from:n.id,event:e.event,to:e.implicit?e.to:
+      e.event==='fail'?'@held':steps[steps.findIndex(st=>st.id===n.id)+1]?.id??'@done'})))
+  const missing=()=>defaults.filter(d=>!flows.some(f=>d.from===f.from&&d.event===f.event))
   const collect=data=>{
     const ids=states.map((st,i)=>[st.id,data['s'+i+'-id']])
     const renamed=new Map(ids.filter(([old])=>old))
@@ -85,15 +114,26 @@ export function behaviorEditor(view,modal,apply){
   }
   const draw=()=>{
     modal('行为建模 · '+route.id,`
+      <p>本路线共 ${steps.length} 道工序。未覆盖的完工和失败事件沿用默认路径。</p>
+      <div class="behavior-defaults">${missing().map(d=>`<button type="button" data-act="override-flow" data-arg="${defaults.indexOf(d)}"
+        title="添加自定义转换">${esc(d.from)} · ${eventName(d.event)} → ${esc(terminal(d.to))} ${svg('SquarePen')}</button>`).join('')}</div>
       <div class="engineering-heading"><b>人工状态</b>${button('new-state','增加状态','Plus')}</div>
       <div class="state-list">${states.map((st,i)=>`<div>${fields(run,'state',st,{prefix:'s'+i+'-'})}${remove('state',i)}</div>`).join('')||
         '<p>人工状态可以等待复核、放行或其他业务决定，等待期间释放设备。</p>'}</div>
-      <div class="engineering-heading"><b>状态转换</b>${button('new-flow','增加转换','Plus')}</div>
+      <div class="engineering-heading"><b>自定义状态转换</b>${button('new-flow','增加转换','Plus')}</div>
       <div class="flow-list">${flows.map((f,i)=>`<div>${fields(run,'flow',f,{scope:route,prefix:'f'+i+'-'})}${remove('flow',i)}</div>`).join('')||
         '<p>当前使用默认流转。选择工序和触发事件可以覆盖默认路径。</p>'}</div>
       <p>工序支持 complete（完工）与 fail（失败），人工状态可填写自定义事件。超出允许次数会报废工单。状态与转换一起校验。</p>`,
       '校验并应用',data=>{collect(data);apply(model)},true)
     const form=$('modal-form')
+    form.querySelectorAll('.state-list input').forEach((input,i)=>{
+      input.oninput=()=>{
+        // Keep option values stable until collect() renames the edges.
+        for(const option of form.querySelectorAll('.flow-list option')){
+          if(option.value===states[i].id)option.textContent=input.value
+        }
+      }
+    })
     form.querySelectorAll('.flow-list>div').forEach((row,i)=>{
       const from=row.querySelector('select'), event=row.querySelector('input')
       const choose=()=>{
@@ -103,7 +143,7 @@ export function behaviorEditor(view,modal,apply){
         const control=document.createElement(rules?'select':'input')
         control.name=event.name
         control.required=true
-        if(rules) control.innerHTML=select(rules.map(r=>r.id),value)
+        if(rules) control.innerHTML=rules.map(r=>`<option value="${esc(r.id)}" ${r.id===value?'selected':''}>${esc(r.label)} · ${esc(r.id)}</option>`).join('')
         else {control.maxLength=event.maxLength;control.value=value}
         current.replaceWith(control)
         const check=()=>{
@@ -123,8 +163,18 @@ export function behaviorEditor(view,modal,apply){
   draw()
   return (name,arg)=>{
     collect(Object.fromEntries(new FormData($('modal-form'))))
-    if(name==='new-state') states.push({id:'复核'+(states.length+1)})
-    if(name==='new-flow') flows.push({from:steps[s].id,event:'fail',to:states[0]?.id??'@scrap',limit:0})
+    if(name==='new-state'){
+      let i=states.length+1
+      while([...states,...steps].some(x=>x.id==='复核'+i))i++
+      states.push({id:'复核'+i})
+    }
+    if(name==='new-flow'||name==='override-flow'){
+      const open=missing()
+      const first=name==='override-flow'?open.find(d=>defaults.indexOf(d)===+arg):open.find(d=>d.from===steps[s].id&&d.event==='fail')??
+        (states.length?{from:states[0].id,event:'',to:steps[s].id}:open[0])
+      if(!first){$('problem').textContent='已有全部工序事件，请先增加人工状态或编辑已有转换。';return}
+      flows.push({...first,to:first.to==='@held'?states[0]?.id??'':first.to,limit:0})
+    }
     if(name==='remove-state'){
       const id=states[+arg].id
       if(flows.some(f=>f.from===id||f.to===id)){
@@ -147,7 +197,7 @@ export function validationView(report){
   const decision=f=>f?.decision?`${esc(f.decision.from)} — ${esc(eventName(f.decision.event))} → ${esc(terminal(f.decision.to))}`:
     f?'#'+f.seq+' 批次状态变化':'无'
   return `<div class="diagnosis ${candidate.publishable?'':'warning'}">${svg('CircleCheck')}
-      ${candidate.publishable?'结构检查通过，场景已结束':'结构通过，发布前需投放工单、结束全部工单并恢复停派资源'}</div>
+      ${candidate.publishable?'结构检查通过，场景已结束':'发布前需要合格产出、结清工单并恢复停派资源'}</div>
     <div class="compare-grid">${baseline?card('基线',baseline):''}${card('当前草稿',candidate)}</div>
     ${baseline?`<div class="comparison"><b>首个事件差异</b>
       ${first_event?`<p>基线　${event(first_event.before)}</p><p>草稿　${event(first_event.after)}</p>`:'<p>有序事件一致</p>'}

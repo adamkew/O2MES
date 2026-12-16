@@ -4,7 +4,7 @@
 
 ;; Production commands and activation share a single serialized writer.
 (define (main http-port tcp-port dir model-path scenario-path)
-  (let* ([writer (make-deployment dir (read-model model-path)
+  (let* ([writer (make-project-writer dir (read-model model-path)
                    (call-with-input-file scenario-path get-string-all))]
          [parent self])
     (spawn&link

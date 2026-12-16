@@ -27,5 +27,6 @@ export const machine = id => /robot|机械臂/i.test(id) ? 'robot' : /qa|cmm|检
   : /stock|原料/i.test(id) ? 'stock' : 'lathe'
 export function clock(ms) {
   const t = Math.floor(ms / 1000)
-  return [Math.floor(t / 60),t%60].map(n => String(n).padStart(2,'0')).join(':')
+  if(ms>0&&ms<1000)return '00:00.'+String(Math.floor(ms)).padStart(3,'0')
+  return (t>=3600?[Math.floor(t/3600),Math.floor(t/60)%60,t%60]:[Math.floor(t/60),t%60]).map(n => String(n).padStart(2,'0')).join(':')
 }

@@ -9,7 +9,7 @@ export function releaseView(run,catalog,modal,apply,emit){
   const last=Math.max(0,...releases.filter(r=>r.name===name).map(r=>r.version))
   const summary=`${esc(name)} · v${version}`
   const note='<label>变更说明<input name="note" maxlength="100" required placeholder="说明本次变更的原因"></label>'
-  const confirm='切换要求当前没有在制工单和停派资源。系统会保留旧日志，新版本从空生产日志开始。'
+  const confirm=run.model.parts?'工厂切版前须清空在制、离线和隔离状态。已有流水将用新模型验证并保留，不兼容时会拒绝切版。':'切换要求当前没有在制工单和停派资源。系统会保留旧日志，新版本从空生产日志开始。'
   function list(){
     modal('版本发布',`
       <div class="engineering-heading">
@@ -52,7 +52,7 @@ export function elapsedArchive(run){
   for(const frame of [copy.status,...copy.frames]){
     frame.time_ms-=base
     for(const o of frame.orders){
-      for(const key of ['released_ms','started_ms','ended_ms']) if(o[key]!=null) o[key]-=base
+      for(const key of ['released_ms','started_ms','ended_ms','closed','start','due']) if(typeof o[key]==='number') o[key]-=base
     }
   }
   for(const event of copy.events) event.time_ms-=base

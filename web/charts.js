@@ -15,7 +15,10 @@ export function timeline(run, now = 0) {
   const {model, status, events} = run
   const live = status.mode === 'live'
   const origin = live ? events[0]?.time_ms ?? status.time_ms : 0
-  const rows = model.resources.map(({id, capacity}) => ({id, capacity, busy: 0, lanes: 1}))
+  const factory=!!model.parts
+  const resources=factory?model.assets.filter(a=>model.pools.some(p=>p.id===a.pool&&p.kind==='machine'))
+    .map(a=>({id:a.id,capacity:1})):model.resources
+  const rows = resources.map(({id, capacity}) => ({id, capacity, busy: 0, lanes: 1}))
   const byId = new Map(rows.map((row, i) => [row.id, i]))
   const slots = rows.map(() => [])
   const orders = new Map()
@@ -27,7 +30,10 @@ export function timeline(run, now = 0) {
   for (const o of [...status.orders].sort((a, b) => a.released_ms - b.released_ms)) {
     if (!orders.has(o.id)) orders.set(o.id, orders.size)
   }
+  const skus=new Map()
+  const products=model.parts?.filter(p=>p.kind!=='buy').map(p=>p.id)??[]
   for (const {time_ms, event} of events) {
+    if(factory&&event[0]==='lot')skus.set(event[1],event[3])
     const [kind, order, token, step, resource] = event
     if (kind === 'dispatched') {
       const row = byId.get(resource)
@@ -39,16 +45,17 @@ export function timeline(run, now = 0) {
       slots[row][lane] = token
       rows[row].lanes = slots[row].length
       const bar = {row, lane, order, token, step, resource, start: time_ms - origin,
-        color: orderColor(orders.get(order) ?? 0), state: 'running'}
+        color: orderColor(factory?products.indexOf(skus.get(order)):orders.get(order) ?? 0), state: 'running'}
       active.set(token, bar)
       bars.push(bar)
-    } else if (kind === 'completed' || kind === 'failed') {
-      const bar = active.get(token)
-      if (!bar || bar.order !== order) continue
+    } else if (factory?['reported','interrupted','rejected'].includes(kind):['completed','failed'].includes(kind)) {
+      const key=factory&&kind!=='rejected'?order:token
+      const bar=active.get(key)
+      if(!bar||(!factory&&bar.order!==order))continue
       bar.end = time_ms - origin
-      bar.state = kind
+      bar.state = factory?(kind==='reported'?'completed':'failed'):kind
       slots[bar.row][bar.lane] = null
-      active.delete(token)
+      active.delete(key)
     }
   }
   const last = Math.max(status.time_ms, events.at(-1)?.time_ms ?? 0)
@@ -62,12 +69,18 @@ export function timeline(run, now = 0) {
 }
 
 const font = "system-ui, -apple-system, 'PingFang SC', sans-serif"
-const top = 34, bottom = 10
-const seconds = ms => (ms / 1000) + 's'
+const top = 29, bottom = 7
+const seconds = ms => ms>=3600000?+(ms/3600000).toFixed(2)+'h':(ms/1000)+'s'
+const hourMinute = ms => [Math.floor(ms/3600000),Math.floor(ms/60000)%60]
+  .map(n=>String(n).padStart(2,'0')).join(':')
 const percent = n => Math.round(n * 10) / 10 + '%'
 
 function tickSpacing(duration, width) {
   const raw = Math.max(1, duration / Math.max(2, Math.floor((width - 145) / 74)))
+  if(duration>=3600000){
+    const minutes=[1,2,5,10,15,20,30,60,90,120,180,240,360,480,720,1440].find(m=>m*60000>=raw)
+    if(minutes)return minutes*60000
+  }
   const unit = 10 ** Math.floor(Math.log10(raw))
   return [1, 2, 5, 10].find(n => n * unit >= raw) * unit
 }
@@ -109,7 +122,7 @@ function loadChart(rows) {
     data: rows.map(row => row.load),
     label: {
       show: true, position: 'right', distance: 8, color: '#395374',
-      fontSize: 12, fontWeight: 600, formatter: p => percent(p.value),
+      fontSize: rows.length>8?10:12, fontWeight: 600, formatter: p => percent(p.value),
     },
   }
 }
@@ -125,13 +138,14 @@ export function chartOption(data, tab, width) {
     xAxis: {
       type: 'value', position: 'top', min: 0, max, interval,
       axisLine: {show: false}, axisTick: {show: false},
-      axisLabel: {color: '#74849e', fontSize: 11, margin: 12, formatter: load ? percent : seconds},
+      axisLabel: {color: '#74849e', fontSize: 11, margin: 10, formatter: load ? percent :
+        (duration>=3600000 && interval%60000===0 ? hourMinute : seconds)},
       splitLine: {lineStyle: {type: [3, 3], color: '#dde5f0'}},
     },
     yAxis: {
       type: 'category', inverse: true, data: rows.map(row => row.id),
       axisLine: {show: false}, axisTick: {show: false},
-      axisLabel: {color: '#42516b', fontSize: 12, fontWeight: 500, margin: 16,
+      axisLabel: {color: '#42516b', interval: 0, fontSize: rows.length>8?10:12, fontWeight: 500, margin: 16,
         width: width < 520 ? 66 : 82, overflow: 'truncate'},
       splitLine: {show: true, lineStyle: {color: '#eef2f7'}},
     },
@@ -193,6 +207,7 @@ export function createCharts(el, seek) {
 
   function render(run, nextTab) {
     data = timeline(run, Date.now())
+    el.style.minHeight = (top+bottom+data.rows.length*(data.rows.length>8?11:16))+'px'
     tab = nextTab
     resize()
   }

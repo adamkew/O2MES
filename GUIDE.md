@@ -1,12 +1,18 @@
 # O2MES · 基于 MDSE 的制造执行系统开发与运行平台
 
-同一份工艺模型可以接收现场回执，也可以在虚拟时钟上跑完一个班次。两种模式都调用 [submit!](mes/engine.sls) 和 [transition](mes/domain.sls)。工艺顺序、资源容量、排队、完工和返工规则只在领域层实现一次。
+同一份工艺模型可以接收现场回执，也可以在虚拟时钟上跑完一个班次。两种模式都调用 [submit!](mes/engine.sls)。路线项目使用 [transition](mes/domain.sls)，工厂项目使用 [factory-transition](mes/factory/domain.sls)。同一项目内的工艺顺序、资源容量、排队、完工和返工规则只在领域层实现一次。
 
 每张工单代表一个独立流转单元。支持多路线、共享产能、条件分支、人工复核、限次返工和报废。内核依赖 Chez Scheme、Swish 及其内嵌的 SQLite。工作台采用 Goeteia、AntV X6 和 Apache ECharts。Python 仅用于外部验收测试。
 
+## 跑通一座精密加工与装配参考工厂
+
+安装后运行 `make studio`，点左上角项目名称选择[精密传动组件工厂](http://127.0.0.1:7311/?project=factory)。S01 从一张订单生成 4 张工单和 51 个转移批，三条零件路线齐套后完成 100 套总装、检测、包装和入库。切换 S03 可以查看少一件轴套时的等待现场，切换 S18 可按原料批号查召回范围。
+
+[工厂指南与 20 项验收](docs/factory.md)介绍工厂元模型、跨工单物料关系、仿真、独立执行服务和 SQLite 重放。工厂和下文的单路线项目分别绑定自己的模型与日志。
+
 ## 从建模到生产发布
 
-阅读[建模与发布指南](docs/mdse.md)或在 [O2MES Studio](http://127.0.0.1:7311) 打开「模型工程 → 载入示例 → 轴件复核 · 返修回车削」。进入「验证实验」，选择「直接复检」并运行。同一场景下，第 14 秒的返修决定分别派往 CNC 和 QA，完工时间为 29 秒和 19 秒。
+阅读[建模与发布指南](docs/mdse.md)或打开[轴件复核 · 返修回车削](http://127.0.0.1:7311/?project=review)。进入「验证实验」，选择「直接复检」。同一场景下，第 14 秒的返修决定分别派往 CNC 和 QA，完工时间为 29 秒和 19 秒。
 
 ![同一制造模型的工艺分支、人工复核、限次返工与甘特图](docs/review.png)
 
@@ -61,6 +67,8 @@ make studio
 
 ### 试跑一个班次
 
+在左上角选择「精密加工单元」。参阅[多项目操作与验证](docs/projects.md)了解项目复制、导入导出、数据隔离和场景切换。
+
 1. **工艺建模**。选择「传动轴加工」，单击「精密铣削」，修改标准时长并应用。图形编辑和 DSL 编辑都经过同一个 Chez 编译器，校验通过后自动用内存 SQLite 预演。拖动卡片仅调整布局，左右箭头修改工序顺序。编辑 DSL 时可以同时改路线和引用它的场景。
 2. **仿真分析**。点击「运行仿真」保存独立的 SQLite 日志。未修改的[示例模型](examples/studio.scm)和[场景](examples/studio-shift.scm)含 5 张工单、4 台设备，虚拟时长 102 秒，共 39 条事件。颜色按投放顺序分配。甘特图和负载图展示整段轨迹，播放指针、工序高亮及工单列表跟随虚拟时间。点击甘特图或拖动滑块跳转，单步按钮跳到下一个有事件的时刻。
 3. **历史回放**。选择已保存的仿真，在原模型上核对日志后回放。相同毫秒按事件序号推进，一条命令及其连带派工一次显示。Goeteia 只合并已验证的工单变化，状态转换全部由后端计算。建模预览不写入历史。
@@ -68,10 +76,12 @@ make studio
 
 ### 数据和端口
 
-- 建模草稿与节点位置自动保存在当前浏览器的 localStorage。点击左上项目名称可导出模型和场景。运行仿真不会发布模型到生产。在「版本发布」中切换生产模型。另建独立工作台时可指定启动参数，例如 `STUDIO_MODEL=examples/plant.scm STUDIO_SCENARIO=examples/shift.scm make studio STUDIO_DATA=.runtime/other`。
+- 草稿与场景通过校验后写入服务端 SQLite。节点位置按项目保存在当前浏览器。运行仿真不会发布到生产。另建独立工作台时可指定启动参数，例如 `STUDIO_MODEL=examples/plant.scm STUDIO_SCENARIO=examples/shift.scm make studio STUDIO_DATA=.runtime/other`。
 - 工作台只在回环地址提供 HTTP `7311` 和 TCP JSON `7312`，同一个 Swish 进程持有两者。初始生产库为 `.runtime/studio/live.db`，后续发布由 `releases.db` 定位独立日志，仿真索引为 `studio-index.db`，每次保存的仿真都有独立 UUID 数据库。原有 `make serve` 使用的 `7310` 和 `.runtime/live.db` 保持独立。可在启动时指定 `STUDIO_PORT`、`STUDIO_TCP_PORT` 和 `STUDIO_DATA`。使用 Ctrl+C 停止前台进程。
 - 面向受信任的本机桌面用户，采用同源 HTTP JSON，未提供跨机认证和 TLS。不要将原始生产接口直接暴露到局域网。工作台不会把历史派工重新发送给设备。
 - [Goeteia 主程序](web/studio.ss)负责工作台布局、模式切换、编辑事务和回放时钟。[浏览器适配器](web/bridge.js)连接原生表单、[X6 画布](web/graph.js)、[ECharts](web/charts.js)与 HTTP。[Swish 接口](mes/studio.sls)调用原有模型编译器、仿真器、日志回放和 TCP 命令入口。
+
+以下旧路径默认作用于「精密加工单元」。其他项目通过 `/api/projects/{id}/...` 访问，TCP 7312 固定服务默认项目。
 
 | HTTP 路径 | 功能 |
 |---|---|

@@ -16,7 +16,16 @@ serve:
 	@mkdir -p .runtime
 	./bin/mes serve "$(MODEL)" "$(DB)" "$(PORT)"
 
-test: test-core test-network
+test: test-core test-factory test-network
+
+.PHONY: test-factory factory
+factory:
+	./bin/mes factory examples/factory/precision.scm examples/factory/S01.scm
+
+test-factory:
+	"$(SCHEME_BIN)" --script tests/factory-model.ss
+	./scripts/swish tests/factory-engine.ss
+	"$(PYTHON)" tests/factory.py $(if $(FACTORY_RESULTS),"$(FACTORY_RESULTS)")
 
 test-semantics:
 	"$(SCHEME_BIN)" --script tests/metamodel.ss
@@ -35,6 +44,8 @@ test-core: test-semantics
 	"$(PYTHON)" tests/cli.py
 
 test-network:
+	"$(PYTHON)" tests/projects.py
+	"$(PYTHON)" -B tests/factory_network.py
 	"$(PYTHON)" tests/network.py
 	"$(PYTHON)" tests/http_transport.py
 	"$(PYTHON)" tests/releases.py
