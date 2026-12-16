@@ -1,0 +1,10 @@
+.runtime/
+*.db
+*.db-shm
+*.db-wal
+*.so
+*.wpo
+.DS_Store
+node_modules/
+web/dist/
+test-results/

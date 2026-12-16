@@ -1,0 +1,54 @@
+SCHEME_BIN ?= scheme
+PYTHON ?= python3
+MODEL ?= examples/plant.scm
+SCENARIO ?= examples/shift.scm
+DB ?= .runtime/live.db
+PORT ?= 7310
+
+.PHONY: demo bootstrap serve test test-core test-network
+demo:
+	./bin/mes simulate "$(MODEL)" "$(SCENARIO)"
+
+bootstrap:
+	SCHEME_BIN="$(SCHEME_BIN)" ./scripts/bootstrap.sh
+
+serve:
+	@mkdir -p .runtime
+	./bin/mes serve "$(MODEL)" "$(DB)" "$(PORT)"
+
+test: test-core test-network
+
+test-core:
+	"$(SCHEME_BIN)" --script tests/model.ss
+	"$(SCHEME_BIN)" --script tests/calendar.ss
+	"$(SCHEME_BIN)" --script tests/domain.ss
+	./scripts/swish tests/journal.ss
+	./scripts/swish tests/engine.ss
+	./scripts/swish tests/protocol.ss
+	./scripts/swish tests/studio.ss
+	"$(PYTHON)" tests/cli.py
+
+test-network:
+	"$(PYTHON)" tests/network.py
+	"$(PYTHON)" tests/http_transport.py
+
+STUDIO_PORT ?= 7311
+STUDIO_TCP_PORT ?= 7312
+STUDIO_DATA ?= .runtime/studio
+.PHONY: bootstrap-web web-build studio test-web test-all
+
+bootstrap-web:
+	./scripts/bootstrap-web.sh
+
+web-build:
+	npm run build
+
+studio: web-build
+	./bin/studio "$(STUDIO_PORT)" "$(STUDIO_TCP_PORT)" "$(STUDIO_DATA)"
+
+test-web: web-build
+	npm test
+	"$(PYTHON)" tests/studio-http.py
+	npm run test:browser
+
+test-all: test test-web

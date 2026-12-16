@@ -1,0 +1,79 @@
+(library (mes live)
+  (export serve! serve-with-ready! send-request)
+  (import (chezscheme) (swish erlang) (swish gen-server) (swish io)
+          (mes engine) (mes journal) (mes protocol))
+
+  ;; No synthetic timer in live mode. The caller receives the committed work
+  ;; and can reconcile outstanding tokens via status and the events cursor.
+  (define (live-device time actions) actions)
+
+  (define (start-writer model db)
+    (define (init engine) (vector 'ok engine))
+    (define (handle-call line from engine)
+      (vector 'reply (handle-request model db engine line) engine))
+    (define (handle-cast msg engine) (vector 'no-reply engine))
+    (define (handle-info msg engine) (vector 'no-reply engine))
+    (define (terminate reason engine) 'ok)
+    (let ([engine (restore-engine model db 'live erlang:now live-device)])
+      (match (gen-server:start&link #f engine)
+        [#(ok ,writer) writer]
+        [,reason (error 'serve! "cannot start writer" reason)])))
+
+  (define (write-line op text)
+    (put-bytevector op (string->utf8 text))
+    (put-u8 op 10)
+    (flush-output-port op))
+
+  ;; Only a newline-terminated request can have effects. Bound input per client.
+  (define (read-request ip)
+    (let-values ([(op bytes) (open-bytevector-output-port)])
+      (let loop ([size 0])
+        (let ([b (get-u8 ip)])
+          (cond
+            [(eof-object? b) b]
+            [(and (= b 10) (= size 0)) ""]
+            [(= b 10) (get-string-all (open-bytevector-input-port (bytes)
+                                       (make-transcoder (utf-8-codec) 'none 'raise)))]
+            [(>= size 65536) (error 'read-request "frame exceeds 64 KiB")]
+            [else (put-u8 op b) (loop (+ 1 size))])))))
+
+  (define (serve-client writer ip op)
+    (guard (e [else (void)]) ; broken, oversized or invalid UTF-8 connection
+      (let loop ()
+        (let ([line (read-request ip)])
+          (unless (eof-object? line)
+            (write-line op (render-json (gen-server:call writer line 'infinity)))
+            (loop)))))
+    (close-port ip)
+    (close-port op))
+
+  (define (serve! model db port)
+    (serve-with-ready! model db port
+      (lambda (actual)
+        (printf "{\"port\":~a}\n" actual)
+        (flush-output-port (current-output-port)))))
+
+  (define (serve-with-ready! model db port ready!)
+    (require-file-journal! db)
+    (let* ([writer (start-writer model db)]
+           [listener (listen-tcp "127.0.0.1" port self)])
+      (ready! (listener-port-number listener))
+      (let loop ()
+        (receive
+          [#(accept-tcp ,@listener ,ip ,op)
+           (spawn (lambda () (serve-client writer ip op)))
+           (loop)]
+          [#(accept-tcp-failed ,@listener ,who ,code)
+           (error 'serve! "accept failed" who code)]))))
+
+  (define (send-request port text)
+    (let-values ([(ip op) (connect-tcp "127.0.0.1" port)])
+      (let ([in (transcoded-port ip (make-transcoder (utf-8-codec)))])
+        (dynamic-wind void
+          (lambda ()
+            (write-line op (render-json (parse-json text)))
+            (let ([line (get-line in)])
+              (when (eof-object? line) (error 'send-request "connection closed without a reply"))
+              (parse-json line)))
+          (lambda () (close-port in) (close-port op))))))
+)

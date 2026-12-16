@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+data="${3:-.runtime/studio}"
+mkdir -p "$data"
+exec ./scripts/swish mes/studio-main.ss "${1:-7311}" "${2:-7312}" "$data" \
+  "${STUDIO_MODEL:-examples/studio.scm}" "${STUDIO_SCENARIO:-examples/studio-shift.scm}"
