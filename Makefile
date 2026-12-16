@@ -5,7 +5,7 @@ SCENARIO ?= examples/shift.scm
 DB ?= .runtime/live.db
 PORT ?= 7310
 
-.PHONY: demo bootstrap serve test test-core test-network
+.PHONY: demo bootstrap serve test test-core test-network test-semantics
 demo:
 	./bin/mes simulate "$(MODEL)" "$(SCENARIO)"
 
@@ -18,10 +18,16 @@ serve:
 
 test: test-core test-network
 
-test-core:
+test-semantics:
+	"$(SCHEME_BIN)" --script tests/metamodel.ss
 	"$(SCHEME_BIN)" --script tests/model.ss
-	"$(SCHEME_BIN)" --script tests/calendar.ss
+	"$(SCHEME_BIN)" --script tests/plan.ss
 	"$(SCHEME_BIN)" --script tests/domain.ss
+	"$(SCHEME_BIN)" --script tests/semantics.ss
+	"$(SCHEME_BIN)" --script tests/behavior.ss
+
+test-core: test-semantics
+	"$(SCHEME_BIN)" --script tests/calendar.ss
 	./scripts/swish tests/journal.ss
 	./scripts/swish tests/engine.ss
 	./scripts/swish tests/protocol.ss
@@ -31,6 +37,7 @@ test-core:
 test-network:
 	"$(PYTHON)" tests/network.py
 	"$(PYTHON)" tests/http_transport.py
+	"$(PYTHON)" tests/releases.py
 
 STUDIO_PORT ?= 7311
 STUDIO_TCP_PORT ?= 7312

@@ -1,6 +1,7 @@
 (library (mes protocol)
-  (export snapshot frame-info model-info event-info parse-request handle-request json-error parse-json render-json)
-  (import (chezscheme) (swish json) (mes domain) (mes model) (mes engine) (mes journal))
+  (export snapshot frame-info model-info plan-info event-info parse-request handle-request
+          json-error parse-json render-json)
+  (import (chezscheme) (swish json) (mes domain) (mes model) (mes plan) (mes engine) (mes journal))
 
   (define (render-json obj)
     (json:object->string obj #f (json:write-options [json5? #f])))
@@ -15,6 +16,39 @@
       [resources (map resource-id (model-resources m))]
       [routes (map route-id (model-routes m))]))
 
+  ;; Enumerate the target graph once. Never walk until "next" is empty:
+  ;; inspection and rework may return to the same operation repeatedly.
+  (define (plan-info plan)
+    (define m (plan-source plan))
+    (define (resource-info r)
+      (json:make-object [id (resource-id r)] [capacity (resource-capacity r)]))
+    (define (op-info op)
+      (let ([next (operation-next op)])
+        (json:make-object [step (operation-id op)] [resource (resource-id (operation-resource op))]
+          [duration_ms (step-duration (operation-step op))]
+          [next (if next (operation-id next) 'null)])))
+    (define (route-info r)
+      (json:make-object [id (route-id r)] [entry (operation-id (plan-entry plan (route-id r)))]
+        [operations (map op-info (filter operation-step (plan-nodes plan (route-id r))))]))
+    (define (trace op)
+      (define kind (if (operation-step op) "step" "state"))
+      (define source (list (operation-route op) kind (operation-id op)))
+      (define (edge-info e)
+        (let ([target (edge-target e)] [f (edge-source e)])
+          (json:make-object [event (edge-event e)] [limit (edge-limit e)]
+            [to (if (symbol? target)
+                    (case target [(done) "@done"] [(scrapped) "@scrap"] [(held) "@held"])
+                    (operation-id target))]
+            [implicit (not f)]
+            [source (if f (list (operation-route op) "flow" (flow-from f) (flow-event f)) source)])))
+      (json:make-object [source source] [id (operation-id op)] [kind kind]
+        [route (operation-route op)] [edges (map edge-info (operation-edges op))]))
+    (json:make-object [ok #t] [name (model-name m)] [version (model-version m)]
+      [resources (map resource-info (model-resources m))]
+      [routes (map route-info (model-routes m))]
+      [trace (apply append (map (lambda (r) (map trace (plan-nodes plan (route-id r))))
+                                (model-routes m)))]))
+
   (define (order-info o)
     (let ([step (order-step o)])
       (json:make-object
@@ -22,6 +56,8 @@
         [phase (symbol->string (order-phase o))]
         [step (if step (step-id step) 'null)]
         [resource (if step (step-resource step) 'null)]
+        [stage (or (order-stage o) 'null)] [ticket (or (order-ticket o) 'null)]
+        [actions (order-actions o)] [exhausted (order-exhausted o)]
         [token (or (order-token o) 'null)]
         [released_ms (order-released o)] [started_ms (or (order-started o) 'null)]
         [ended_ms (or (order-ended o) 'null)] [failure (or (order-failure o) 'null)])))
@@ -86,7 +122,7 @@
              (list 'events after))]
           [(and (= (json:size req) 2) id (pair? cmd) (string? (car cmd)))
            (unless (valid-id? id) (reject-command "invalid request id"))
-           (unless (member (car cmd) '("release" "block" "unblock" "complete" "fail" "retry" "scrap"))
+           (unless (member (car cmd) '("release" "block" "unblock" "complete" "fail" "retry" "scrap" "signal"))
              (reject-command "unknown command"))
            (list 'command id (cons (string->symbol (car cmd)) (cdr cmd)))]
           [else (reject-command "expected a query or id and command")]))))

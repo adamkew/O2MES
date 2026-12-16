@@ -1,5 +1,5 @@
 (library (mes live)
-  (export serve! serve-with-ready! send-request)
+  (export serve! serve-with-ready! serve-requests! send-request)
   (import (chezscheme) (swish erlang) (swish gen-server) (swish io)
           (mes engine) (mes journal) (mes protocol))
 
@@ -7,17 +7,16 @@
   ;; and can reconcile outstanding tokens via status and the events cursor.
   (define (live-device time actions) actions)
 
-  (define (start-writer model db)
+  (define (start-writer dispatch)
     (define (init engine) (vector 'ok engine))
     (define (handle-call line from engine)
-      (vector 'reply (handle-request model db engine line) engine))
+      (vector 'reply (engine line) engine))
     (define (handle-cast msg engine) (vector 'no-reply engine))
     (define (handle-info msg engine) (vector 'no-reply engine))
     (define (terminate reason engine) 'ok)
-    (let ([engine (restore-engine model db 'live erlang:now live-device)])
-      (match (gen-server:start&link #f engine)
-        [#(ok ,writer) writer]
-        [,reason (error 'serve! "cannot start writer" reason)])))
+    (match (gen-server:start&link #f dispatch)
+      [#(ok ,writer) writer]
+      [,reason (error 'serve! "cannot start writer" reason)]))
 
   (define (write-line op text)
     (put-bytevector op (string->utf8 text))
@@ -55,9 +54,16 @@
 
   (define (serve-with-ready! model db port ready!)
     (require-file-journal! db)
-    (let* ([writer (start-writer model db)]
+    (let ([engine (restore-engine model db 'live erlang:now live-device)])
+      (serve-requests! (lambda (line) (handle-request model db engine line))
+                       port (lambda (actual control) (ready! actual)))))
+
+  ;; The control closure is local to Studio. TCP clients can only send strings.
+  (define (serve-requests! dispatch port ready!)
+    (let* ([writer (start-writer dispatch)]
            [listener (listen-tcp "127.0.0.1" port self)])
-      (ready! (listener-port-number listener))
+      (ready! (listener-port-number listener)
+              (lambda (msg) (gen-server:call writer msg 'infinity)))
       (let loop ()
         (receive
           [#(accept-tcp ,@listener ,ip ,op)

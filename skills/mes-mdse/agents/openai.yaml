@@ -1,0 +1,4 @@
+interface:
+  display_name: "MES 模型驱动工程"
+  short_description: "从制造规则设计 Scheme 领域语言、元模型和执行模型，用事件轨迹检验语义"
+  default_prompt: "请用 $mes-mdse 验证两条工艺路线共享同一质检台时的排队与返工规则。"

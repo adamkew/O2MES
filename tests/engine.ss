@@ -1,4 +1,5 @@
-(import (chezscheme) (mes model) (mes domain) (mes journal) (mes engine) (mes simulation))
+(import (chezscheme) (mes model) (mes domain) (mes journal) (mes engine) (mes simulation)
+        (mes calendar))
 (define m (compile-model '(plant "test" 1 (resource "press" 1)
                            (route "R" (step "a" "press" 10) (step "b" "press" 5)))))
 (define (check actual expected)
@@ -50,6 +51,24 @@
     (2 "retry" (retry "1")))))
 (check (map cadr (journal-history fault)) '(0 2 2 12 17))
 (check (order-phase (state-order (engine-state after) "1")) 'done)
+
+;; Same timestamp and same makespan, different owner of the QA station.
+(let ([plant (read-model "examples/plant.scm")]
+      [script (read-scenario "examples/qa-retry.scm")])
+  (define (inspect commands expected-owner expected-ends)
+    (let* ([db (open-journal ":memory:" (model->datum plant) 'simulation)]
+           [state (engine-state (simulate! plant db commands))]
+           [events (journal-page db 0)])
+      (check (state-seq state) 13)
+      (check (state-time state) 23000)
+      (check (list-ref events 8) expected-owner)
+      (check (map (lambda (id) (order-ended (state-order state id))) '("A" "B"))
+             expected-ends)
+      (close-journal! db)))
+  (inspect script '(9 14000 "a-fail" (dispatched "B" 9 "inspect" "QA" 3000)) '(23000 17000))
+  (let ([b-ready (caddr script)])
+    (inspect (append (remq b-ready script) (list b-ready))
+             '(9 14000 "a-retry" (dispatched "A" 9 "inspect" "QA" 6000)) '(20000 23000))))
 
 ;; A lost write race cannot publish a phantom dispatch.
 (define stale (resume))

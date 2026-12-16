@@ -3,11 +3,14 @@
 ;; Resolve project libraries relative to bin/mes, leaving user paths relative to cwd.
 (library-directories (list (path-parent (path-parent (car (command-line))))))
 (import (swish json)
-        (mes model) (mes journal) (mes calendar) (mes engine)
-        (mes simulation) (mes live) (mes protocol))
+        (mes metamodel) (mes representation) (mes model) (mes plan) (mes journal) (mes calendar) (mes engine)
+        (mes analysis) (mes simulation) (mes live) (mes protocol))
 
 (define usage "Usage:
+  mes metamodel [SCHEMA [INSTANCE]]
   mes check MODEL
+  mes plan MODEL
+  mes validate MODEL SCENARIO [BASELINE_MODEL]
   mes simulate MODEL SCENARIO [DB]
   mes replay MODEL DB live|simulation
   mes serve MODEL DB PORT
@@ -25,8 +28,21 @@
 (define (main args)
   (let ([n (length args)] [op (and (pair? args) (car args))])
     (cond
+      [(and (equal? op "metamodel") (memv n '(1 2 3)))
+       (let ([s (if (= n 1) manufacturing (read-schema (cadr args)))])
+         (if (= n 3)
+             (json:extend-object (schema-info s)
+               [instance (instance->json s (validate-instance s
+                 (call-with-input-file (caddr args) (lambda (p) (read-one p (caddr args))))))])
+             (schema-info s)))]
       [(and (equal? op "check") (= n 2))
-       (model-info (read-model (cadr args)))]
+       (model-info (plan-source (model->plan (read-model (cadr args)))))]
+      [(and (equal? op "validate") (memv n '(3 4)))
+       (experiment (read-model (cadr args))
+         (call-with-input-file (caddr args) get-string-all)
+         (and (= n 4) (read-model (cadddr args))))]
+      [(and (equal? op "plan") (= n 2))
+       (plan-info (model->plan (read-model (cadr args))))]
       [(and (equal? op "simulate") (memv n '(3 4)))
        (let ([model (read-model (cadr args))] [scenario (read-scenario (caddr args))])
          (with-db open-journal model (if (= n 4) (cadddr args) ":memory:") 'simulation

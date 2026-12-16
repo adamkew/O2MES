@@ -4,8 +4,8 @@
           (only (swish erlang) erlang:now match)
           (only (swish osi) uuid->string osi_make_uuid)
           (only (swish io) path-combine)
-          (mes model) (mes calendar) (mes protocol) (mes simulation)
-          (mes journal) (mes engine) (mes live))
+          (mes metamodel) (mes representation) (mes model) (mes protocol)
+          (mes journal) (mes analysis) (mes live))
 
   ;; The canvas and text editor go through the same compiler. JSON is only
   ;; a representation of the model, never an alternate process definition.
@@ -13,57 +13,11 @@
     (unless (and (json:object? obj) (hashtable-contains? obj key))
       (error 'studio "missing field" key))
     (json:ref obj key #f))
-  (define (array obj key)
-    (let ([v (field obj key)])
-      (unless (list? v) (error 'studio "expected an array" key))
-      v))
-
-  (define (compile-json obj)
-    (define (resource r) (list 'resource (field r 'id) (field r 'capacity)))
-    (define (step s)
-      (list 'step (field s 'id) (field s 'resource) (field s 'duration)))
-    (define (route r) (cons* 'route (field r 'id) (map step (array r 'steps))))
-    (compile-model
-      (cons* 'plant (field obj 'name) (field obj 'version)
-             (append (map resource (array obj 'resources)) (map route (array obj 'routes))))))
-
-  (define (model-json m)
-    (define (resource r)
-      (json:make-object [id (resource-id r)] [capacity (resource-capacity r)]))
-    (define (step s)
-      (json:make-object [id (step-id s)] [resource (step-resource s)] [duration (step-duration s)]))
-    (define (route r) (json:make-object [id (route-id r)] [steps (map step (route-steps r))]))
-    (json:make-object [name (model-name m)] [version (model-version m)]
-      [resources (map resource (model-resources m))] [routes (map route (model-routes m))]))
-
-  (define (model-source m)
-    (parameterize ([print-unicode #t] [print-length #f] [print-level #f])
-      (call-with-string-output-port
-        (lambda (p)
-          (fprintf p "(plant ~s ~s" (model-name m) (model-version m))
-          (for-each
-            (lambda (form)
-              (if (eq? (car form) 'resource)
-                  (fprintf p "\n  ~s" form)
-                  (begin
-                    (fprintf p "\n  (route ~s" (cadr form))
-                    (for-each (lambda (step) (fprintf p "\n    ~s" step)) (cddr form))
-                    (display ")" p))))
-            (cdddr (model->datum m)))
-          (display ")\n" p)))))
-
-  (define (read-source text)
-    (unless (string? text) (error 'studio "expected plant source text"))
-    (read-model-port (open-input-string text) 'source))
-
-  (define (compiled m)
-    (json:make-object [ok #t] [model (model-json m)] [source (model-source m)]))
-
   (define (compile-request obj)
     (unless (and (json:object? obj) (= (json:size obj) 1))
       (error 'studio "provide exactly one of source or model"))
     (compiled (if (hashtable-contains? obj 'model)
-                  (compile-json (field obj 'model))
+                  (compile-model (json->instance manufacturing (field obj 'model)))
                   (read-source (field obj 'source)))))
 
   ;; Keep each simulation in its own replayable journal. Publish its immutable
@@ -91,30 +45,6 @@
                 (execute "SELECT id,name,created_ms,time_ms,seq FROM runs
                           ORDER BY created_ms DESC,rowid DESC")))]))
 
-  ;; Project the event log, timeline and final snapshot from one audited read.
-  (define (playback id db m scenario)
-    (define frames '())
-    (define events '())
-    (define (record state first time request command batch)
-      (set! frames (cons (frame-info state batch) frames))
-      (do ([seq first (+ seq 1)] [rows batch (cdr rows)]) [(null? rows)]
-        (set! events (cons (event-info (list seq time request (car rows))) events))))
-    (let ([state (replay-journal m db 'simulation record)])
-      (json:extend-object (compiled m)
-        [id id] [scenario scenario] [events (reverse events)] [frames (reverse frames)]
-        [status (snapshot m state 'simulation)])))
-
-  (define (run id path m scenario replay?)
-    (unless (string? scenario) (error 'studio "expected scenario text"))
-    (let* ([script (and (not replay?) (read-scenario-port (open-input-string scenario) 'scenario))]
-           [open (if replay? open-existing-journal open-journal)]
-           [db (open path (model->datum m) 'simulation)])
-      (dynamic-wind void
-        (lambda ()
-          (unless replay? (simulate! m db script))
-          (playback id db m scenario))
-        (lambda () (close-journal! db)))))
-
   (define (save-run dir index obj)
     (let* ([m (read-source (field obj 'source))] [scenario (field obj 'scenario)]
            [id (string-downcase (uuid->string (osi_make_uuid)))]
@@ -122,7 +52,7 @@
       (when (or (file-exists? path) (file-symbolic-link? path))
         (error 'studio "simulation id collision"))
       (guard (e [else (when (file-exists? path) (delete-file path)) (raise e)])
-        (let* ([reply (run id path m scenario #f)]
+        (let* ([reply (run-scenario id path m scenario #f)]
                [status (field reply 'status)])
           (transaction index
             (execute "INSERT INTO runs (id,name,created_ms,time_ms,seq,source,scenario)
@@ -141,7 +71,7 @@
       [(#(,source ,scenario))
        (let ([path (path-combine dir (string-append id ".db"))])
          (when (file-symbolic-link? path) (error 'studio "unexpected simulation link"))
-         (run id path (read-source source) scenario #t))]
+         (run-scenario id path (read-source source) scenario #t))]
       [,_ (error 'studio "simulation not found" id)]))
 
   (define (live-request port body)
@@ -158,21 +88,32 @@
             (call-with-string-output-port (lambda (p) (display-condition e p))))
           "无法完成请求，请检查模型与仿真数据")))
 
-  (define (make-studio-handler model-path scenario-path data-dir live-port)
+  (define (make-studio-handler model-path scenario-path data-dir live-port . controls)
+    (define (control msg) ((car controls) msg))
     (define m (read-model model-path))
     (define scenario
       (call-with-port
         (open-file-input-port scenario-path (file-options) (buffer-mode block)
                               (make-transcoder (utf-8-codec) 'none 'raise))
         get-string-all))
-    (define preview (delay (run "" ":memory:" m scenario #f)))
+    (define preview (delay (run-scenario "" ":memory:" m scenario #f)))
     (define index (open-index data-dir))
     (define (handle method path body)
       (guard (e [else (failure e)])
         (case method
           [(GET)
            (cond
+             [(equal? path "/api/releases") (control '(releases))]
+             [(equal? path "/api/active") (control '(active))]
+             [(and (> (string-length path) 14) (equal? (substring path 0 14) "/api/releases/"))
+              (control (list 'archive (string->number (substring path 14 (string-length path)))))]
+             [(equal? path "/api/metamodel") (schema-info manufacturing)]
              [(equal? path "/api/project") (json:extend-object (compiled m) [scenario scenario])]
+             [(member path '("/api/example/review" "/api/example/retest"))
+              (json:extend-object
+                (compiled (read-model (if (equal? path "/api/example/review")
+                                          "examples/review.scm" "examples/retest.scm")))
+                [scenario (call-with-input-file "examples/review-shift.scm" get-string-all)])]
              [(equal? path "/api/preview") (force preview)]
              [(equal? path "/api/runs") (list-runs index)]
              [(and (>= (string-length path) 10) (string=? "/api/runs/" (substring path 0 10)))
@@ -183,9 +124,25 @@
              [(equal? path "/api/compile") (compile-request (parse-json body))]
              [(equal? path "/api/preview")
               (let ([obj (parse-json body)])
-                (run "" ":memory:" (read-source (field obj 'source)) (field obj 'scenario) #f))]
+                (run-scenario "" ":memory:" (read-source (field obj 'source)) (field obj 'scenario) #f))]
+             [(equal? path "/api/validate")
+              (let ([obj (parse-json body)])
+                (experiment (read-source (field obj 'source)) (field obj 'scenario)
+                            (and (hashtable-contains? obj 'baseline)
+                                 (read-source (field obj 'baseline)))))]
              [(equal? path "/api/simulate") (save-run data-dir index (parse-json body))]
-             [(equal? path "/api/live") (live-request live-port body)]
+             [(equal? path "/api/publish")
+              (let* ([obj (parse-json body)] [model (read-source (field obj 'source))]
+                     [script (field obj 'scenario)] [check (experiment model script #f)])
+                (control (list 'publish (field obj 'expected) model script (field obj 'note)
+                               (field check 'candidate))))]
+             [(equal? path "/api/rollback")
+              (let ([obj (parse-json body)])
+                (control (list 'rollback (field obj 'expected) (field obj 'target) (field obj 'note))))]
+             [(equal? path "/api/live")
+              (cond [(null? controls) (live-request live-port body)]
+                    [(> (bytevector-length (string->utf8 body)) 65536) (json-error "live request exceeds 64 KiB")]
+                    [else (control body)])]
              [else (json-error "unknown API")])]
           [else (json-error "unsupported method")])))
     (case-lambda

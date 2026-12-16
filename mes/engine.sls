@@ -1,11 +1,11 @@
 (library (mes engine)
   (export replay-journal restore-engine engine-state submit! receipt-duplicate? receipt-first
           receipt-last receipt-time receipt-dispatches)
-  (import (chezscheme) (mes model) (mes domain) (mes journal))
+  (import (chezscheme) (mes model) (mes plan) (mes domain) (mes journal))
 
   ;; One writer owns an engine. The caller provides a clock and a device port.
   (define-record-type (engine new-engine mes-engine?)
-    (fields model db clock device seen (mutable state)))
+    (fields plan db clock device seen (mutable state)))
   (define-record-type receipt
     (fields duplicate? first last time dispatches))
 
@@ -15,24 +15,28 @@
   ;; Both recovery and playback observe only verified, complete batches.
   ;; Replaying never invokes the device port or appends any new events.
   (define (replay-journal model db mode observe)
+    (replay-plan (model->plan model) db mode observe))
+
+  (define (replay-plan plan db mode observe)
     (define (recover state batch)
       (apply
         (lambda (first time id command events)
           (validate-id id)
-          (let-values ([(next expected) (transition model state time command)])
+          (let-values ([(next expected) (transition plan state time command)])
             (unless (and (= first (+ 1 (state-seq state))) (equal? events expected))
               (error 'restore-engine "events diverged from model at sequence" first))
             (observe next first time id command events)
             next))
         batch))
-    (check-journal! db (model->datum model) mode)
+    (check-journal! db (model->datum (plan-source plan)) mode)
     (fold-left recover initial-state (journal-history db)))
 
   (define (restore-engine model db mode clock device)
     (define seen (make-hashtable string-hash string=?))
     (define (remember state first time id command events)
       (hashtable-set! seen id (list command first (state-seq state) time)))
-    (new-engine model db clock device seen (replay-journal model db mode remember)))
+    (let ([plan (model->plan model)])
+      (new-engine plan db clock device seen (replay-plan plan db mode remember))))
 
   (define (submit! engine request-id input)
     (validate-id request-id)
@@ -48,7 +52,7 @@
         [else
          (let* ([s (engine-state engine)] [time ((engine-clock engine))]
                 [first (+ 1 (state-seq s))])
-           (let-values ([(next events) (transition (engine-model engine) s time command)])
+           (let-values ([(next events) (transition (engine-plan engine) s time command)])
              ;; Live dispatches are exposed only after SQLite commits.
              (journal-append! (engine-db engine) (state-seq s) time id command events)
              (engine-state-set! engine next)
