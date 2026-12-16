@@ -1,6 +1,6 @@
 # 模型驱动的制造执行内核
 
-同一份工艺模型可以接收现场回执，也可以在虚拟时钟上跑完一个班次。两种模式都调用 [submit!](mes/engine.sls) 和 [transition](mes/domain.sls)。工艺顺序、资源容量、排队、完工和返工规则只在领域层实现一次。
+同一份工艺模型可以接收现场回执，也可以在虚拟时钟上跑完一个班次。
 
 首版以一张工单代表一个独立流转单元。支持多条顺序路线、共享资源、并行容量、停派、返工和报废。内核依赖 Chez Scheme、Swish 及其内嵌的 SQLite。工作台采用 Goeteia、AntV X6 和 Apache ECharts。Python 仅用于外部验收测试。
 
@@ -25,12 +25,7 @@ make studio
 3. **历史回放**。选择已保存的仿真，在原模型上核对日志后回放。相同毫秒按事件序号推进，一条命令及其连带派工一次显示。Goeteia 只合并已验证的工单变化，状态转换全部由后端计算。建模预览不写入历史。
 4. **生产执行**。工单投放会写入当前工作台的生产库。点击左侧工单可提交完工或失败回执，失败后可重试或报废。点击设备可以停派和恢复。页面每 2 秒查询状态并按序号拉取新增事件。生产模式没有自动完工计时器。
 
-### 数据和端口
 
-- 建模草稿与节点位置自动保存在当前浏览器的 localStorage。点击左上项目名称可导出模型和场景。运行仿真不会发布模型到生产。更换生产模型时，使用独立目录启动实例，例如 `STUDIO_MODEL=examples/plant.scm STUDIO_SCENARIO=examples/shift.scm make studio STUDIO_DATA=.runtime/other`。
-- 工作台只在回环地址提供 HTTP `7311` 和 TCP JSON `7312`，同一个 Swish 进程持有两者。默认生产库为 `.runtime/studio/live.db`，仿真索引为 `studio-index.db`，每次保存的仿真都有独立 UUID 数据库。原有 `make serve` 使用的 `7310` 和 `.runtime/live.db` 保持独立。可在启动时指定 `STUDIO_PORT`、`STUDIO_TCP_PORT` 和 `STUDIO_DATA`。使用 Ctrl+C 停止前台进程。
-- 面向受信任的本机桌面用户，采用同源 HTTP JSON，未提供跨机认证和 TLS。不要将原始生产接口直接暴露到局域网。工作台不会把历史派工重新发送给设备。
-- [Goeteia 主程序](web/studio.ss)负责工作台布局、模式切换、编辑事务和回放时钟。[浏览器适配器](web/bridge.js)连接原生表单、[X6 画布](web/graph.js)、[ECharts](web/charts.js)与 HTTP。[Swish 接口](mes/studio.sls)调用原有模型编译器、仿真器、日志回放和 TCP 命令入口。
 
 | HTTP 路径 | 功能 |
 |---|---|
@@ -54,9 +49,7 @@ make demo
 make test
 ```
 
-- 本机验证使用 macOS、非线程版 Chez Scheme 10.4.1、Swish 3.0.0、SQLite 3.54.1。构建需要 Git、C/C++ 工具链、Make、CMake 和 macOS 上的 GNU coreutils。默认 Chez 可执行文件为 `scheme`，可传 `make bootstrap SCHEME_BIN=chez`。
-- [构建脚本](scripts/bootstrap.sh) 将固定版本的 Swish 和对应的 libuv 构建在 `.runtime/swish` 下。首次构建默认从 GitHub 拉取。离线构建可将 `SWISH_SOURCE`、`LIBUV_SOURCE` 设为对应的本地 Git 仓库绝对路径。也可设置 `SWISH_BIN` 使用已安装的 Swish，必要时设置 `SCHEMEHEAPDIRS` 指向包含 `scheme.boot` 的目录。
-- `make test-core` 运行领域、日历、持久化、接口和 CLI 测试。`make test-network` 额外在本机回环地址启动临时服务，测试并发、重启和两种模式的一致性。测试需要 Python 3 标准库。
+
 
 ## 一份模型，两种时钟
 
