@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# stdout is an observation stream only. Diagnostics go to stderr.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+prefix="${INDUSTRIAL_PREFIX:-$PWD/.runtime/industrial-sdk}"
+if [[ -d "$prefix/lib" ]]; then
+  export DYLD_LIBRARY_PATH="$prefix/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+  export LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+exec ./scripts/swish mes/observe.ss "$@"

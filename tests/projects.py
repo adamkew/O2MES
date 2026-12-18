@@ -21,7 +21,10 @@ def studio(path):
                               data=None if body is None else json.dumps(body).encode(),
                               headers={"Content-Type": "application/json"})
                 try:
-                    with client.open(req, timeout=15) as response:
+                    # Factory copies inherit the complete acceptance suite.
+                    # Both publish and rollback can execute it synchronously.
+                    release = path.endswith(("/publish", "/rollback"))
+                    with client.open(req, timeout=90 if release else 15) as response:
                         data = json.load(response)
                 except HTTPError as ex:
                     data = json.load(ex)
@@ -32,14 +35,48 @@ def studio(path):
             proc.terminate()
 
 
+# Two real releases on the same schema. Corruption of the first must
+# invalidate only that historical release, even after restarting Studio.
 with TemporaryDirectory() as directory:
-    with sqlite3.connect(Path(directory) / "studio-index.db") as db:
-        db.execute("CREATE TABLE runs(id TEXT PRIMARY KEY, name TEXT, created_ms INTEGER, time_ms INTEGER,"
-                   "seq INTEGER,source TEXT,scenario TEXT)")
-        db.execute("INSERT INTO runs VALUES ('old','original',1,2,3,'source','script')")
+    folder = Path(directory) / "project-factory"
     with studio(directory) as api:
-        assert [p["id"] for p in api("")["projects"]] == ["default", "review", "retest", "factory"]
-        assert api("default/runs")["runs"][0]["id"] == "old"
+        w = api("factory/workspace")
+        receipt = dict(id="in", command=["receive", "CU-02", "TUBE", 21], revision=1)
+        assert not api("factory/live", receipt)["duplicate"]
+        history = api("factory/releases/1")
+        assert history["events"][0]["event"] == ["supplied", "CU-02", "TUBE", 21]
+        assert api("factory/active")["manifest"] == history["manifest"]
+        next_model = dict(w["model"], version=w["model"]["version"] + 1)
+        source = api("factory/compile", {"model": next_model})["source"]
+        publish = dict(expected=1, note="更新工厂版本", source=source, scenario=w["scenario"])
+        latest, prior = api("factory/publish", publish)["releases"]
+        proof = latest["evidence"]["qualification"]
+        assert [r["id"] for r in proof["results"]] == [c["id"] for c in w["project"]["cases"]]
+        assert proof["pass"] and all(r["pass"] for r in proof["results"])
+        assert prior["manifest"] == history["manifest"]
+        assert latest["manifest"]["metamodel"] == history["schema"]["version"] == 20
+        assert latest["carried_through_seq"] == 1
+        assert api("factory/releases/2")["events"] == history["events"]
+        assert api("factory/live", dict(receipt, revision=2))["duplicate"]
+    with sqlite3.connect(folder / "releases.db") as db:
+        db.execute("DROP TRIGGER immutable_update")
+        db.execute("UPDATE releases SET semantics=replace(semantics,'2147483647','2147483646') "
+                   "WHERE revision=1")
+    with studio(directory) as api:
+        assert api("factory/active")["manifest"] == latest["manifest"]
+        # A damaged older release must stay unavailable without making a
+        # newer, valid release inaccessible via the list or the publish reply.
+        assert api("factory/releases")["releases"][0]["manifest"] == latest["manifest"]
+        api("factory/releases/1", reject=True)
+        api("factory/rollback", dict(expected=2, target=1, note="历史清单已损坏"), reject=True)
+
+
+with TemporaryDirectory() as directory:
+    with studio(directory) as api:
+        projects = api("")["projects"]
+        assert [p["id"] for p in projects] == ["default", "review", "retest", "factory", "smt"]
+        assert all(p["runs"] == 0 for p in projects)
+        assert not api("default/runs")["runs"]
         assert not api("review/runs")["runs"]
         assert api("review/workspace")["status"]["time_ms"] == 29000
         assert api("retest/workspace")["status"]["time_ms"] == 19000
@@ -71,41 +108,74 @@ with TemporaryDirectory() as directory:
         api("factory/runs/"+run["id"], reject=True)
         assert not api("factory/runs")["runs"]
         assert api(new+"/runs/"+run["id"])["events"] == run["events"]
-        imported = api("", {**w["project"], "name": "导入测试"})["id"]
-        assert api(imported+"/workspace")["model"] == w["model"]
+        imported = api("", {**w["project"], "name": "导入测试", "cases": [short], "selected": short["id"]})["id"]
+        imported_view = api(imported+"/workspace")
+        assert imported_view["model"] == w["model"]
+        assert imported_view["project"]["cases"] == [short] and imported_view["status"]["serial"] == 99
         api("", {**w["project"], "name": "重复标题", "cases": [short,dict(short,id="x")],
                  "selected":short["id"]}, reject=True)
-        assert api(new+"/active")["revision"] == 1
+        active = api(new+"/active")
+        assert active["revision"] == 1
+        assert active.get("manifest"), "factory releases must expose the bound manifest"
+        initial = active["manifest"]
+        assert initial["model"] == 3 and initial["metamodel"] == 20
+        assert initial["ontology"] == "mfg" and initial["ontology_version"] == 2
+        assert all(initial[k] for k in ("rules", "compiler", "runtime", "digest"))
         assert api("factory/active")["revision"] == 1
         supply = dict(id="incoming", command=["receive", "CU-02", "TUBE", 21], revision=1)
         assert not api(new+"/live", supply)["duplicate"]
         assert api("factory/live", {"query": "status"})["seq"] == 0
         assert api("default/live", {"query": "status"})["seq"] == 0
-        model = dict(w["model"], version=3)
+        model = dict(w["model"], version=initial["model"] + 1)
         source = api(new+"/compile", {"model": model})["source"]
-        publish = dict(source=source, scenario=w["scenario"], expected=1, note="兼容验证")
+        publish = dict(source=source, scenario=w["scenario"], expected=1, note="验证库存承接")
         revised_stock=source.replace('"STEEL" 60)', '"STEEL" 61)')
+        assert source != revised_stock
+        rejection = api(new+"/publish", dict(publish, source=revised_stock), reject=True)
+        # Shifting the steel lot boundary changes the recall footprint.
+        # This is now detected by the frozen suite before the ledger check.
+        assert "S18" in rejection["error"], rejection
+        revised_stock = source.replace('"BOLT" 880)', '"BOLT" 881)')
         assert source != revised_stock
         rejection = api(new+"/publish", dict(publish, source=revised_stock), reject=True)
         assert "期初库存" in rejection["error"], rejection
         assert api(new+"/active")["revision"] == 1
         assert api(new+"/live", supply)["duplicate"]
         api(new+"/publish", dict(publish, scenario=draft["scenario"]), reject=True)
-        assert api(new+"/publish", publish)["revision"] == 2
+        changed = api(new+"/publish", publish)
+        assert changed["revision"] == 2
+        current, first = changed["releases"]
+        assert [r["id"] for r in current["evidence"]["qualification"]["results"]] == [
+            c["id"] for c in w["project"]["cases"]]
+        assert current["manifest"]["digest"] != initial["digest"]
+        assert first["manifest"] == initial
+        assert current["carried_through_seq"] == 1
         api(new+"/live", supply, reject=True)
         assert api(new+"/live", dict(supply, revision=2))["duplicate"]
-        assert api(new+"/releases/1")["events"][0]["event"][0] == "supplied"
+        archived = api(new+"/releases/1")
+        assert archived["events"][0]["event"][0] == "supplied"
+        assert archived["manifest"] == initial
         assert api(new+"/rollback", dict(expected=2, target=1, note="恢复"))["revision"] == 3
         assert api(new+"/live", dict(supply, revision=3))["duplicate"]
         assert api(new+"/live", dict(id="o", revision=3, command=["order","A","FLANGE",1,5,4102444800000]))["dispatches"]
-        api(new+"/publish", dict(publish,expected=3,source=source.replace('工厂" 3','工厂" 4')), reject=True)
+        api(new+"/publish", dict(publish,expected=3,source=api(new+"/compile", {"model": dict(model, version=model["version"] + 1)})["source"]), reject=True)
         assert api("factory/active")["revision"] == 1
         assert api("review/live", dict(id="o", command=["release","A","轴件"]))["dispatches"]
         assert api("retest/live", {"query":"status"})["seq"] == 0
     with studio(directory) as api:
         assert api(new+"/workspace")["status"]["serial"] == 99
         assert api(new+"/live", {"query":"status"})["runs"][0]["qty"] == 1
+        assert api(new+"/active")["manifest"] == initial
+        assert api(new+"/releases/1")["manifest"] == initial
         assert api(new+"/runs/"+run["id"])["frames"] == run["frames"]
         assert api("review/live", {"query":"status"})["seq"] == 2
         assert api("factory/workspace")["status"]["serial"] == 100
-print("Studio projects: migration, isolation, stale writes, versions, inventory, WIP and replay passed")
+    # Even if the command history still replays, the catalog must agree
+    # with the original IR and interpreter contract stored in the journal.
+    with sqlite3.connect(Path(directory) / ("project-" + new) / "releases.db") as db:
+        db.execute("DROP TRIGGER immutable_update")
+        assert db.execute("UPDATE releases SET semantics=replace(semantics,?,'unknown-runtime') "
+                          "WHERE revision=3", (initial["runtime"],)).rowcount == 1
+    with studio(directory) as api:
+        api(new+"/active", reject=True)
+print("Studio projects: clean startup, isolation, stale writes, versions, inventory, WIP and replay passed")

@@ -1,5 +1,24 @@
-import {renderFactory,factoryFrame,factoryTree,factoryTables,factoryAction} from './factory.js'
-import {workspace,isFactory,projects,api,request,scene} from './projects.js'
+import './studio.css'
+import './ux.css'
+import {remaining,stale} from './deadlines.js'
+import {recordReceipt,actionKey,actions} from './actions.js'
+import {hasPlayback,restorePlayback,restoreCursor,savePosition,drill,connectivity,disconnected,journal} from './ux-context.js'
+import {masterData} from './master-data.js'
+import {standardWork} from './standard-work.js'
+import {composeAction} from './compose-action.js'
+import {designReview} from './case-designer.js'
+import {documentAction} from './app-page.js'
+import {businessDesigner} from './business-designer.js'
+import {schemaEditor} from './engineering.js'
+import {showDesk,closeDesk,refreshDesk,initialDesk} from './desks.js'
+import {switchArea,switchRole} from './operations-product.js'
+import {shadowView} from './shadow.js'
+import {designer} from './designer.js'
+import {forecast} from './forecast.js'
+import {renderFactory,factoryFrame,factoryCursor,factoryTree,factoryTables,factoryAction,observeMachine} from './factory.js'
+import {compareScenes,comparePlans} from './experiment.js'
+import {updateRouteProgress} from './route-progress.js'
+import {projectId,workspace,isFactory,projects,api,request,scene,observedAt} from './projects.js'
 import {loadGoeteia} from '../.runtime/goeteia/rt/web.mjs'
 import {createRouteGraph} from './graph.js'
 import {createCharts} from './charts.js'
@@ -9,11 +28,13 @@ import {jobsOf, tree, render, tables, equipment, jobDetails} from './views.js'
 // Goeteia sends commands through these adapters. Only the controller
 // chooses the active model, approves edits and changes the clock.
 import {fields, readFields, traceOf, validationView, behaviorEditor, schemaView, traceView} from './modeling.js'
-import {releaseView,elapsedArchive} from './releases.js'
+import {releaseView,elapsedArchive,restoreDraft} from './releases.js'
 let editBehavior,editRelease,modalRevision
 let emit, graph, charts, view, modalJob, timer, liveResult, refreshing=false
 const dialog=$('dialog')
 const hide=()=>dialog.close()
+const canDismiss=()=>!$('modal-form')?.hasEdits?.()||confirm('有尚未保存的对象改动，放弃并关闭？')
+dialog.addEventListener('cancel',e=>{if(!canDismiss())e.preventDefault()})
 function toast(text,error=false){
   const el=$('notice')
   el.textContent=text
@@ -33,10 +54,18 @@ function fail(text){
   }
   else toast(text,true)
 }
+function panel(action){
+  const bar=$('studio').classList
+  if(action==='expand')bar.toggle('expanded')
+  else if(action!=='tab')bar.remove('expanded')
+  bar.toggle('analyzing',action==='tab'||action==='expand'||(action==='analysis'&&!bar.contains('analyzing')))
+}
 function prepareMode(target){
+  closeDesk()
+  if(target!=='live')connectivity(false)
   clearInterval(polling)
   if(target!=='live')liveResult=null
-  $('studio').classList.remove('expanded')
+  $('studio').classList.remove('expanded','analyzing')
   $('search').value=''
   $('frame-info').textContent=''
 }
@@ -44,16 +73,45 @@ function speed(duration){
   // One complete factory shift should be watchable in tens of seconds.
   const rates=[.1,.5,1,2,5,10,30,60,120,300,600,1200,2400]
   while(duration/rates.at(-1)>45000) rates.push(rates.at(-1)*2)
-  const rate=duration>180000 ? rates.find(k=>duration/k<=45000) : (duration>0&&duration<2000 ? .1 : 1)
+  const rate=duration>45000 ? rates.find(k=>duration/k<=45000) : (duration>0&&duration<2000 ? .1 : 1)
   for(const el of document.querySelectorAll('.player button,.player input,.player select'))el.disabled=!duration
   $('scrub').title=duration?'定位到仿真或回放时刻':'所有事件都发生在起点，请查看事件日志和工单'
   $('rate').innerHTML=rates.map(k=>`<option value="${k}" ${k===rate?'selected':''}>${k}×</option>`).join('')
   return rate
 }
+let cutoffTimer
+function updateCutoff(){
+  clearTimeout(cutoffTimer)
+  if(view.mode!=='live'||!isFactory())return
+  const {run}=view,form=$('modal-form')
+  if(dialog.open&&form?.dataset.token){
+    const reason=stale(run,+form.dataset.token,form.dataset.state)
+    if(reason){
+      $('problem').textContent=reason
+      for(const b of form.querySelectorAll('button:not([data-act=close])'))b.disabled=true
+    }
+  }
+  const next=Math.min(...run.status.runs.map(t=>remaining(run,t)).filter(n=>n>0))
+  if(Number.isFinite(next))cutoffTimer=setTimeout(()=>{
+    if(view.mode!=='live'||view.run!==run)return
+    refreshDesk(view)
+    document.querySelectorAll('#studio.live [data-act=dispatch-info],#studio.live [data-act=execution-action][data-arg^="attempt:"]').forEach(b=>{
+      if(stale(run,+b.dataset.arg.split(':').at(-1))){
+        b.textContent='回执已到期 · 核对时限'
+        b.dataset.act='clock'
+      }
+    })
+    if(disconnected())connectivity(true)
+    updateCutoff()
+  },Math.min(next+5,2147483647))
+}
 function draw(run,mode,tab,route,step) {
+  restoreCursor(mode,emit)
   const project=workspace()
   const live=mode==='live', factory=isFactory()
   $('studio').dataset.family=project.family
+  if(view?.mode!==mode)panel('fold')
+  if(live&&factory)document.querySelector('[data-act=forecast]').hidden=!run.model.executions?.length
   $('project-name').textContent=project.name
   $('resource-label').textContent=factory?'工厂资源':'模型资源'
   $('scene').hidden=live||mode==='history'||project.cases.length===1
@@ -63,6 +121,8 @@ function draw(run,mode,tab,route,step) {
   $('events-badge').textContent=run.events.length
   $('scrub').max=run.status.time_ms
   $('total').textContent=clock(run.status.time_ms)
+  const runButton=document.querySelector('#studio [data-act=primary]')
+  runButton.title=live?'提交生产指令':mode==='history'?'查看历史记录':'按当前草稿仿真并新增一条存档'
   $('status').innerHTML=`${svg('CircleCheck')}${live?'生产 R'+run.revision+' · 等待现场回执':
     mode==='history'?(run.revision?'生产回放 R'+run.revision+' · 相对时间':'历史回放 · '+esc(run.scene)) :
     mode==='sim'?(run.id?'仿真记录 · '+esc(run.scene):'草稿预览'):'草稿已保存'}<i></i>${svg('GitBranch')}${esc(run.model.name)} v${run.model.version}`
@@ -70,7 +130,9 @@ function draw(run,mode,tab,route,step) {
   $('table').hidden=!$('chart').hidden
   if(factory){
     view={run,mode,tab,r:0,s:0,jobs:run.status.orders}
-    renderFactory(view)
+    renderFactory(view,{modal,apply})
+    updateCutoff()
+    refreshDesk(view)
     factoryTables(view)
     if(!$('chart').hidden)charts.render(run,tab)
     if(live){charts.cursor(-1);factoryFrame(view,null)}
@@ -81,6 +143,7 @@ function draw(run,mode,tab,route,step) {
   const jobs=jobsOf(run)
   view={run,mode,tab,r,s,jobs,planned:jobs}
   render(view)
+  refreshDesk(view)
   graph.draw(run.model.routes[r],s,traceOf(run,r))
   if (!$('chart').hidden) charts.render(run,tab)
   if (mode==='live') {
@@ -88,10 +151,14 @@ function draw(run,mode,tab,route,step) {
     graph.progress(new Map(view.jobs.filter(o=>(o.token||o.ticket)&&o.route===run.model.routes[r].id).map(o=>[o.step??o.stage,o.id])),run.status.blocked)
   }
 }
+let positionTimer
 function cursor(ms) {
+  clearTimeout(positionTimer)
+  if(['sim','history'].includes(view.mode))positionTimer=setTimeout(savePosition,140)
   $('elapsed').textContent=clock(ms)
   $('scrub').value=ms
   $('scrub').style.setProperty('--pct',(ms/(+$('scrub').max||1))*100+'%')
+  if(isFactory()&&view.mode!=='model')factoryCursor(ms)
   charts.cursor(view.mode==='model'?-1:ms)
 }
 // A missing row has not yet been released at the selected virtual time.
@@ -103,6 +170,7 @@ function frame(positions, batch) {
   view.jobs=positions ? planned.map(o=>positions.get(o.id)||{
     id:o.id,route:o.route,released_ms:o.released_ms,phase:'future'
   }) : planned
+  updateRouteProgress(view,batch)
   const active=new Map()
   if(positions) for(const job of positions.values()){
     if((job.token||job.ticket) && job.route===run.model.routes[r].id){
@@ -135,42 +203,119 @@ function modal(title,body,ok,onSubmit,large=false){
   dialog.classList.toggle('engineering',large&&!body.includes('textarea'))
   dialog.innerHTML=`<form id="modal-form"><div class="panel-title"><b>${esc(title)}</b>
     <button type="button" class="tool" data-act="close" title="关闭">${svg('X')}</button></div>
-    <div class="modal-body">${body}<div role="alert" id="problem"></div></div>
+    <div class="modal-body">${view?.mode==='live'&&ok?'<p class="write-context">'+esc(workspace().name)+' · '+esc(journal(view.run.revision))+'</p>':''}${body}<div role="alert" id="problem"></div></div>
     ${ok?`<div class="modal-actions"><button type="button" data-act="close" class="btn">取消</button><button class="btn primary" type="submit">${ok}</button></div>`:''}
     </form>`
+  const submit=$('modal-form').querySelector('[type=submit]')
+  if(submit&&view?.mode==='live'&&currentAction?.tone==='danger'&&!$('clear-intent')){
+    submit.classList.remove('primary')
+    submit.dataset.tone='danger'
+    submit.textContent='确认'+currentAction.label
+  }
   $('modal-form').onsubmit=e=>{
     e.preventDefault()
     if (onSubmit) onSubmit(Object.fromEntries(new FormData(e.target)))
   }
+  if(view?.mode==='live'&&ok&&disconnected())connectivity(true)
   if(!dialog.open) dialog.showModal()
   dialog.scrollTop=0
+  return $('modal-form')
 }
-function runs(list) {
-  modal('历史回放', list.length ? list.map(run=>`<button type="button" class="run" data-act="open-run" data-arg="${esc(run.id)}">
+function runs(list,releases) {
+  const production=releases.map(r=>`<button type="button" class="production-run" data-act="archive" data-arg="${r.revision}">
+    ${svg('Database')}<span><b>生产 R${r.revision} · ${esc(r.name)}</b><small>发布于 ${new Date(r.created_ms).toLocaleString()} · 只读</small></span>
+    ${svg('ChevronRight')}</button>`).join('')
+  modal('历史回放','<h3>生产日志</h3>'+production+'<h3>仿真记录</h3>'+(list.length ? list.map(run=>`<button type="button" class="run" data-act="open-run" data-arg="${esc(run.id)}">
     ${svg('History')}<span><b>${esc(run.name)} · ${esc(run.scene)}</b><small>${new Date(run.created_ms).toLocaleString()} · ${run.seq} 条事件</small></span>
     ${clock(run.time_ms)} ${svg('ChevronRight')}</button>`).join('') :
-    '<p>还没有保存的仿真记录。点击「运行仿真」后即可在这里回放。</p>')
+    '<p>还没有保存的仿真记录。点击「运行仿真」后即可在这里回放。</p>'))
 }
 const apply=(model,r=view.r,s=view.s)=>emit('apply',{input:{model},route:r,step:s,scenario:view.run.scenario})
 const station=data=>readFields(view.run,'step',data)
-const command=args=>emit('command',{id:crypto.randomUUID(),command:args,revision:modalRevision})
+// A lost HTTP response leaves one unresolved intent in this tab. Retrying
+// addresses the same project and release. Only a definitive reply clears it.
+const intentKey=()=> 'mes-request:'+workspace().id
+function command(args){
+  const form=$('modal-form')
+  if(dialog.open&&form?.dataset.token){
+    const reason=stale(view.run,+form.dataset.token,form.dataset.state)
+    if(reason)return fail(reason)
+  }
+  if(workspace().production)return fail('请登录岗位终端处理生产任务。')
+  if(disconnected())return fail('连接中断，请恢复后核对最新状态。')
+  const saved=JSON.parse(sessionStorage.getItem(intentKey())||'null')
+  if(saved&&(saved.revision!==modalRevision||JSON.stringify(saved.command)!==JSON.stringify(args))){
+    return showPending(saved)
+  }
+  emit('command',saved||{id:crypto.randomUUID(),command:args,revision:modalRevision})
+}
+function showPending(saved){
+  modal('核对未决操作',`<p>生产版 R${saved.revision} · ${esc(saved.id)}</p>
+    <p>${esc(saved.command.join(' · '))}</p><p>上次提交尚未收到回执。原样重试会沿用相同请求编号。</p>
+    <button type="button" class="btn" id="clear-intent">已核对记录，清除本地待办</button>`,'用原编号重试',()=>emit('command',saved))
+  $('clear-intent').onclick=()=>{sessionStorage.removeItem(intentKey());hide()}
+}
+function sendRequest(path,payload,done){
+  if(path!=='/api/live'||!payload?.command)return request(path,payload,done)
+  const key=intentKey()
+  sessionStorage.setItem(key,JSON.stringify(payload))
+  return request(path,payload,r=>{
+    if(!r.offline)sessionStorage.removeItem(key)
+    else connectivity(true)
+    done(r)
+    if(r.offline)showPending(payload)
+  })
+}
 
+let currentAction
 function action(name,arg){
-  if (name==='close') return hide()
+  currentAction=actions[actionKey(name,arg)]
+  if (name==='close') return canDismiss()&&hide()
+  if(name==='drill')return drill(modal,fail)
   if (!view) return
   if (Object.hasOwn(graph.tools,name)) return graph.tools[name]()
   const {run,mode,r,s,jobs}=view, live=mode==='live', edit=mode==='model'
   const studio=$('studio')
   if(live&&!dialog.open)modalRevision=run.revision
+  const attempt=name==='dispatch-info'?+arg:name==='execution-action'&&/^(attempt|partial|lost|verify|reading|divert|business):/.test(arg)?+arg.split(':')[1].split('/')[0]:null
+  if(live&&isFactory()&&attempt){
+    const reason=stale(run,attempt)
+    if(reason)return modal('派工 #'+attempt,'<p>'+reason+'</p><button type="button" class="btn" data-act="clock">核对时限</button>')
+    const bound=(...args)=>{
+      const f=modal(...args)
+      f.dataset.token=attempt
+      f.dataset.state=run.status.runs.find(t=>t.token===attempt).state
+      updateCutoff()
+      return f
+    }
+    return factoryAction(view,name,arg,{modal:bound,command,apply,api,fail})
+  }
   switch(name){
     case 'bump':case 'confirm-publish':case 'confirm-rollback':return editRelease(name,arg)
-    case 'schema':return modal('制造元模型',schemaView(run),null,null,true)
+    case 'designer':return designer(modal,fail,api,live)
+    case 'forecast':return forecast(modal,fail)
+    case 'app-step':if(live&&isFactory())return documentAction(run,arg,modal,command);return
+    case 'business-designer':if(edit&&isFactory())return businessDesigner(run,modal,fail,
+      (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}),name=>action(name,''));return
+    case 'case-board':case 'compose-action':case 'standard-work':if(edit&&isFactory())return (name==='case-board'?designReview:name==='compose-action'?composeAction:standardWork)(run,modal,fail,
+      (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}));return
+    case 'master-data':if(edit&&isFactory())return masterData(run,modal,
+      (model,scenario)=>emit('apply',{input:{model},route:0,step:0,scenario}),arg);return
+    case 'schema':return edit?schemaEditor(run,modal,apply):modal('制造元模型',schemaView(run),null,null,true)
+    case 'new-factory':return projects(modal,fail,run,true)
     case 'project':return projects(modal,fail,run)
+    case 'compare-plans':
+      if(isFactory()&&mode==='sim')return comparePlans({run,modal,api})
+      return
+    case 'compare-scenes':
+      if(isFactory()&&mode==='sim')return compareScenes({run,cases:workspace().cases,modal,api})
+      return
     case 'collapse-left':case 'show-left':return studio.classList.toggle('no-left')
     case 'collapse-right':case 'show-right':return studio.classList.toggle('no-right')
-    case 'expand':return studio.classList.toggle('expanded')
-    case 'help':return modal('工作台使用帮助',`<h3>项目与建模</h3><p>点击顶部项目名切换、创建、复制或导入。模型与场景通过校验后保存到当前项目。生产只使用已发布的版本。</p>
-      <h3>仿真和回放</h3><p>运行仿真后自动播放并保存记录。使用播放条、上一步、下一步或点击甘特图定位时刻。动态状态来自内核的命令批次，负载和追溯展示整次运行的结果。</p>
+    case 'analysis':case 'fold':case 'expand':return panel(name)
+    case 'help':return modal('工作台使用帮助',`<h3>从建模到现场</h3><p>在 Studio 建模、试验和发布。在 Runtime 监控已发布的项目，或从验证实验中核对草稿事件。在 Operations 选择生产、质量、库存、维护及演练岗位。提交会写入本项目生产日志。受控现场请登录岗位终端。</p>
+      <h3>项目与建模</h3><p>点击顶部项目名切换、创建、复制或导入。模型与场景通过校验后保存到当前项目。生产只使用已发布的版本。</p>
+      <h3>仿真和回放</h3><p>进入仿真分析自动预览，运行仿真才会保存记录。点击关键时刻或甘特图定位。工厂设备条表示本次占用区间的回放进度。右侧终态汇总整次结果，当前派工随时刻变化。用「对比场景」更改来料、返工或停机输入，查看交付差异。「方案对比」固定场景，修改物流、日历和节拍后并列预演。</p>
       <h3>现场回执</h3><p>生产不会自动完工。${isFactory()?'在当前派工里点选任务报工，在资源与人员中记录故障、保养和缺勤。':'在工单列表选择工单，按当前状态报工、处置或复核。'}</p>`)
     case 'dsl':case 'scenario':{
       const both=name==='dsl'
@@ -183,7 +328,8 @@ function action(name,arg){
             ...(title?{selected:crypto.randomUUID(),new_title:title}:{})})},true)
     }
   }
-  if(isFactory())return factoryAction(view,name,arg,{modal,command,apply,api,fail})
+  if(isFactory())return factoryAction(view,name,arg,{modal,command,apply,api,fail,seek:ms=>emit('seek',ms),
+    saveScenario:(scenario,title)=>emit('apply',{input:{source:run.source},scenario,route:0,step:0,selected:crypto.randomUUID(),new_title:title})})
   const model=structuredClone(run.model),steps=model.routes[r].steps
   switch(name){
     case 'validation':
@@ -277,8 +423,13 @@ function emptyLive(base){
 }
 // Reconcile against the authoritative snapshot. Catch up using a cursor even
 // if multiple clients submitted commands between polls.
-async function poll(done){
-  if(refreshing || view?.mode!=='live') return
+let queuedRefresh
+async function poll(done,afterCommand=false){
+  if(view?.mode!=='live')return
+  if(refreshing){
+    if(afterCommand)queuedRefresh=done
+    return
+  }
   refreshing=true
   try{
     const starting=liveResult
@@ -295,12 +446,15 @@ async function poll(done){
       if(dialog.open) {hide();toast('生产版本已切换，请重新核对工单。')}
     }
     if(isFactory()){
-      if(base.status?.seq===status.seq&&base===starting)return done(base)
+      if(base.status?.seq===status.seq&&base===starting){
+        base.observation=observedAt(status)
+        return done(base)
+      }
       const result=await api('/api/live',{query:'result',revision:status.revision})
       if(starting!==liveResult)return
       if(!result.ok)return done(null)
       const {events,model,...details}=result
-      liveResult={...base,model,status:details,events,frames:[]}
+      liveResult={...base,model,status:details,events,frames:[],observation:observedAt(result)}
       return done(liveResult)
     }
     let events=base.events
@@ -313,16 +467,114 @@ async function poll(done){
     if(starting!==liveResult) return
     liveResult={...base,events,status}
     done(liveResult)
-  } finally {refreshing=false}
+  } finally {
+    refreshing=false
+    if(queuedRefresh){
+      const next=queuedRefresh
+      queuedRefresh=null
+      poll(next,true)
+    }
+  }
 }
 function listen(dispatch){
   emit=dispatch
+  const warning=document.createElement('div')
+  warning.id='connection-warning';warning.hidden=true;warning.setAttribute('role','alert')
+  document.body.append(warning)
+  window.addEventListener('pagehide',savePosition)
+  // Only user navigation adds history. Polls and cursor movements replace the current entry.
+  const remember=()=>{
+    const scroll=$('desk-view').scrollTop
+    history.replaceState({...history.state,scroll},'',location.href)
+    history.pushState(null,'',location.href)
+  }
+  window.addEventListener('popstate',()=>location.reload())
+  document.addEventListener('click',e=>{
+    if(e.target.closest('#desks button,#mode-strip [data-act=mode]:not([data-arg=history]),[data-ops-role],[data-domain],[data-task=desk],[data-leave],[data-act=open-run],[data-act=archive]'))remember()
+  },true)
+  document.addEventListener('click',e=>{
+    if(e.target.closest('#trace-job,.read-job'))history.replaceState({...history.state,scroll:$('desk-view').scrollTop},'',location.href)
+  },true)
   graph=createRouteGraph($('graph'),i=>i>=0?emit('step',i):emit(view.mode==='model'?'behavior':'trace',''))
   charts=createCharts($('chart'),ms=>emit('seek',ms))
   new ResizeObserver(()=>charts.resize()).observe($('chart'))
+  $('desk-view').addEventListener('change',e=>{
+    if(e.target.id==='resource-pick'){
+      for(const row of $('desk-view').querySelectorAll('[data-resource-actions]'))row.hidden=row.dataset.resourceActions!==e.target.value
+    }
+    if(['runtime-job','ops-role'].includes(e.target.id))remember()
+    if(e.target.id==='runtime-job'||e.target.id==='ops-job'){
+      const url=new URL(location.href)
+      url.searchParams.set('job',e.target.value)
+      history.replaceState(history.state,'',url)
+      refreshDesk(view)
+      $(e.target.id)?.focus({preventScroll:true})
+    }
+    if(e.target.id==='ops-role'){
+      switchRole(e.target.value)
+      refreshDesk(view)
+      $('ops-role')?.focus({preventScroll:true})
+    }
+  })
   document.addEventListener('click',e=>{
+    const next=e.target.closest('#desk-view [data-follow-role]')
+    if(next){
+      remember()
+      const {followRole,destination,followAction,key,sku}=next.dataset
+      const job=next.closest('[data-job]').dataset.job
+      const u=new URL(location.href)
+      u.searchParams.set('job',job)
+      history.replaceState(history.state,'',u)
+      switchRole(followRole)
+      switchArea(destination)
+      refreshDesk(view)
+      if(!followAction)return
+      // Reuse the station's current action and modal. Never submit a transaction
+      // from navigation or fall through to a different order after a refresh.
+      const button=[...$('desk-view').querySelectorAll('[data-task]')].find(b=>
+        b.dataset.task===followAction&&b.dataset.arg===key)
+      if(!button)return toast('待办已更新，请核对工单和工位状态',true)
+      button.click()
+      const pick=followAction==='ops-task'?'job':sku?'sku':null
+      if(!pick||!dialog.open)return
+      const select=$('modal-form').elements.namedItem(pick)
+      const wanted=sku||job
+      if(!select||![...select.options].some(x=>x.value===wanted)){
+        hide()
+        return toast('这项任务已更新，请重新选择工单',true)
+      }
+      select.value=wanted
+      select.dispatchEvent(new Event('change'))
+      return
+    }
+    const profile=e.target.closest('#desk-view [data-ops-role]')
+    if(profile){
+      switchRole(profile.dataset.opsRole)
+      refreshDesk(view)
+      const target=profile.dataset.focusToken&&$('desk-view').querySelector('[data-task=dispatch-info][data-arg="'+profile.dataset.focusToken+'"]')
+      if(target){target.focus();return}
+      $('ops-role')?.focus({preventScroll:true})
+      return
+    }
+    const area=e.target.closest('#desk-view [data-domain]')
+    if(area){
+      switchArea(area.dataset.domain)
+      refreshDesk(view)
+      $('desk-view').querySelector('[data-domain][aria-pressed=true]')?.focus({preventScroll:true})
+      return
+    }
+    const task=e.target.closest('#desk-view [data-task]')
+    if(task){
+      e.preventDefault()
+      if(task.dataset.leave)closeDesk()
+      if(task.dataset.task==='back')refreshDesk(view)
+      else emit(task.dataset.task,task.dataset.arg??'')
+      return
+    }
     const button=e.target.closest('[data-act]')
-    if(button) {e.preventDefault(); emit(button.dataset.act, button.dataset.arg??'')}
+    if(button?.dataset.act==='desk'&&dialog.open)hide()
+    if(button?.dataset.act==='tab')panel('tab')
+    if(button) {e.preventDefault(); emit(button.dataset.act,['seek','watch'].includes(button.dataset.act)?Number(button.dataset.arg):button.dataset.arg??'')}
   })
   $('search').oninput=()=>view&&(isFactory()?factoryTree():tree(view))
   $('scene').onchange=e=>{
@@ -351,6 +603,7 @@ function listen(dispatch){
 let animation
 function animate(playing,tick){
   clearInterval(animation)
+  if(!playing&&view)savePosition()
   if(playing){
     let last=performance.now()
     animation=setInterval(()=>{ const t=performance.now(); tick(t-last); last=t },50)
@@ -358,8 +611,14 @@ function animate(playing,tick){
 }
 let polling
 window.studio={
+  showDesk:key=>showDesk(key,view),
   icon,listen,animate,action,draw,cursor,frame,emptyLive,toast,runs,close:hide,error:fail,
-  elapsedArchive,
+  elapsedArchive,restoreDraft,
+  initialShadow:()=>!!new URLSearchParams(location.search).get('shadow'),
+  initialDesk,restorePlayback:()=>restorePlayback(emit,msg=>modal('无法恢复回放','<p>'+esc(msg)+'</p>')),
+  openPreview:()=>!hasPlayback()&&isFactory()&&new URLSearchParams(location.search).get("view")==="scene",
+  firstWork:()=>observeMachine(new URLSearchParams(location.search).get('machine'))??-1,
+  shadow(catalog){shadowView(modal,catalog.sessions)},
   releases(catalog){editRelease=releaseView(view.run,catalog,modal,apply,emit)},
   validation(data){
     if($('report')){
@@ -371,15 +630,28 @@ window.studio={
   baseline(data){const input=dialog.querySelector('[name=baseline]');if(input){input.value=data.source;emit('experiment',input.value)}},
   next(ms){return view.run.events.find(e=>e.time_ms>ms)?.time_ms??view.run.status.time_ms},
   previous(ms){return view.run.events.findLast(e=>e.time_ms<ms)?.time_ms??0},
-  prepareMode,speed,request,setRate(rate){$('rate').value=rate},
+  prepareMode,speed,request:sendRequest,setRate(rate){$('rate').value=rate},
   draftData(compiled,spec){return {source:compiled.source,scenario:spec.scenario,selected:spec.selected,new_title:spec.new_title,cases:spec.cases}},
-  poll(done){
+  poll(done,afterCommand=false){
     clearInterval(polling)
-    poll(done)
-    polling=setInterval(()=>view.mode==='live'?poll(done):clearInterval(polling),2000)
+    const update=r=>{connectivity(!r);done(r);if(!r)connectivity(true)}
+    // Do not expose the next station action against the pre-command state.
+    // An in-flight periodic read may predate the acknowledgement.
+    const form=afterCommand&&dialog.open&&$('modal-form')
+    if(form){
+      for(const b of form.querySelectorAll('button'))b.disabled=true
+      $('problem').textContent='回执已确认，正在核对现场状态…'
+    }
+    poll(r=>{
+      update(r)
+      if(form&&form.isConnected&&dialog.open)hide()
+    },afterCommand)
+    polling=setInterval(()=>view.mode==='live'?poll(update):clearInterval(polling),2000)
   },
-  acknowledge(ack){
-    if(isFactory())return toast(ack.dispatches.length?`报工已记录，新增 ${ack.dispatches.length} 次派工`:'生产事件已记录')
+  acknowledge(ack,payload){
+    if(isFactory()){
+      return toast(recordReceipt(projectId,ack,payload))
+    }
     toast(ack.dispatches.length?ack.dispatches.map(d=>`${d.order} → ${d.resource} · token ${d.token}`).join('，'):'生产事件已记录')
   }
 }

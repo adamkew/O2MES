@@ -1,0 +1,6 @@
+job,token,lot,reference,action,actor,time_ms,source
+PILOT,28,@B2,@lab-28,accept,QA-1,10003,DEMO-QA-SPI
+PILOT,51,@B2,@lab-51,accept,QA-1,106003,DEMO-QA-AOI
+PILOT,63,@B2,@lab-63,accept,QA-1,118003,DEMO-QA-ICT
+PILOT,87,@B1,@lab-87,rework,QA-1,155003,DEMO-QA-FCT-1
+PILOT,105,@B1,@lab-105,accept,QA-1,192003,DEMO-QA-FCT-2

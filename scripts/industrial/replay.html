@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>O2MES · 柔性线联动回放</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#122d3b;--gray:#546d7c;--green:#007869;--line:#d6e2e5;--soft:#eff5f6;--amber:#975418}
+body{margin:0;color:var(--ink);background:var(--soft);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#0d2b39;color:white}
+header>div,main{margin:auto;max-width:1280px;padding:0 28px}
+header>div,.heading,.nav,.line,.panel h3,.card h4{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header>div{min-height:66px}
+.brand{font-size:20px;font-weight:750;letter-spacing:.02em}
+.brand i{display:inline-block;width:16px;height:16px;border:4px solid #52dbbf;transform:rotate(45deg);margin-right:12px}
+.brand span{margin-left:14px;font-weight:400;color:#a7c4cd;font-size:13px}
+button,select{font:inherit;border:1px solid var(--line);background:white;border-radius:7px;color:var(--ink);padding:7px 13px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--green);color:var(--green)}
+nav button{background:transparent;color:#c4d9e1;border-color:transparent}
+nav button.chosen,button.strong{background:#007869;border-color:#007869;color:#fff}
+h1,h3,h4,p{margin:0}
+h1{letter-spacing:-.03em;font-size:26px}
+p,small{color:var(--gray)}
+main{padding-top:21px;padding-bottom:50px}
+.heading{margin-bottom:16px}
+.tag{font-size:12px;border:1px solid #b8dcd6;border-radius:20px;color:var(--green);background:#e4f4ee;padding:5px 12px}
+.panel{background:white;border-radius:12px;border:1px solid var(--line);padding:16px 19px;margin-bottom:14px;min-width:0}
+.panel h3{font-size:16px;margin-bottom:11px}
+small,.panel h3 span,.card h4 span{font-size:12px;font-weight:400;color:var(--gray)}
+.nav{justify-content:flex-start;gap:7px}
+#clock{font:700 23px ui-monospace,monospace;letter-spacing:-.03em}
+#range{width:100%;margin:12px 0 1px;accent-color:var(--green);cursor:grab}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--gray)}
+.board{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+#machines,.stats,.more{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{border:1px solid var(--line);border-radius:8px;padding:11px 13px;background:#f8fafb;min-width:0}
+.card.busy{background:#f1fbf8;border-color:#b2dfd6}
+.card h4{font-size:16px;margin-bottom:3px}
+.card.busy h4 span,b.ok{color:var(--green)}
+.rpm{font-size:24px;letter-spacing:-.03em;font-weight:650;margin:4px 0}
+.rpm small{font-size:13px;letter-spacing:0}
+.track{height:4px;border-radius:6px;background:#dce8eb;overflow:hidden;margin:6px auto 5px}
+.track div{height:100%;background:#119c86}
+.more{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.more b{font-size:18px}
+.cart{border-bottom:1px solid #e4edef;padding:11px 0}
+.cart:first-child{padding-top:0}
+.cart strong{font-weight:600;font-size:15px}
+.cart span,#warehouse span{font-size:13px;color:var(--amber)}
+#warehouse{padding-top:12px}
+.slots{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:9px}
+.slots i{height:20px;border:1px solid #d9e6e9;background:#eef4f5;border-radius:3px}
+.slots i.full{background:#0c9582;border-color:#0c9582}
+#gantt{overflow:auto}
+.grow{display:grid;grid-template-columns:78px minmax(440px,1fr);align-items:center;font-size:12px;line-height:24px}
+.lane{position:relative;background:repeating-linear-gradient(90deg,#e4edf0 0px,#e4edf0 1px,transparent 1px,transparent 10%);height:25px}
+.segment{position:absolute;height:21px;top:2px;overflow:hidden;text-overflow:ellipsis;background:#d4e6ec;color:#2d586d;white-space:nowrap;padding:0 7px;border:0;line-height:21px;border-radius:3px;font:12px ui-monospace,monospace}
+.segment.current,.segment:hover{background:#057c70;color:white}
+.needle{position:absolute;width:2px;height:25px;background:#db7a32;z-index:2;pointer-events:none}
+pre{max-height:420px;overflow:auto;word-wrap:break-word;color:#eaf7f7;background:#112e39;padding:18px;border-radius:8px;font:13px/1.5 ui-monospace,monospace}
+details summary{cursor:pointer;font-weight:600}
+.stats{margin-bottom:12px}
+.stats b{font-size:22px;display:block}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left}
+td,th{padding:8px 12px;border-bottom:1px solid #e2ebed}
+th{color:var(--gray);font-weight:500;background:#f3f7f9}
+tr.selected{background:#e9f8f5}
+td button{font-size:13px;padding:4px 10px}
+#photo{display:block;max-height:76vh;max-width:100%;border:1px solid var(--line);margin:14px auto 0}
+footer{color:var(--gray);font-size:12px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:920px){.board{grid-template-columns:1fr;gap:0}header>div,main{padding-inline:15px}header>div{padding-block:12px}.nav button{padding:6px 9px}}
+@media(max-width:630px){#machines,.stats{grid-template-columns:1fr 1fr}.card{padding:8px}.rpm{font-size:20px}.more{grid-template-columns:1fr 1fr}.brand span{display:none}h1{font-size:21px}.panel{padding:12px}.tag{font-size:11px}nav button{font-size:13px;padding:6px}}
+.issue{background:#fff4df;color:#894408;border:1px solid #f1c992}
+.card.down,.down{background:#fff0ea;border-color:#e4a88f;color:#a3421d}
+#incident{border-radius:7px;margin-top:9px;padding:8px 11px}
+#orderCharts,.episodes{display:grid;gap:10px;margin-bottom:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr))}
+#orderCharts button,.episodes button{text-align:left;padding:13px 16px;line-height:1.75}
+#orderCharts b,.episodes b{display:block;font-size:16px}
+.episodes small{display:block}
+.episodes button{border-top:3px solid #bd652a}
+.episodes button:last-child{border-top-color:var(--green)}
+#orderCharts .chosen{background:#e5f6f0;border-color:#168677}
+#orders td,#orders th{padding:5px 9px}
+#orders td button{font:13px ui-monospace,monospace}
+.alert{color:#9a450c;font-weight:700}
+#jumps{display:flex;align-items:center;gap:7px;margin-top:8px;flex-wrap:wrap}
+#jumps button{padding:4px 9px;font-size:13px}
+#jumps .focus{background:#fcf0d6;border-color:#e9c896}
+@media(max-width:540px){nav{display:flex;flex-wrap:wrap}nav button{font-size:12px;padding:5px}}
+</style>
+<header><div><div class="brand"><i></i>O2MES <span>SimFactory　/　R2　·　虚拟工厂</span></div>
+<nav><button id="plcNav" data-page="plc" hidden>软 PLC 恢复</button><button data-page="plant" class="chosen">产线回放</button><button data-page="incidents">断电与接管</button><button data-page="jobs">逐件追溯</button><button data-page="photos">三层操作实录</button></nav></div></header>
+<main>
+<div class="heading"><div><h1>转向器壳体 · 柔性加工线</h1><p id="summary"></p></div><span class="tag" id="check"></span></div>
+<section id="plant">
+<div class="panel">
+<div class="line"><div><b id="clock"></b>　<small id="scan"></small></div>
+<div class="nav"><button id="play" class="strong">继续播放</button><button id="first">从头</button><button id="peak">六机并行</button><button id="store">首次上架</button><button id="last">全部入库</button>
+<select id="speed" aria-label="播放速度"><option value="450">慢速</option><option value="170" selected>标准</option><option value="55">快速</option></select></div></div>
+<input id="range" aria-label="按三协议采样轮次回放" type="range" step="1" min="1">
+<div class="ticks"><span>首次派工</span><span>每步为一轮实测 · 相邻采样的仿真时长不等</span><span id="end"></span></div>
+<div id="jumps"></div><div id="incident" hidden class="issue"></div>
+</div>
+<div class="board">
+<div class="panel"><h3>数控加工 <span id="cut"></span></h3><div id="machines"></div><div id="more" class="more"></div></div>
+<div class="panel"><h3>搬运与立库 <span>Modbus TCP · 站号 41</span></h3><div id="carts"></div><div id="warehouse"></div></div>
+</div>
+<div class="panel"><h3>设备占用时间线 <span>点击色块跳至该工单开工 · 横轴为仿真秒</span></h3><div id="gantt"></div>
+<div class="ticks" style="margin-left:78px" id="axis"></div></div>
+<details class="panel"><summary id="wireTitle">原始协议记录</summary>
+<p>MQTT QoS 1 派工与回执，OPC UA 节点 ns=2;s=Line/Snapshot，Modbus FC03 读 0–15 号寄存器。顺序为序号、实例标记、库存、堆垛机忙、已送达、待上架、仿真秒和三组车况、载件、电量。</p><pre id="raw"></pre></details>
+</section>
+<section id="plc" hidden>
+<div id="plcStats" class="episodes"></div>
+<div class="panel"><h3>控制器的断电与重启 <span id="plcTitle"></span></h3><p id="cutEvidence"></p>
+<div id="plcBoots" class="scroll"></div></div>
+<div class="panel"><h3>在制核实 <span>现场岗位由浏览器脚本演练</span></h3>
+<p>控制器失去可信记录时锁住执行输出。复读原设备的独立点位 Line/Onsite，核对设备实物序号、工件号和签认记录后，恢复原派工。</p>
+<div id="fieldRows" class="scroll"></div>
+<p style="margin-top:10px">点击“查看复核”查看当时的现场单据。错误设备、错误工件、过期凭据和提前报工都被拒绝。</p></div>
+<details class="panel"><summary id="plcLine"></summary><pre id="scanLog"></pre></details>
+</section>
+<section id="incidents" hidden>
+<div class="episodes" id="episodes"></div>
+<div class="panel"><h3>两次接管 · 逐件核对 <span id="restart"></span></h3><p id="keep"></p>
+<div id="witness" class="scroll"></div><p id="motion" style="margin-top:12px"></p></div>
+<div class="panel"><h3>断电重试 · 原指令对账 <span>MQTT 重试沿用会话、序号和完整指令</span></h3><div class="scroll" id="checks"></div></div>
+<div class="panel"><h3>单件返工 · 质检放行前禁止入库 <span id="tolerance"></span></h3>
+<div id="loop"></div></div></section>
+<section id="jobs" hidden>
+<div id="orderCharts"></div>
+<div class="panel"><h3>完工对账 <span>点击工厂工件号查看历次派工、报工、量测与返工</span></h3><div class="scroll" id="orders"></div></div>
+<div class="panel" id="order"></div>
+<details class="panel"><summary>拒绝的操作与异常回执</summary><div class="scroll" id="rejected"></div></details>
+</section>
+<section id="photos" hidden>
+<div class="panel"><div class="line"><select aria-label="选择现场截图" id="images"></select><div class="nav"><button id="before">上一步</button><button id="after">下一步</button></div></div>
+<p style="margin-top:9px" id="caption"></p><img alt="浏览器演练截图" id="photo"></div>
+</section>
+<footer id="footer"></footer>
+</main>
+<script>
+const data=/*EVIDENCE*/
+const {screens,marks,denied,summary:s,info,digest,records,events,cycles,jobs,items,faults,recovery,defect,moving,power}=data
+const el=id=>document.getElementById(id)
+const txt=(id,text)=>el(id).textContent=text
+const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const mm=value=>(value/1e6).toFixed(4)
+const time=sec=>[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(n=>String(n).padStart(2,'0')).join(':')
+const cutting=x=>x.state==='Executing'&&x.rpm>0&&x.load>0
+const ids=Array.from({length:6},(_,i)=>'CNC'+(i+1))
+const programs={OP10:'粗铣端面',OP20:'粗镗缸孔',OP30:'钻油道孔',OP40:'精镗缸孔',OP50:'攻丝',OP60:'测头测量'}
+const phases=['空闲','行驶','装载','卸载','阻塞','充电']
+const cartFault=faults.find(f=>f.machine.startsWith('AGV'))
+const spindleFault=faults.find(f=>f.machine.startsWith('CNC'))
+const bad=items.find(x=>x.piece===defect.piece)
+const cut=power.cuts[0],retry=power.retries[0]
+const loaded=power.cuts[1],sealed=power.cuts[2]
+const jumps=[['agv',cartFault.seq,'车辆阻塞'],['cnc',spindleFault.seq,'机床停机'],
+ ['power',cut.power_loss,'开工断电'],['loaded',loaded.power_loss,'带载断电'],['sealed',sealed.power_loss,'上架断电'],
+ ['lost',recovery.seq,'容器销毁'],['resume',recovery.seq+1,'重建接管'],
+ ['moving',moving.seq,'失联'],['catchup',moving.seq+1,'补收完工'],
+ ['reject',defect.seq,'判退返工'],['recheck',defect.recheckSeq,'复检合格']]
+const trip=power.scans?.find(x=>x.cut)
+if(trip){
+  jumps.push(['trip',trip.cut,'软 PLC 断电'])
+  for(const boot of info.plc.boots.slice(2)){
+    const row=records.find(r=>r.opcua.plc.boot===boot.boot)
+    jumps.push([boot.health,row.mqtt.seq,boot.health==='corrupt'?'存储损坏':'存储丢失'])
+  }
+}
+jumps.sort((a,b)=>a[1]-b[1])
+el('jumps').innerHTML='<small>关键时刻</small>'+jumps.map(([key,n,label])=>`<button id="${key}" data-at="${n}">${label} · ${time(records[n-1].mqtt.sim).slice(3)}</button>`).join('')
+const index=new Map(marks.map(x=>[x.seq,x]))
+txt('summary',jobs.length+' 张工单　/　'+items.length+' 个子批　/　'+s.trips+' 趟搬运　/　'+s.stock+' 件入库　/　'+s.parallel+' 次采样显示六台主轴同时运转')
+txt('check',s.scans+' 轮三协议对账一致　·　'+events+' 条事件重放通过')
+txt('footer','Docker 虚拟设备 · 现场岗位由自动化脚本演练 · 工艺清单 '+digest+' · 容器 '+info.container.slice(0,12)+' · Swish '+info.swish.slice(0,10))
+txt('end',time(s.sim))
+el('range').max=s.scans
+let seq=s.peak,timer
+function show(name){
+  stop()
+  for(const button of document.querySelectorAll('[data-page]')){
+    const active=button.dataset.page===name
+    el(button.dataset.page).hidden=!active
+    button.classList.toggle('chosen',active)
+  }
+}
+for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{show(b.dataset.page);location.hash=b.dataset.page}
+function card(k,list){
+  const x=list.find(y=>y.machine===k)
+  const op=x?.step?.split(' ')[0]
+  const down=x?.state==='Stopped'
+  return `<div class="card ${down?'down':x?'busy':''}"><h4>${k}<span>${x?esc(x.job):'空闲'}</span></h4>
+  <small>${x?esc(x.piece):'—'}</small>
+  <p>${down?'故障停机 · 保留原件':x?esc(programs[op]?op+' '+programs[op]:'装夹或卸料'):'等待派工'}</p>
+  <div class="rpm">${x?.rpm??'—'} <small>rpm</small></div>
+  <div class="track"><div style="width:${Math.min(100,x?.load||0)}%"></div></div>
+  <small>主轴负载 ${x?x.load+'%':'—'}</small></div>`
+}
+const bars=cycles.filter(c=>ids.includes(c.machine)).map(c=>{
+  const a=records.find(r=>r.request.start.some(d=>d.token===c.token))
+  const b=records.find(r=>r.opcua.frames.some(f=>f.token===c.token&&f.phase==='complete'))
+  return {machine:c.machine,from:b.mqtt.sim-c.elapsed_ms/1000,to:b.mqtt.sim,job:c.job,piece:c.piece,seq:a.mqtt.seq}
+})
+el('axis').innerHTML=Array.from({length:6},(_,i)=>'<span>'+Math.round(s.sim*i/5)+' s</span>').join('')
+function draw(n){
+  seq=n
+  el('range').value=n
+  const row=records[n-1],{mqtt,opcua:u,registers:h}=row,t=mqtt.sim
+  const mark=index.get(n)
+  const ongoing=faults.find(f=>f.seq<=n&&n<f.readySeq)
+  const link=n===recovery.seq,matched=n===recovery.seq+1
+  const reason=ongoing?ongoing.machine+' · '+ongoing.piece+' 原位保留，其他设备继续执行':
+    n===trip?.cut?'软 PLC 断电 · '+trip.rpm+' rpm，负载 '+trip.load+'%。由新进程恢复原指令，开工计数保持 '+trip.starts+'。':
+    u.plc?.action==='inspect'?(u.plc.health==='corrupt'?'存储损坏':'存储丢失')+' · 只读锁定，'+(data.reviews?.some(x=>x.read===n)?'独立复读已返回，等待调度员扫码。':'设备证据缺失或冲突，禁止开工和报工。'):
+    u.plc?.action==='reset'?'原设备与原工件已核实 · 恢复计数 '+u.plc.starts+'，无新增开工。':
+    n===cut.power_loss?'开工断电 · 工件 '+cut.piece+' 已装入，恢复第 '+retry.seq+' 号指令。保留原进度，仅开工一次。':
+    n===loaded.power_loss?'带载断电 · '+time(loaded.sim)+'，'+loaded.machine+' / '+loaded.piece+' · '+loaded.rpm+' rpm，负载 '+loaded.load+'%。执行到第 '+loaded.ticks+' 步断电，重启后同一指令继续到 '+time(t)+'。下方为恢复后的设备读数。':
+    n===sealed.power_loss?'上架断电 · 库存已增加，业务回执未发送。重启后返回原回执，库存不再增加。':
+    n===moving.seq?'Swish 连接断开 · 设备持续运行，最后收到的快照为 '+time(moving.sim)+'。':
+    n===moving.seq+1?'重连后设备时钟已前进 '+(moving.until-moving.sim)+' 秒。补收 '+moving.completed.length+' 张完工回执，继续执行 '+moving.active.length+' 项。':
+    link?'旧容器已销毁 · 显示最后快照，保留 '+recovery.retained.length+' 项任务。':
+    matched?'重连成功 · 已核对 '+recovery.retained.length+' 项任务，沿用原工件与令牌。':
+    n===defect.seq?defect.piece+' 首检 '+mm(defect.value)+' mm，判退后由车辆送回加工。':
+    n===defect.recheckSeq?defect.piece+' 复检 '+mm(defect.recheck)+' mm，准予转运。':''
+  el('incident').hidden=!reason
+  txt('incident',reason)
+  for(const [key,v] of jumps)el(key).classList.toggle('focus',v===n)
+  txt('clock',time(t))
+  txt('scan','仿真时间　·　采样 '+n+' / '+s.scans)
+  txt('cut','OPC UA　·　持件 '+u.spindles.length+' / 6　·　主轴带载 '+u.spindles.filter(cutting).length+' / 6')
+  el('machines').innerHTML=ids.map(k=>card(k,u.spindles)).join('')
+  const latest=new Map()
+  for(const x of records.slice(0,n))for(const f of x.opcua.frames)latest.set(f.machine,f)
+  const state=machine=>{
+    const f=latest.get(machine)
+    return !f||f.phase==='complete'?'空闲':f.job
+  }
+  el('more').innerHTML=[['机器人去毛刺',state('DEB1')],['内窥检测',state('INS1')],['O2MES 已完工',(mark?.serial||0)+' / '+items.length]].map(([a,b])=>`<div><p>${a}</p><b>${esc(b)}</b></div>`).join('')
+  el('carts').innerHTML=[0,1,2].map(i=>{
+    const [code,load,soc]=h.slice(7+i*3,10+i*3),id='AGV'+(i+1)
+    const last=latest.get(id)
+    const item=load?last.piece:code===1?'空载取件':'无载件'
+    return `<div class="cart ${code===4?'down':''}"><div class="line"><strong>${id}　${phases[code]}</strong><span>电量 ${soc/10}%</span></div><p>${esc(item)}　·　载件 ${load}</p></div>`
+  }).join('')
+  el('warehouse').innerHTML=`<div class="line"><b>本批已上架　${h[2]} / ${items.length} 件</b><span>堆垛机${h[3]?'工作中':'空闲'}</span></div>
+    <div class="slots">${items.map((_,i)=>`<i class="${i<h[2]?'full':''}"></i>`).join('')}</div>
+    <p style="margin-top:8px">立库待上架 ${h[5]} 件　·　累计送达 ${h[4]} 趟</p>`
+  el('gantt').innerHTML=ids.map(k=>`<div class="grow"><b>${k}</b><div class="lane">
+    ${bars.filter(b=>b.machine===k).map(b=>`<button class="segment ${t>=b.from&&t<b.to?'current':''}" data-seq="${b.seq}" style="left:${b.from*100/s.sim}%;width:${(b.to-b.from)*100/s.sim}%">${esc(b.job.slice(-3))} / ${esc(b.piece.slice(-5))} · ${b.to-b.from}s</button>`).join('')}
+    <i class="needle" style="left:${t*100/s.sim}%"></i></div></div>`).join('')
+  txt('wireTitle','原始协议记录 · 第 '+n+' 轮　/　MQTT 消息号 '+row.mid+'　/　O2MES 事件 #'+(mark?.mes??'—'))
+  txt('raw',JSON.stringify(row,null,2))
+}
+function stop(){clearInterval(timer);timer=null;txt('play',seq===s.scans?'重新播放':'继续播放')}
+function jump(n){draw(n);stop()}
+function play(){
+  if(timer)return stop()
+  if(seq===s.scans)draw(1)
+  txt('play','暂停')
+  timer=setInterval(()=>{draw(seq+1);if(seq===s.scans)stop()},+el('speed').value)
+}
+el('jumps').onclick=e=>{if(e.target.dataset.at)jump(+e.target.dataset.at)}
+el('gantt').onclick=e=>{if(e.target.dataset.seq)jump(+e.target.dataset.seq)}
+el('play').onclick=play
+el('speed').onchange=()=>{if(timer){stop();play()}}
+el('range').oninput=e=>jump(+e.target.value)
+el('first').onclick=()=>jump(1)
+el('last').onclick=()=>jump(s.scans)
+el('peak').onclick=()=>jump(s.peak)
+el('store').onclick=()=>jump(records.find(x=>x.registers[2]>0).mqtt.seq)
+draw(seq)
+const table=(head,body)=>'<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+body.map(t=>'<tr>'+t.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+const checks=x=>x.qc.map(q=>'<b class="'+(q.pass?'ok':'alert')+'">'+mm(q.value)+(q.pass?' 合格':' 判退')+'</b>').join(' → ')
+const machines=x=>x.stages.filter(a=>ids.includes(a.machine)).map(a=>a.machine).join(' → ')
+el('orders').innerHTML=table(['工单','母批 → 子批','工厂工件号','加工中心','终检测量 / mm','成品序列号'],items.map((x,k)=>
+  [esc(x.job),esc(x.parent+' → '+x.lot),`<button data-piece="${k}">${esc(x.piece)}</button>`,esc(machines(x)),checks(x),esc(x.serial)]))
+el('orderCharts').innerHTML=jobs.map((j,i)=>{
+  const parts=items.filter(x=>x.job===j.job)
+  return `<button data-job="${i}"><b>${esc(j.job)}　${j.good} / ${j.qty} 件</b>${parts.length} 个子批　·　${parts.filter(x=>x.qc.length>1).length} 件返工</button>`
+}).join('')
+function trace(i){
+  const j=items[i]
+  for(const [k,row] of [...el('orders').querySelectorAll('tbody tr')].entries())row.classList.toggle('selected',i===k)
+  for(const b of el('orderCharts').children)b.classList.toggle('chosen',jobs[b.dataset.job].job===j.job)
+  el('order').innerHTML=`<h3>${esc(j.job)}　${esc(j.lot)}　${esc(j.piece)}　→　${esc(j.serial)} <span>设备时长按仿真时钟计算</span></h3>
+    <div class="scroll">${table(['派工','工序','资源','报工人','设备时长','回执或检验结果'],j.stages.map(a=>{
+      const c=cycles.find(c=>c.token===a.token)
+      const m=j.qc.find(x=>x.token===a.token)
+      return ['#'+a.token,esc(a.step),esc(a.machine),esc(a.employee),c?c.elapsed_ms/1000+' s':'人工复核',
+        c?esc(c.detail):checks({qc:[m]})+' mm　'+esc(m.reference)]
+    }))}</div>`
+}
+el('orders').onclick=e=>{if(e.target.dataset.piece)trace(+e.target.dataset.piece)}
+el('orderCharts').onclick=e=>{
+  const b=e.target.closest('[data-job]')
+  if(b)trace(items.findIndex(x=>x.job===jobs[b.dataset.job].job))
+}
+trace(items.indexOf(bad))
+if(info.plc){
+  const scans=power.scans.filter(x=>x.action)
+  el('plcNav').hidden=false
+  txt('plcTitle','Awlsim S7 · '+scans.length+' 次程序扫描 · '+records.at(-1).mqtt.starts+' 次设备开工')
+  el('plcStats').innerHTML=[
+    ['trip','软 PLC 带载断电',trip.rpm+' rpm · 负载 '+trip.load+'%',trip.machine+' · '+trip.piece+' · 派工 #'+trip.token],
+    ['corrupt','保持文件损坏','证据缺失 · 锁定', '独立复读后扫码复核'],
+    ['missing','保持文件丢失','工件号冲突 · 锁定','核实原件后重新建立计数'],
+    ['last','最终对账',s.stock+' 件入库 · 在制为 0',s.trips+' 趟搬运 · 原件返工 1 件']
+  ].map(([key,title,value,line])=>`<button data-plc-key="${key}">${title} ↗<b>${value}</b><small>${line}</small></button>`).join('')
+  el('plcStats').onclick=e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.plcKey}
+  txt('cutEvidence','第 '+trip.cut+' 轮执行到 '+time(trip.sim)+'，软 PLC 进程退出，设备侧保留原工件。重启后继续到 '+time(records[trip.cut-1].mqtt.sim)+'，开工计数保持 '+trip.starts+'。')
+  const boots=info.plc.boots
+  el('plcBoots').innerHTML=table(['启动原因','本次启动标识','上次退出码','保持区','执行输出','累计开工'],boots.map((b,i)=>{
+    const latest=records.findLast(x=>x.opcua.plc.boot===b.boot)
+    return [['初始启动','执行中断电','存储损坏','存储丢失'][i],b.boot.slice(0,12),b.exitCode??'—',
+      {ok:'校验通过',corrupt:'签名无效',missing:'文件缺失'}[b.health],
+      ['按序放行','续作原指令','只读 → 现场核实','只读 → 现场核实'][i],
+      (b.health==='ok'?b.starts:'待核对')+' → '+latest.mqtt.starts]
+  }))
+  const photos=screens.map((x,i)=>x.title.includes('计划员现场核实')?i:-1).filter(i=>i>=0)
+  const exceptions=(data.reviews||[]).map(x=>records[x.bad-1])
+  el('fieldRows').innerHTML=table(['异常','设备 · 派工','工单 · 子批','异常读数','独立复读与现场扫码','开工计数','签认'],exceptions.map((row,i)=>{
+    const a=data.reviews[i],reset=records[a.reset-1]
+    const bad=row.opcua.retained.find(b=>b.token===a.token)
+    return [i?'存储丢失':'存储损坏',esc(a.machine)+' · #'+a.token,esc(a.job)+' · '+esc(a.lot),
+      '<b class="alert">'+(bad?esc(bad.piece):'无读数')+'</b>', '<b class="ok">'+esc(a.piece)+'</b><br>'+esc(a.serial),
+      row.mqtt.starts+' → '+reset.mqtt.starts,`<button data-field="${photos[i]}">查看复核 ↗</button>`]
+  }))
+  el('fieldRows').onclick=e=>{const b=e.target.closest('[data-field]');if(b)location.hash='photo-'+b.dataset.field}
+  txt('plcLine','程序 permit.awl · '+info.plc.program.slice(0,16)+' · PLC 容器 '+info.plc.container.slice(0,12)+' · 设备容器 '+info.container.slice(0,12))
+  txt('scanLog',JSON.stringify(power.scans.filter(x=>x.cut||x.ready||['resume','inspect','reset','echo'].includes(x.action)),null,2))
+}
+const episodes=[
+  ...[cartFault,spindleFault].map((f,i)=>[i?'cnc':'agv',f.machine+(i?' 停机':' 带载阻塞'),(f.until-f.at)+' 秒后原位继续',f.piece+' · #'+f.token]),
+  ['power','指令执行中断电','此派工只开工 1 次','派工 #'+cut.token+' · 第 '+retry.seq+' 轮'],
+  ['loaded','切削中途断电',loaded.rpm+' rpm · 负载 '+loaded.load+'%','派工 #'+loaded.token+' · 第 '+loaded.power_loss+' 轮'],
+  ['sealed','入库回执前断电','原件只上架 1 次','派工 #'+sealed.token+' · 第 '+sealed.power_loss+' 轮'],
+  ['lost','销毁后重建容器',recovery.retained.length+' 项原位恢复',recovery.container.slice(0,8)+' → '+info.container.slice(0,8)],
+  ['catchup','失联期间持续生产',moving.completed.length+' 项完工 · '+moving.active.length+' 项续作',time(moving.sim)+' → '+time(moving.until)],
+  ['rework-trace','终检判退',mm(defect.value)+' → '+mm(defect.recheck)+' mm',defect.piece+' · '+machines(bad)]]
+el('episodes').innerHTML=episodes.map(([key,title,value,detail])=>`<button data-jump="${key}">${esc(title)} ↗<b>${esc(value)}</b><small>${esc(detail)}</small></button>`).join('')
+el('episodes').onclick=e=>{
+  const b=e.target.closest('[data-jump]')
+  if(b)location.hash=b.dataset.jump
+}
+txt('restart','引擎进程 '+recovery.oldPid+' → '+recovery.newPid+'　·　重启前后事件 #'+recovery.seqBefore+' → #'+recovery.seqAfter)
+txt('keep','已入库 '+recovery.stored+' 件，仍在制 '+recovery.wip+' 件，其中在途 '+recovery.inTransit+' 件。保留 '+recovery.occupied+' 项资源占用。第一次从新容器核实原件。第二次失联期间，设备继续运行了 '+(moving.until-moving.sim)+' 个仿真秒。')
+const fresh=records[recovery.seq].opcua.retained
+el('witness').innerHTML=table(['派工','设备','工单','子批','工件号','重建核对','已执行秒数','再次失联后'],recovery.retained.map(x=>{
+  const same=fresh.some(y=>Object.keys(x).every(k=>x[k]===y[k]))
+  const now=[...moving.completed,...moving.active].find(y=>y.token===x.token)
+  const done=now.phase==='complete'
+  return ['#'+x.token,esc(x.machine),esc(x.job),esc(x.lot),esc(x.piece),
+    same?'<b class="ok">一致</b>':'<b class="alert">不匹配</b>',
+    x.elapsed/1000+' → '+now.elapsed/1000,done?'<b class="alert">补收完工</b>':'原件续作']
+}))
+const obs=moving.observations
+txt('motion','独立 Modbus 读数 · 断线期间共 '+obs.length+' 次读取，命令序号保持 #'+moving.seq+'，设备时钟从 '+obs[0][6]+' 走到 '+obs.at(-1)[6]+' 秒。')
+el('checks').innerHTML=table(['断电位置','工件号','派工','原请求','恢复方式','物理执行'],power.cuts.map(c=>{
+  const count=records.flatMap(x=>x.request.start).filter(d=>d.token===c.token).length
+  return [c.committed?'上架已完成，未发回执':c.rpm?time(c.sim)+' · '+c.rpm+' rpm':'已取件，仍在执行',esc(c.piece),'#'+c.token,'第 '+c.power_loss+' 轮',c.committed?'读取已保存的回执':'从第 '+c.ticks+' 个设备步后继续',count+' 次']
+}))
+txt('tolerance','内控范围 '+mm(bad.qc[0].lower)+' – '+mm(bad.qc[0].upper)+' mm')
+el('loop').innerHTML=`<p>${esc(bad.job)}　${esc(bad.lot)}　${esc(bad.piece)}　·　${checks(bad)} mm　→　${esc(bad.serial)}</p>
+  <div class="nav" style="margin-top:12px"><button>查看判退</button><button>复检放行</button><button>查看原件全履历</button><button>查看补收回执</button></div>`
+for(const [i,key] of ['reject','recheck','rework-trace','catchup'].entries())el('loop').querySelectorAll('button')[i].onclick=()=>{location.hash=key}
+el('rejected').innerHTML=table(['命令','拦截原因'],denied.map(x=>[esc(x.command),esc(x.error)]))
+el('images').innerHTML=screens.map((x,i)=>`<option value="${i}">${i+1} · ${esc(x.product)}　${esc(x.title)}</option>`).join('')
+function photo(n){
+  const i=(n+screens.length)%screens.length
+  el('images').value=i
+  const shot=screens[i]
+  el('photo').src=shot.src
+  txt('caption',shot.detail)
+}
+el('images').onchange=e=>photo(+e.target.value)
+el('before').onclick=()=>photo(+el('images').value-1)
+el('after').onclick=()=>photo(+el('images').value+1)
+photo(0)
+function route(){
+  const name=location.hash.slice(1)
+  show(['jobs','photos','incidents'].includes(name)||name==='plc'&&info.plc?name:'plant')
+  if(/^photo-[0-9]+$/.test(name)){show('photos');photo(+name.slice(6))}
+  const point=jumps.find(([key])=>key===name)
+  if(point)jump(point[1])
+  if(name==='rework-trace'){show('jobs');trace(items.indexOf(bad))}
+  if(name==='last')jump(s.scans)
+  if(name==='peak')jump(s.peak)
+  if(name==='store')jump(records.find(x=>x.registers[2]>0).mqtt.seq)
+}
+addEventListener('hashchange',route)
+route()
+</script>
+</html>

@@ -2,7 +2,7 @@
 (library (mes http)
   (export serve-http!)
   (import (chezscheme) (swish erlang) (swish http) (swish io)
-          (swish json) (swish pregexp) (swish string-utils))
+          (swish json) (swish pregexp) (swish string-utils) (mes production))
 
   ;; Swish 3.0 http:configure-server binds "::". Use its HTTP helpers over
   ;; an IPv4 loopback listener so the local control API stays off the LAN.
@@ -12,6 +12,7 @@
       ("mjs" . "text/javascript; charset=utf-8")
       ("css" . "text/css; charset=utf-8")
       ("wasm" . "application/wasm")
+      ("glb" . "model/gltf-binary")
       ("svg" . "image/svg+xml")
       ("ico" . "image/x-icon")
       ("woff2" . "font/woff2")
@@ -75,6 +76,9 @@
                 [type (or (http:find-header 'content-type headers) "")])
            (cond
              [(not (allowed? headers hosts method path)) (reject 403 "forbidden origin or host")]
+             [(and (starts-with? path "/api/")
+                   (not (gateway-authorized? (http:find-header 'authorization headers))))
+              (reject 403 "production API requires the local gateway")]
              [(or (not (starts-with? path "/")) (http:find-header 'transfer-encoding headers))
               (reject 400 "invalid target or transfer encoding")]
              [(and size (> size 1048576)) (reject 413 "body exceeds 1 MiB")]
@@ -95,6 +99,9 @@
     (http:write-status op status)
     (http:write-header op
       `(("Content-Type" . ,type) ("Content-Length" . ,(bytevector-length bytes))
+        ;; The Studio can time an observed Execute interval without writing
+        ;; an event or changing the deterministic body of a replay.
+        ("X-O2MES-Time-Ms" . ,(number->string (erlang:now)))
         ("X-Content-Type-Options" . "nosniff") ("X-Frame-Options" . "DENY")
         ("Cache-Control" . "no-store") ("Connection" . "close")))
     (put-bytevector op bytes)

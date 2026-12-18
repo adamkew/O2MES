@@ -4,7 +4,8 @@
 (library-directories (list (path-parent (path-parent (car (command-line))))))
 (import (swish json)
         (mes metamodel) (mes representation) (mes model) (mes plan) (mes journal) (mes calendar) (mes engine)
-        (mes analysis) (mes simulation) (mes live) (mes protocol) (only (mes factory model) read-factory) (mes factory service))
+        (mes analysis) (mes simulation) (mes live) (mes protocol) (only (mes factory model) read-factory)
+        (mes factory service) (only (mes workbench) project-compiled project-check))
 
 (define usage "Usage:
   mes metamodel [SCHEMA [INSTANCE]]
@@ -15,6 +16,8 @@
   mes replay MODEL DB live|simulation
   mes serve MODEL DB PORT
   mes factory MODEL SCENARIO [DB]
+  mes factory-compile MODEL
+  mes factory-validate MODEL SCENARIO [BASELINE_MODEL]
   mes factory-study MODEL SCENARIO
   mes factory-replay MODEL DB live|simulation
   mes factory-serve MODEL DB PORT
@@ -47,6 +50,12 @@
          (and (= n 4) (read-model (cadddr args))))]
       [(and (equal? op "plan") (= n 2))
        (plan-info (model->plan (read-model (cadr args))))]
+      [(and (equal? op "factory-compile") (= n 2))
+       (project-compiled (read-factory (cadr args)))]
+      [(and (equal? op "factory-validate") (memv n '(3 4)))
+       (project-check (read-factory (cadr args))
+         (call-with-input-file (caddr args) get-string-all)
+         (and (= n 4) (read-factory (cadddr args))))]
       [(and (equal? op "factory") (memv n '(3 4)))
        (factory-simulate (read-factory (cadr args)) (read-scenario (caddr args))
                          (if (= n 4) (cadddr args) ":memory:"))]

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O2MES Operations · 岗位终端</title>
+<link rel="stylesheet" href="/station.css">
+<script defer src="/station.js"></script>
+</head>
+<body>
+<header><div class="bar">
+  <b><span class="mark" aria-hidden="true"></span>O2MES Operations</b><span>岗位终端</span>
+  <span id="account"></span><button id="logout" hidden>退出</button>
+</div></header>
+<main>
+  <form id="login">
+    <div class="eyebrow">O2MES · 生产现场</div>
+    <h1>登录岗位终端</h1>
+    <p>使用本站分配的个人凭据。交班前请核对未决操作并退出。</p>
+    <label>岗位令牌<input type="password" name="token" required autocomplete="off" autofocus></label>
+    <button class="primary">登录</button>
+  </form>
+  <p id="message" role="status" hidden></p>
+  <section id="pending" hidden>
+    <h2>上次提交待核对</h2>
+    <p></p>
+    <button id="check">查询回执</button>
+    <button id="retry">核对并重试原请求</button>
+  </section>
+  <section id="terminal" hidden>
+    <div class="heading"><div><div id="project" class="eyebrow"></div><h1 id="title"></h1></div>
+      <button id="refresh">刷新</button><button id="sync" hidden>同步队列</button></div>
+    <div id="metrics"></div>
+    <div id="areas" role="group" aria-label="制造运营领域" hidden></div>
+    <form id="scan" hidden><label>扫码<input name="barcode" autocomplete="off" placeholder="扫描条码并回车" required></label>
+      <button class="primary">提交条码</button></form>
+    <details id="receipts" hidden><summary>最近扫码回执</summary><ol></ol></details>
+    <p id="queue" role="status" hidden></p>
+    <button id="drain" hidden>继续提交暂存条码</button>
+    <nav aria-label="岗位任务"></nav>
+    <div id="tasks"></div>
+  </section>
+</main>
+<dialog aria-labelledby="name">
+  <form id="action">
+    <h2 id="name"></h2><p id="detail"></p><div id="fields"></div>
+    <footer><button type="button" id="cancel">取消</button><button class="primary">确认提交</button></footer>
+  </form>
+</dialog>
+</body>
+</html>

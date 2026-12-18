@@ -1,0 +1,40 @@
+(import (chezscheme) (swish mat) (swish json) (tests support)
+        (mes calendar) (mes journal) (mes engine) (mes forecast)
+        (mes factory model) (mes factory runtime))
+
+(define f (read-factory "examples/factory/precision.scm"))
+(define (open mode) (open-journal ":memory:" (factory-datum f) mode))
+(define order '(0 "order" (order "A" "FLANGE" 2 10 86400000)))
+(define silence '(0 "silent" (silent "A" "钢板下料")))
+(define (script entries)
+  (format "~s" (cons 'scenario (map (lambda (e) (cons 'at e)) entries))))
+(define (fails? thunk)
+  (guard (e [(and (who-condition? e) (eq? (condition-who e) 'factory)) #t]) (thunk) #f))
+
+(mat forecast-honors-same-time-input-order (factory forecast)
+  ;; A direct-start cut schedules its callback during the order. A directive
+  ;; submitted *after* the order cannot retroactively silence that callback.
+  (with-journals ([sim (open 'simulation)] [live (open 'live)])
+    (define e (restore-factory f live 'live (lambda () 0) (lambda (t a) a)))
+    (define (predict scenario)
+      ((prepare-forecast f live #f (engine-state e) 1
+         (json:make-object [expected 1] [scenario (script scenario)]))))
+    (define late (list order silence))
+    (define early (reverse late))
+    (assert (fails? (lambda () (simulate-factory! f sim late))))
+    (assert (null? (journal-history sim)))
+    (assert (fails? (lambda () (predict late))))
+    (let ([s (simulate-factory! f sim early)] [a (json:ref (predict early) 'baseline #f)])
+      (assert (= (get s 'seq) (json:ref a 'events #f)))
+      (assert (= 0 (get s 'time) (json:ref a 'elapsed_ms #f))))
+    (assert (null? (journal-history live)))))
+
+(mat invalid-virtual-instructions-rollback (factory forecast)
+  (with-journals ([sim (open 'simulation)])
+    (for-each
+      (lambda (instruction)
+        (assert (fails? (lambda ()
+                          (simulate-factory! f sim (list (list 0 "directive" instruction) order)))))
+        (assert (null? (journal-history sim))))
+      '((restart "ignored") (samples) (silent "A") (feedback "FLANGE" "钢板下料" "partial" 1 123)
+        (feedback "FLANGE" "钢板下料" "partial" 1 "unrecognized" "ignored")))))

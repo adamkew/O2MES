@@ -4,7 +4,10 @@
 *.db-wal
 *.so
 *.wpo
+*.ms.mo
 .DS_Store
 node_modules/
 web/dist/
 test-results/
+
+__pycache__/

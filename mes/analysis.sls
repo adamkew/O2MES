@@ -1,5 +1,5 @@
 (library (mes analysis)
-  (export run-scenario playback experiment)
+  (export run-scenario playback experiment first-change)
   (import (chezscheme) (swish json) (mes model) (mes domain) (mes journal)
           (mes engine) (mes calendar) (mes representation) (mes protocol) (mes simulation))
 

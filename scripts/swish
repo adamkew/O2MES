@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-src="$root/.runtime/swish"
+src="$root/.runtime/adamkew-swish"
 exe="${SWISH_BIN:-$src/build/release/bin/swish}"
 if [[ ! -x "$exe" ]]; then
   exe="$(command -v swish || true)"

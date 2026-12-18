@@ -1,0 +1,34 @@
+#sim-result{border:1px solid #b6e6d8;border-radius:10px;margin:0 14px 8px;background:#f3fcf9;padding:10px 12px;color:#08705e;font-size:12px;font-variant-numeric:tabular-nums}
+#sim-result.attention{border-color:#f5d299;background:#fff9ed;color:#975111}
+#sim-result div,#sim-result p{display:flex;gap:5px;align-items:center;justify-content:space-between}
+#sim-result p{margin-top:6px;color:var(--ink);font-size:13px}
+#sim-result span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sim-result p b{flex:none}
+#sim-result small{display:block;color:var(--text);margin-top:4px;overflow-wrap:anywhere}
+#sim-result button{gap:3px;font-size:12px;font-variant-numeric:tabular-nums}
+#sim-result svg[stroke]{width:14px;height:14px}
+#sim-result .sim-tools{border-top:1px solid #8797ae45;padding-top:8px;margin-top:9px;color:var(--blue)}
+#sim-result .sim-tools button:hover{text-decoration:underline}
+#sim-track{margin:10px 14px 0}
+#sim-marks{display:flex;align-items:center;gap:4px;color:#647795;font-size:12px}
+#sim-marks button{gap:6px;font-size:12px;line-height:1.4}
+#sim-marks button:not(:last-child){flex:1}
+#sim-marks button:not(:last-child)::after{content:'';height:1px;background:#d4ddeb;flex:1;margin:0 6px}
+#sim-marks button.passed::after{background:#92b7fe}
+#sim-marks i{height:8px;width:8px;border-radius:50%;box-shadow:0 0 0 2px #d9e1ed;background:white;margin-left:3px}
+#sim-marks span{text-align:left}
+#sim-marks small{display:block;color:inherit;font-variant-numeric:tabular-nums;font-size:11px}
+#sim-marks .here,#sim-marks .passed,#sim-marks button:hover{color:var(--blue)}
+#sim-marks .here{font-weight:650}
+#sim-marks .here i,#sim-marks .passed i{background:var(--blue);box-shadow:0 0 0 3px #d8e6ff}
+#sim-marks.instant{color:#935511;background:#fff6e3;padding:7px 10px;border-radius:6px}
+.sim-position{height:3px;background:linear-gradient(90deg,#417aff var(--cursor),#e2e8f3 var(--cursor));margin-top:6px;border-radius:4px}
+.instant+.sim-position{display:none}
+#sim-track~.machine-grid .unit{position:relative;overflow:hidden}
+#sim-track~.machine-grid .unit.working::after{content:'';position:absolute;inset:auto auto 0 0;height:4px;width:var(--occupied,0%);background:#10b092}
+@media(max-height:850px){
+  #sim-track{margin:6px 10px 0}
+  #sim-result{margin:0 9px 8px;padding:8px 10px}
+}
+
+.sim-now{font-weight:600;margin:12px 16px 4px;color:var(--text);font-size:13px}

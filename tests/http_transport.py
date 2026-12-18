@@ -71,7 +71,7 @@ if __name__ == "__main__":
         (root / "never.db").touch()
         (root.parent / "secret.js").touch()
         (root / "redirect.js").symlink_to(root.parent / "secret.js")
-        with subprocess.Popen(["./scripts/swish", "tests/http.ss", root],
+        with subprocess.Popen(["./scripts/swish", "tests/fixtures/http.ss", root],
                               stdout=subprocess.PIPE) as server:
             try:
                 assert select.select([server.stdout], [], [], 10)[0], "server startup timed out"

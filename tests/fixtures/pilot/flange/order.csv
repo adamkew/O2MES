@@ -1,0 +1,2 @@
+job,project,site,schedule,part,recipe,release,version,qty,unit,phase,good,held_qty,scrapped_qty,deliverable_qty,shortage_qty,makeup_qty,uncovered_qty,release_ms,end_ms,source
+MO-OP,factory,传动一厂,ERP,FLANGE,法兰-A,simulation,3,10,件,completed,10,0,0,10,0,0,0,7,1020007,DEMO-ORDER-1

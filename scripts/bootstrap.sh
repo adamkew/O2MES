@@ -3,15 +3,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .runtime
-src=.runtime/swish
-revision=a05e807530394fd5950d9b84bc38281cb605f8ea
+src=.runtime/adamkew-swish
+revision=36ff655cd3e38d9f984b500ce1b81bd668ee2e5a
 if [[ ! -d "$src/.git" ]]; then
-  git clone --no-hardlinks --branch v3.0.0 --depth 1 \
-    "${SWISH_SOURCE:-https://github.com/becls/swish.git}" "$src"
+  git clone --no-hardlinks --no-checkout \
+    "${SWISH_SOURCE:-https://github.com/adamkew/swish.git}" "$src"
+  git -C "$src" checkout --detach "$revision"
 fi
 cd "$src"
 if [[ "$(git rev-parse HEAD)" != "$revision" ]]; then
-  echo "Expected Swish v3.0.0 ($revision) under .runtime/swish" >&2
+  echo "Expected adamkew/swish ($revision) under .runtime/adamkew-swish" >&2
   exit 1
 fi
 if [[ -n "${LIBUV_SOURCE:-}" && ! -e libuv/.git ]]; then

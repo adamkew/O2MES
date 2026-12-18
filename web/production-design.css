@@ -1,0 +1,10 @@
+.plan-fields{border:1px solid #dbe4ef;border-radius:10px;gap:12px;padding:14px;background:#f8fafc;margin:4px 0 12px;min-width:0}
+.plan-fields legend{font-weight:650;color:#294766}
+.plan-fields>p,.plan-fields>.plan-step{grid-column:1/-1;margin:0}
+.plan-fields .plan-check{display:flex;flex-direction:row;align-items:center;gap:6px;overflow-wrap:anywhere}
+.plan-fields .plan-check input{width:16px;height:16px;accent-color:#0d756f}
+.plan-step{display:grid;grid-template-columns:1fr 1fr 80px;align-items:center;gap:14px}
+.plan-step b{color:#334b63;font-size:13px}
+.fac-actions .station-link{display:block;padding:9px 8px;text-align:center;grid-column:1/-1;color:#126757;background:#e9f7f2;border:1px solid #9ed1c3;border-radius:7px;font-size:13px;text-decoration:none}
+.plan-fields.plan-capacity{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){.plan-fields,.plan-fields.plan-capacity{grid-template-columns:minmax(0,1fr)}.plan-step{grid-template-columns:1fr 1fr}}

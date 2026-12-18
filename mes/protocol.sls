@@ -1,7 +1,7 @@
 (library (mes protocol)
   (export snapshot frame-info model-info plan-info event-info parse-request handle-request
           json-error parse-json render-json)
-  (import (chezscheme) (swish json) (mes domain) (mes model) (mes plan) (mes engine) (mes journal))
+  (import (chezscheme) (swish json) (mes domain) (mes behavior) (mes model) (mes plan) (mes engine) (mes journal))
 
   (define (render-json obj)
     (json:object->string obj #f (json:write-options [json5? #f])))
@@ -68,6 +68,7 @@
       (json:make-object
         [ok #t] [model (model-name model)] [version (model-version model)]
         [mode (symbol->string mode)] [seq (state-seq state)] [time_ms (state-time state)]
+        [tasks (map task-info (filter values (map order-task orders)))]
         [settled (for-all terminal? orders)] [blocked (state-blocked state)]
         [orders (map order-info (sort (lambda (a b) (string<? (order-id a) (order-id b))) orders))])))
 

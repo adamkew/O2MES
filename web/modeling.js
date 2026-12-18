@@ -48,18 +48,24 @@ const remove=(kind,i)=>`<button class="tool" type="button" data-act="remove-${ki
 
 export function schemaView({schema,model,plan}){
   const instances=new Map()
-  function visit(id,instance,parent='') {
+  const definitions=new Map(schema.entities.map(e=>[e.id,e]))
+  // Names like "SPI" are local to a recipe. Keep the containment path
+  // through anonymous bindings too, using the schema's first field.
+  function visit(id,instance,scope=[]) {
+    const entity=definitions.get(id)
+    const name=instance.id??instance.name??instance[entity.fields[0]?.key]??entity.label
     const list=instances.get(id)||[]
-    list.push({instance,parent})
+    list.push({instance,name,parent:scope.join(' / ')})
     instances.set(id,list)
-    for(const c of schema.entities.find(e=>e.id===id).children){
-      for(const item of instance[c.key])visit(c.entity,item,instance.id??instance.name)
+    const childScope=scope.concat(name)
+    for(const c of entity.children){
+      for(const item of instance[c.key])visit(c.entity,item,childScope)
     }
   }
   visit(schema.entities[0].id,model)
   function values(e){
     const list=instances.get(e.id)||[]
-    const label=({instance:x})=>x.id??x.name??(x.from?x.from+' → '+terminal(x.to):x.pool??x.part)
+    const label=({instance:x,name})=>x.from?x.from+' → '+terminal(x.to):name
     const defaults=e.id==='flow'&&plan?plan.trace.flatMap(n=>n.edges).filter(edge=>edge.implicit).length:0
     const note=defaults?`<p>只统计显式转换。编译器另生成 ${defaults} 条默认转换，可在「行为建模」查看。</p>`:''
     if(!list.length)return '<div class="entity-sample">当前模型 · 0 项</div>'+note

@@ -22,7 +22,7 @@ export function timeline(run, now = 0) {
   const byId = new Map(rows.map((row, i) => [row.id, i]))
   const slots = rows.map(() => [])
   const orders = new Map()
-  const active = new Map()
+  const active = new Map(), retained = new Set()
   const bars = []
   for (const {event: [kind, id]} of events) {
     if (kind === 'released') orders.set(id, orders.size)
@@ -34,8 +34,12 @@ export function timeline(run, now = 0) {
   const products=model.parts?.filter(p=>p.kind!=='buy').map(p=>p.id)??[]
   for (const {time_ms, event} of events) {
     if(factory&&event[0]==='lot')skus.set(event[1],event[3])
-    const [kind, order, token, step, resource] = event
-    if (kind === 'dispatched') {
+    const [kind,order,token,step,resource]=factory&&event[0]==='transfer-loaded'
+      ? ['dispatched',event[3],event[1],'搬运',event[2]] : event
+    if (factory&&kind==='release-pending')retained.add(order)
+    if (factory&&kind==='reported'&&retained.has(order))continue
+    if (factory&&kind==='release-confirmed')retained.delete(order)
+    if (kind === 'dispatched'||kind==='attached'||kind==='inspection-assigned') {
       const row = byId.get(resource)
       if (row === undefined || active.has(token)) continue
       // Allocate on demand. A large configured capacity should not cost memory
@@ -48,12 +52,12 @@ export function timeline(run, now = 0) {
         color: orderColor(factory?products.indexOf(skus.get(order)):orders.get(order) ?? 0), state: 'running'}
       active.set(token, bar)
       bars.push(bar)
-    } else if (factory?['reported','interrupted','rejected'].includes(kind):['completed','failed'].includes(kind)) {
+    } else if (factory?['reported','interrupted','rejected','release-confirmed','transfer-unloaded'].includes(kind):['completed','failed'].includes(kind)) {
       const key=factory&&kind!=='rejected'?order:token
       const bar=active.get(key)
       if(!bar||(!factory&&bar.order!==order))continue
       bar.end = time_ms - origin
-      bar.state = factory?(kind==='reported'?'completed':'failed'):kind
+      bar.state = factory?(['reported','release-confirmed','transfer-unloaded'].includes(kind)?'completed':'failed'):kind
       slots[bar.row][bar.lane] = null
       active.delete(key)
     }

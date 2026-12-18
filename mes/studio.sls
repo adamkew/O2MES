@@ -3,10 +3,12 @@
   (import (chezscheme) (swish db) (swish json)
           (only (swish erlang) erlang:now match)
           (only (swish io) path-combine)
-          (mes metamodel) (mes representation) (mes model) (mes protocol)
-          (mes journal) (mes analysis) (mes live) (mes calendar) (mes projects) (mes workbench)
-          (only (mes factory model) factory-schema)
-          (only (mes factory model) compile-factory) (only (mes factory service) factory-simulate factory-study))
+          (mes application) (mes derivation) (mes governance) (mes assets) (mes metamodel) (mes representation) (mes model) (mes protocol)
+          (mes journal) (only (mes shadow run) shadow-catalog) (mes analysis) (mes live) (mes calendar) (mes projects) (mes workbench) (mes production)
+          (mes shadow evidence) (mes shadow experiment)
+          (only (mes factory model) factory-schema compile-factory)
+          (mes factory standard-work)
+          (only (mes factory service) factory-simulate factory-study))
 
   ;; The canvas and text editor go through the same compiler. JSON is only
   ;; a representation of the model, never an alternate process definition.
@@ -18,6 +20,39 @@
           (project-compile-json (field project 'family) (field obj 'model))
           (project-model (field obj 'source))))))
 
+  ;; For a what-if, advance exactly one delivery in the parsed scenario.
+  ;; Preserve the original ordering among commands that now share t=0.
+  (define (preview-script obj)
+    (define source (field obj 'scenario))
+    (cond
+      [(hashtable-contains? obj 'outage)
+       (let* ([change (field obj 'outage)] [asset (field change 'asset)]
+              [at (field change 'start)] [duration (field change 'duration)]
+              [entries (read-scenario-port (open-input-string source) 'preview)])
+         (unless (and (valid-id? asset) (fixnum? at) (fixnum? duration)
+                      (<= 0 at 2147483647) (<= 1 duration 2147483647))
+           (error 'studio "请选择设备并指定非负开始时间和正的停机时长"))
+         (let make-id ([n 1])
+           (let ([stop (format "trial-stop-~a" n)] [resume (format "trial-restore-~a" n)])
+             (if (exists (lambda (x) (member (cadr x) (list stop resume))) entries)
+                 (make-id (+ n 1))
+                 (parameterize ([print-level #f] [print-length #f] [print-unicode #t] [print-graph #f])
+                   (format "~s" (cons 'scenario
+                     (map (lambda (x) (cons 'at x))
+                       (list-sort (lambda (x y) (< (car x) (car y)))
+                         (append entries (list (list at stop (list 'fault asset))
+                                               (list (+ at duration) resume (list 'restore asset)))))))))))))]
+      [(not (hashtable-contains? obj 'earlyReceipt)) source]
+      [else
+        (let* ([id (field obj 'earlyReceipt)]
+               [items (read-scenario-port (open-input-string source) 'preview)]
+               [entry (find (lambda (x) (equal? id (cadr x))) items)])
+          (unless (and entry (positive? (car entry)) (eq? 'receive (caaddr entry)))
+            (error 'studio "只能提前尚未到达的收料请求" id))
+          (parameterize ([print-level #f] [print-length #f] [print-unicode #t] [print-graph #f])
+            (format "~s" (cons 'scenario
+              (map (lambda (x) (cons 'at (if (eq? x entry) (cons 0 (cdr x)) x))) items))))) ]))
+
   ;; Keep each simulation in its own replayable journal. Publish its immutable
   ;; inputs in the index only after all events have committed and the DB closed.
   ;; One Swish writer per Studio process serializes saves from different tabs.
@@ -28,7 +63,8 @@
          (execute "CREATE TABLE IF NOT EXISTS runs (
                      id TEXT PRIMARY KEY, name TEXT NOT NULL, created_ms INTEGER NOT NULL,
                      time_ms INTEGER NOT NULL, seq INTEGER NOT NULL,
-                     source TEXT NOT NULL, scenario TEXT NOT NULL)"))
+                     source TEXT NOT NULL, scenario TEXT NOT NULL,
+                     project_id TEXT NOT NULL, scene TEXT NOT NULL)"))
        db]
       [,_ (error 'studio "cannot open simulation index")]))
 
@@ -87,20 +123,11 @@
             (call-with-string-output-port (lambda (p) (display-condition e p))))
           "无法完成请求，请检查模型与仿真数据")))
 
-  ;; Read only the fixed example paths when seeding the project catalog.
-  (define (reference-inputs)
-    (define (source name)
-      (call-with-input-file (string-append "examples/factory/" name ".scm") get-string-all))
-    (define (entry i)
-      (let* ([id (format "S~2,'0d" (+ i 1))] [script (source id)]
-             [line (get-line (open-input-string script))])
-        (json:make-object [id id] [scenario script]
-          [title (substring line 3 (string-length line))])))
-    (json:make-object [ok #t] [source (source "precision")] [cases (map entry (iota 20))]))
+
   (define (factory-preview obj study?)
     (let* ([f (compile-factory (read-one (open-input-string (field obj 'source)) "factory"))]
            [scenario (read-scenario-port (open-input-string (field obj 'scenario)) "scenario")])
-      (if study? (factory-study f scenario) (factory-simulate f scenario ":memory:"))))
+      (if study? (factory-study f scenario (json:ref obj 'asset #f)) (factory-simulate f scenario ":memory:"))))
 
   (define (make-studio-handler model-path scenario-path data-dir live-port . controls)
     (define m (read-model model-path))
@@ -114,10 +141,18 @@
     (define (handle method path body)
       (guard (e [else (failure e)])
         (cond
+          ;; Local lab sessions have no project ID. Never expose them on the production gateway.
+          [(and (not production?) (eq? method 'GET) (equal? path "/api/shadow"))
+           (shadow-catalog (or (getenv "O2MES_SHADOW_DIR") ".runtime/shadow"))]
+          ;; The original, unscoped example URL retains the first catalog entry.
+          [(and (eq? method 'GET) (equal? path "/api/factory")) (car templates)]
           [(equal? path "/api/projects")
            (case method
              [(GET) (list-projects index)]
-             [(POST) (create-project! index (parse-json body))]
+             [(POST) (let ([obj (parse-json body)])
+                       (when (and production? (json:ref obj 'drill #f))
+                         (error 'studio "请在独立开发环境创建演练项目"))
+                       (create-project! index obj))]
              [else (json-error "unsupported method")])]
           [(and (> (string-length path) 14) (equal? (substring path 0 14) "/api/projects/"))
            (let loop ([i 14])
@@ -136,11 +171,33 @@
         ((car controls)
           (if (equal? id "default") msg
               (list 'project id (field project 'initial) (field project 'script) msg))))
+      (define (deployment obj command)
+        (define pin?
+          (case (string->symbol (json:ref obj 'wip "block"))
+            [(pin) #t] [(block) #f]
+            [else (error 'studio "未知在制订单策略")]))
+        (define (commit! journal activate!)
+          (with-project-generation index project
+            (lambda ()
+              ;; The independent index is also the recovery inventory. A
+              ;; crash between commits is detected before admitting input.
+              (when production?
+                (execute "INSERT INTO commissions(project,revision,journal,gate) VALUES(?,?,?,?)"
+                         id (+ 1 (field obj 'expected)) journal (field obj 'gate)))
+              (activate!))))
+        (control (append command (list pin? commit!))))
+      (define (release-input obj)
+        (if (hashtable-contains? obj 'target)
+            (let ([run (control (list 'archive (field obj 'target)))])
+              (unless (field run 'ok) (error 'studio "回滚版本不可用"))
+              (json:set! obj 'scenario (field run 'scenario))
+              (project-model (field run 'source)))
+            (read-input obj 'source)))
       (define (workspace)
         (let* ([script (field (scenario-by-id (field project 'cases) (field project 'selected)) 'scenario)]
                [draft (project-model (field project 'source))]
                [run (project-preview "" ":memory:" draft script #f)])
-          (json:extend-object run [project project] [selected (field project 'selected)])))
+          (json:extend-object run [project project] [production production?] [selected (field project 'selected)])))
         (case method
           [(GET)
            (cond
@@ -149,7 +206,17 @@
              [(equal? path "/api/active") (control '(active))]
              [(and (> (string-length path) 14) (equal? (substring path 0 14) "/api/releases/"))
               (control (list 'archive (string->number (substring path 14 (string-length path)))))]
-             [(equal? path "/api/factory") (reference-inputs)]
+             [(equal? path "/api/routes") (route-options project)]
+             [(equal? path "/api/factory")
+              (if (equal? family "factory") (json:extend-object project [ok #t])
+                  (json-error "当前项目是工艺路线"))]
+             [(equal? path "/api/application") (application! index id #f #f)]
+             [(equal? path "/api/standards") (standard-index project)]
+             [(equal? path "/api/standards/active")
+              (unless (equal? family "factory") (error 'studio "工序标准只适用于工厂项目"))
+              (let ([active (control '(active))])
+                (if (field active 'ok) (standard-index project active) active))]
+             [(equal? path "/api/templates") (template-list)]
              [(equal? path "/api/metamodel")
               (schema-info (if (equal? family "factory") factory-schema manufacturing))]
              [(equal? path "/api/project")
@@ -167,35 +234,76 @@
              [else (json-error "unknown API")])]
           [(POST)
            (cond
+             [(and (not production?) (equal? path "/api/shadow"))
+              (shadow-evidence (or (getenv "O2MES_SHADOW_DIR") ".runtime/shadow") (parse-json body))]
+             [(and (not production?) (equal? path "/api/validation"))
+              (validate-variant project (control '(active)) (parse-json body))]
+             [(equal? path "/api/derive")
+              (let ([obj (parse-json body)])
+                (let-values ([(m cases trace) (derive-factory project (field obj 'name) (field obj 'derive))])
+                  (json:extend-object (project-preview "" ":memory:" m (field (car cases) 'scenario) #f)
+                    [derivation trace] [cases cases])))]
              [(equal? path "/api/rename") (rename-project! index project (parse-json body))]
              [(equal? path "/api/draft") (save-draft! index project (parse-json body))]
              [(equal? path "/api/factory") (factory-preview (parse-json body) #f)]
              [(equal? path "/api/factory-study") (factory-preview (parse-json body) #t)]
              [(equal? path "/api/compile") (compile-request project (parse-json body))]
+             [(equal? path "/api/standards") (trial-standard project (parse-json body))]
+             [(equal? path "/api/standards/upgrade") (trial-upgrade project (parse-json body))]
+             [(equal? path "/api/standards/application") (trial-application project (parse-json body))]
+             [(equal? path "/api/standards/review") (trial-review project (parse-json body))]
+             [(equal? path "/api/standards/protocol") (trial-protocol project (parse-json body))]
+             [(equal? path "/api/standards/compose") (trial-action project (parse-json body))]
              [(equal? path "/api/preview")
               (let ([obj (parse-json body)])
-                (project-preview "" ":memory:" (read-input obj 'source) (field obj 'scenario) #f))]
+                (project-preview "" ":memory:" (read-input obj 'source) (preview-script obj) #f))]
              [(equal? path "/api/validate")
               (let ([obj (parse-json body)])
                 (project-check (read-input obj 'source) (field obj 'scenario)
                             (and (hashtable-contains? obj 'baseline)
                                  (read-input obj 'baseline))))]
              [(equal? path "/api/simulate") (save-run data-dir index project (parse-json body))]
+             [(equal? path "/api/application")
+              (application! index id (parse-json body)
+                (lambda () (control (render-json (json:make-object [query "status"])))))]
+             [(equal? path "/api/qualify")
+              (let* ([obj (parse-json body)] [m (release-input obj)])
+                (qualify! index project obj m control))]
              [(equal? path "/api/publish")
               (let* ([obj (parse-json body)] [model (read-input obj 'source)]
-                     [script (field obj 'scenario)] [check (project-check model script #f)])
-                (control (list 'publish (field obj 'expected) model script (field obj 'note)
-                               (field check 'candidate))))]
+                     [script (field obj 'scenario)] [check (project-check model script #f)]
+                     [report (field check 'candidate)])
+                (when (hashtable-contains? obj 'target) (error 'studio "发布不接受回滚目标"))
+                (when (field report 'publishable)
+                  (release-evidence! index project obj model control report))
+                (deployment obj (list 'publish (field obj 'expected) model script (field obj 'note) report)))]
              [(equal? path "/api/rollback")
-              (let ([obj (parse-json body)])
-                (control (list 'rollback (field obj 'expected) (field obj 'target) (field obj 'note))))]
+              (let* ([obj (parse-json body)] [m (release-input obj)]
+                     [report (release-evidence! index project obj m control (json:make-object))])
+                (deployment obj (list 'rollback (field obj 'expected) (field obj 'target) (field obj 'note) report)))]
+             [(equal? path "/api/forecast")
+              (let ([reply (control (list 'forecast (parse-json body)))])
+                (if (procedure? reply) (reply) reply))]
              [(equal? path "/api/live")
               (cond [(null? controls) (live-request live-port body)]
                     [(> (bytevector-length (string->utf8 body)) 65536) (json-error "live request exceeds 64 KiB")]
                     [else (control body)])]
              [else (json-error "unknown API")])]
           [else (json-error "unsupported method")]))
-    (init-projects! index m scenario (reference-inputs))
+    (init-projects! index m scenario)
+    (init-gates! index)
+    (init-applications! index)
+    (when production?
+      (let ([rows (transaction index
+                    (execute "CREATE TABLE IF NOT EXISTS commissions(
+                                project TEXT NOT NULL, revision INTEGER NOT NULL,
+                                journal TEXT UNIQUE NOT NULL, gate TEXT UNIQUE NOT NULL,
+                                PRIMARY KEY(project,revision))")
+                    (execute "SELECT c.project,p.initial,p.script,c.revision,c.journal
+                              FROM commissions c LEFT JOIN projects p ON c.project=p.id
+                              WHERE c.revision=(SELECT MAX(revision) FROM commissions WHERE project=c.project)"))])
+        (unless (eq? 'ready ((car controls) (list 'bootstrap rows)))
+          (error 'studio "生产项目核对失败，请恢复完整备份"))))
     (case-lambda
       [() (db:stop index)]
       [(method path body) (handle method path body)]))

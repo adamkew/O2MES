@@ -88,8 +88,14 @@ def check(number, r, base):
     elif number == 4:
         before, after = work("铣端面")
         stop, = ev("interrupted")
-        assert before[2] == stop[1] and stop[2] == "MC-1"
-        assert after[5] == stop[3] == before[5] - (time(stop) - time(before))
+        lost, = ev("uncertain")
+        verified, = ev("reconciled")
+        approved, = ev("recovery-approved")
+        assert before[2] == lost[1] == verified[1] == approved[1] == stop[1]
+        assert lost[2] == "fault" and verified[2] == "failed" and stop[2] == "resume"
+        assert time(lost) < time(verified) < time(approved) == time(stop)
+        assert before[4] == after[4] == approved[3] == "MC-1"
+        assert after[5] == stop[3] == before[5] - (time(lost) - time(before))
         assert time(after) == time(ev("restored")[0]) and used("PLATE") == 10
         assert not any(x[1] == before[2] for x in ev("reported"))
     elif number == 5:
@@ -163,7 +169,7 @@ def check(number, r, base):
         assert sum(b["qty"] for b in r["stock"] if b["held"] and b["sku"] == "TA-001") == len(held)
     elif number == 19:
         queues = r["performance"]["queues"]
-        assert queues[0]["pool"] == r["performance"]["queue_leader"] == "加工中心"
+        assert queues[0]["pool"] == r["performance"]["queue_leader"] == "同心夹具"
         assert queues[0]["wait_ms"] > queues[1]["wait_ms"] > 0
         assert r["orders"][0]["late_ms"] == base["time_ms"] - 14400000 > 0
     elif number == 20:
@@ -188,7 +194,7 @@ def verify(directory):
     study = cli("factory-study", MODEL, EXAMPLES / "S19.scm")
     assert study["baseline_ms"] == base["time_ms"]
     gains = {x["pool"]: x["gain_ms"] for x in study["trials"]}
-    assert gains["加工中心"] == 0 and gains["同心夹具"] == 8140000
+    assert gains["加工中心"] == 0 and gains["同心夹具"] == 7550000
     (directory / "study.json").write_text(json.dumps(study, ensure_ascii=False, indent=2))
 
     # A new SKU definition changes execution, without changing the kernel.

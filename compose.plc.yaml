@@ -1,0 +1,24 @@
+services:
+  line:
+    environment:
+      PLC_HOST: plc
+    volumes:
+      - ./scripts/industrial/field_io.py:/driver/field_io.py:ro
+  plc:
+    image: o2mes/awlsim:0.78.0
+    init: true
+    user: "${PLANT_UID:-1000}:${PLANT_GID:-1000}"
+    environment:
+      PLC_KEY: "${PLC_KEY:?dedicated controller key required}"
+      LINE_SESSION: "${LINE_SESSION:?isolated session required}"
+      LINE_DRILL: "${LINE_DRILL:-0}"
+    volumes:
+      - ./scripts/industrial/permit.awl:/controller/permit.awl:ro
+      - ./scripts/industrial/plc.py:/controller/plc.py:ro
+      - "${PLC_STATE_DIR:?private controller volume required}:/retain:rw"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=16m"]
+    pids_limit: 32
+    mem_limit: 256m

@@ -1,6 +1,6 @@
 (library (mes calendar)
   (export make-calendar calendar-empty? schedule! calendar-pop! read-scenario read-scenario-port)
-  (import (rnrs))
+  (import (rnrs) (only (mes metamodel) valid-id?))
 
   ;; Leftist min-heap. Only the right spine is traversed during a merge.
   ;; The insertion ordinal makes equal-time events FIFO, including new
@@ -30,8 +30,8 @@
   (define (check-item who at id command)
     (unless (and (integer? at) (exact? at) (<= 0 at 9223372036854775807))
       (error who "expected a nonnegative signed 64-bit millisecond timestamp"))
-    (unless (and (string? id) (> (string-length id) 0))
-      (error who "expected a nonempty request id"))
+    (unless (valid-id? id)
+      (error who "invalid request id"))
     (unless (and (pair? command) (list? command))
       (error who "expected a nonempty command list" id)))
 

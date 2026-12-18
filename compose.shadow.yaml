@@ -1,0 +1,43 @@
+name: o2mes-plants
+x-runtime: &runtime
+  image: o2mes/virtual-plant:1
+  build: ./scripts/shadow
+  network_mode: none
+  read_only: true
+  user: "${PLANT_UID:-1000}:${PLANT_GID:-1000}"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  mem_limit: 2g
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=64m"]
+  environment:
+    OPENBLAS_NUM_THREADS: 1
+    PYTHONHASHSEED: "0"
+services:
+  synthetic:
+    <<: *runtime
+    working_dir: /out
+    volumes:
+      - ./.runtime/shadow-sources/synthetic/src:/plant/src:ro
+      - ./.runtime/shadow-sources/synthetic/examples:/plant/examples:ro
+      - ./.runtime/shadow-sources/synthetic/layout:/plant/layout:ro
+      - ./.runtime/plants/${PLANT_RUN:-demo}/synthetic:/out
+    command: [python, /driver/synthetic.py, "${PLANT_RUN:-demo}", "${PLANT_HOURS:-12}", "${PLANT_SEED:-7}", "${FLEET:-7}"]
+  pyscfab:
+    <<: *runtime
+    volumes:
+      - ./.runtime/shadow-sources/pyscfab/simulation:/plant/simulation:ro
+      - ./.runtime/shadow-sources/pyscfab/datasets/SMT2020_HVLM:/plant/data:ro
+    command: [python, /driver/pyscfab.py, /plant/data, "${PLANT_RUN:-demo}", --hours, "${PLANT_HOURS:-72}", --seed, "${PLANT_SEED:-7}"]
+  machining-cell:
+    <<: *runtime
+    profiles: [controlled]
+    volumes:
+      - ./.runtime/shadow-sources/machining:/plant:ro
+      - ./scripts/cell/simfactory.py:/driver/cell.py:ro
+    command: [python, -u, /driver/cell.py]
+  machining:
+    <<: *runtime
+    volumes:
+      - ./.runtime/shadow-sources/machining:/plant:ro
+    command: [python, /driver/machining.py, "${PLANT_RUN:-demo}", "${PLANT_HOURS:-5}", "${PLANT_SEED:-7}"]

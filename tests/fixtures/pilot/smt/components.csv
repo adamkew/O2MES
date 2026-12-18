@@ -1,0 +1,4 @@
+job,serial,slot,finished_lot,sku,lot,ordinal,sources,reference,held,scrapped,source
+PILOT,SN-000001,1,@B1,PCBA,@B2,1,@B2|PCB-A|PASTE-A|REEL-A|CAP-A|CAP-A|CAP-A|CAP-A,,false,false,DEMO-PART-PCBA
+PILOT,SN-000001,2,@B1,CASE,CASE-A,1,CASE-A,,false,false,DEMO-PART-CASE
+PILOT,SN-000001,3,@B1,CABLE,WIRE-23,1,WIRE-23,SCAN-23,false,false,DEMO-PART-CABLE

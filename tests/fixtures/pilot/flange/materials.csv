@@ -1,0 +1,3 @@
+job,seq,action,part,lot,bin,qty,unit,time_ms,source
+MO-OP,17,consumed,PLATE,PL-01,RM-01,10,块,7,DEMO-ISSUE-1
+MO-OP,38,received,FLANGE,@B1,WIP-01,10,件,1020007,DEMO-RECEIVE-1

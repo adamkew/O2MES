@@ -3,6 +3,7 @@ import { $, esc, svg, seconds, clock, machine, op } from './ui.js'
 import { fields, traceOf, terminal } from './modeling.js'
 import { orderColor } from './charts.js'
 import { machineIcon } from './machines.js'
+import { routeProgress } from './route-progress.js'
 
 const phases={pending:'待决策',future:'未投放',waiting:'等待派工',running:'执行中',held:'挂起',scrapped:'已报废',done:'已完工'}
 const eventNames={signaled:'业务决定',released:'投放工单',dispatched:'派工',completed:'工序完成',blocked:'暂停派工',unblocked:'恢复派工',failed:'加工失败',retried:'重新排队',scrapped:'报废'}
@@ -33,7 +34,7 @@ export function tree({run,mode,r,jobs}) {
       `<button class="row device" data-act="resource" data-arg="${i}">
        <span class="small-machine">${machineIcon(machine(res.id))}</span><span>${esc(res.id)}</span>
        <small>× ${res.capacity}</small></button>`,'add-resource')+
-    group(mode==='live'?'生产工单':'仿真工单','orders',jobs,(job,i)=>
+    group(mode==='live'||(mode==='history'&&run.revision)?'生产工单':'仿真工单','orders',jobs,(job,i)=>
       `<button class="row" data-act="job" data-arg="${i}">${colorDot(i)}<span>${esc(job.id)}</span>
        <small>${esc(job.route)}</small></button>`,mode==='model'?'scenario':'') || '<div class="empty">无匹配资源</div>'
 }
@@ -46,7 +47,9 @@ export function inspector({run,mode,r,s}) {
   const edges=nodes.find(n=>n.id===step.id).edges
   const resource=run.model.resources.find(res=>res.id===step.resource)
   const jobs=run.status.orders.filter(o=>o.token && o.step===step.id && o.route===run.model.routes[r].id)
-  $('inspector').innerHTML=`<div class="panel-title"><b>工序属性</b>${control('collapse-right','PanelRightClose','收起属性栏')}</div>
+  const playback=mode==='sim'||mode==='history'
+  $('inspector').innerHTML=`<div class="panel-title"><b>${playback?(mode==='sim'?'仿真进度':'回放进度'):'工序属性'}</b>${control('collapse-right','PanelRightClose','收起属性栏')}</div>
+    ${playback?routeProgress(run,r)+'<div class="panel-title"><b>工序属性</b></div>':''}
     <div class="properties">
     <div class="prop-heading"><span class="badge">${op(s)}</span><strong>${esc(step.id)}</strong>
       ${edit?control('delete-step','Trash2','删除工序',steps.length===1):''}</div>

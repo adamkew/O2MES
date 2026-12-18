@@ -1,0 +1,28 @@
+services:
+  line:
+    image: o2mes/industrial-line:1
+    build: ./scripts/industrial
+    user: "${PLANT_UID:-1000}:${PLANT_GID:-1000}"
+    environment:
+      LINE_STATE_KEY: "${LINE_STATE_KEY:-}"
+      LINE_RESTORE: "${LINE_RESTORE:-0}"
+      LINE_DRILL: "${LINE_DRILL:-0}"
+      LINE_SESSION: "${LINE_SESSION:?isolated session required}"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONHASHSEED: "0"
+    volumes:
+      - ./.runtime/shadow-sources/machining:/plant:ro
+      - ./scripts/industrial/line.py:/driver/line.py:ro
+      - ./scripts/industrial/checkpoint.py:/driver/checkpoint.py:ro
+      - "${LINE_STATE_DIR:-./.runtime/industrial-state}:/state:rw"
+    ports:
+      - "127.0.0.1::1883"
+      - "127.0.0.1::4840"
+      - "127.0.0.1::5020"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 1g
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=64m"]

@@ -100,3 +100,21 @@ test('ECharts renders gantt, load and empty plots without HTML injection', () =>
     chart.dispose()
   }
 })
+
+test('factory occupancy ends on the release signal and includes shared vehicle moves',()=>{
+  const trace=run([
+    [0,'dispatched','A',1,'剪切','CUT'],
+    [500,'release-confirmed',1,'CUT','r1'],
+    [500,'dispatched','B',3,'剪切','CUT'],
+    [600,'reported',1,1,0,0],
+    [600,'transfer-loaded',5,'AGV','A','CUT','QC','A',600000],
+    [800,'release-pending',3,'CUT'],
+    [800,'reported',3,1,0,0],
+    [1100,'release-confirmed',3,'CUT','r2'],
+    [5600,'transfer-unloaded',5,'AGV','A','QC','A',5600000,5000000],
+  ])
+  trace.model={parts:[],assets:['CUT','AGV'].map(id=>({id,pool:'M'})),pools:[{id:'M',kind:'machine'}]}
+  const {bars,rows}=timeline(trace)
+  assert.deepEqual(bars.map(b=>[b.resource,b.start,b.end,b.lane]),[['CUT',0,500,0],['CUT',500,1100,0],['AGV',600,5600,0]])
+  assert.deepEqual(rows.map(r=>r.busy),[1100,5000])
+})

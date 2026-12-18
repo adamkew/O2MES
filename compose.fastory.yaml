@@ -1,0 +1,36 @@
+x-cell: &cell
+  init: true
+  user: "${PLANT_UID:-1000}:${PLANT_GID:-1000}"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  mem_limit: 512m
+  read_only: true
+  environment:
+    LINE_SESSION: "${LINE_SESSION:?isolated session required}"
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=64m"]
+
+services:
+  plant:
+    <<: *cell
+    image: node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
+    networks: [field]
+    volumes:
+      - ./.runtime/shadow-sources/fastory-repo/fastory-simulator/public/Simulator.js:/sim/Simulator.js:ro
+      - ./scripts/fastory:/driver:ro
+    command: ["node", "/driver/plant.mjs"]
+  gateway:
+    <<: *cell
+    image: o2mes/industrial-line:1
+    depends_on: [plant]
+    networks: [field, default]
+    ports:
+      - "127.0.0.1::1883"
+      - "127.0.0.1::4840"
+      - "127.0.0.1::5020"
+    volumes:
+      - ./scripts/fastory/gateway.py:/driver/gateway.py:ro
+    command: ["python", "-Bu", "/driver/gateway.py"]
+networks:
+  field:
+    internal: true

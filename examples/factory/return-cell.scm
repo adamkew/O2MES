@@ -1,0 +1,32 @@
+;; 演示加工件经过清洗后回到原机精铣，尺寸实测合格后入库。
+(factory "精密加工 · 回原机生产单元" 1
+  (place "机加工" "shop" "@factory") (place "料架" "bin" "机加工")
+  (shift "全天" 86400000 0 86400000)
+  (pool "加工中心" "machine") (pool "清洗设备" "machine") (pool "量具" "machine")
+  (pool "检验员" "skill") (pool "计划员" "skill")
+  (asset "CNC-01" "加工中心" "机加工" "全天")
+  (asset "CNC-02" "加工中心" "机加工" "全天")
+  (asset "清洗机" "清洗设备" "机加工" "全天")
+  (asset "测量仪" "量具" "机加工" "全天")
+  (asset "周工" "检验员" "机加工" "全天") (asset "林工" "计划员" "机加工" "全天")
+  (part "S" "铝坯" "件" "buy" "料架" 2)
+  (part "A" "定位座" "件" "finish" "料架" 2 (need "S" 1))
+  (stock "S-001" "S" 12)
+  (execution "-" "周工" "林工" "孔径"
+    (strategy "确认开工" "-" "confirmed" 30000)
+    (strategy "直接执行" "-" "direct" 30000)
+    (standard "孔径" "-" 1 "um" 9990 10010 "测量仪")
+    (applies "孔径" "A" "尺寸验收")
+    (policy "复机审批" "-" "unavailable" "delay" 5000
+      (alternative "resume" 0) (alternative "transfer" 5) (alternative "restart" 20)))
+  (recipe "定位座-A" "A"
+    (op "粗铣" "run" 0 3000 2 "-" 0 (require "加工中心")
+      (control "确认开工" "-" "复机审批") (occupancy "signal") (visit-policy "unit")
+      (wait-limit "精铣" 15000 "hold") (dedicate "精铣"))
+    (op "清洗" "run" 0 3000 2 "-" 0 (require "清洗设备")
+      (control "直接执行" "-" "复机审批") (visit-policy "lot"))
+    (op "精铣" "run" 0 2000 2 "-" 0 (require "加工中心")
+      (control "确认开工" "-" "复机审批") (visit-policy "unit"))
+    (op "尺寸验收" "inspect" 0 500 2 "粗铣" 1 (require "量具") (require "检验员")
+      (control "直接执行" "孔径" "复机审批") (visit-policy "lot")))
+  (attribute "drawing" "图纸号" "part" "text" "optional" (attribute-value "A" "DW-127")))

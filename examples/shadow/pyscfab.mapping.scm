@@ -1,0 +1,10 @@
+(mapping "pyscfab"
+  (rule "lot_admitted" "admit")
+  (rule "lot_exited" "exit")
+  (rule "batch_committed" "batch")
+  (rule "processing_started" "start")
+  (rule "lot_free" "finish")
+  (rule "machine_released" "trace")
+  (rule "breakdown" "maintenance")
+  (rule "preventive_maintenance" "maintenance")
+  (rule "cqt_violated" "cqt"))

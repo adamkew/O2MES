@@ -1,0 +1,96 @@
+.space-editor{display:grid;height:100%;grid-template-rows:auto minmax(0,1fr) auto}
+.space-bar,.space-note{display:flex;align-items:center;gap:12px;padding:10px 15px;font-size:12px;color:#536880}
+.space-bar b{font-size:14px;color:#253e5f}
+.space-bar span{margin-right:auto}
+.space-stage{position:relative;min-height:0;min-width:0;overflow:hidden}
+.blueprint{width:100%;height:100%;padding:12px;touch-action:none}
+.blueprint g{cursor:grab;fill:#225182}
+.blueprint g rect{fill:#e6eefb;stroke:#6c90c3;stroke-width:46}
+.blueprint .rack rect{fill:#e0f6ef;stroke:#44a88b}
+.blueprint g.chosen rect{stroke:#165ce1;stroke-width:95;fill:#c7e1ff}
+.blueprint text{font:600 410px system-ui}
+.blueprint text.sub{font-size:370px;fill:#556680}
+.space-link{width:100%;justify-content:space-between;font-size:13px;padding-block:5px}
+.space-link:hover{background:var(--tint);color:var(--blue)}
+#space-inspect h4{margin:20px 0 10px}#space-inspect p{margin:8px 0;color:#526583;font-size:13px}
+
+.space-preview,.space-gpu,.space-labels{position:absolute;inset:0;overflow:hidden}
+.space-gpu{cursor:grab;touch-action:none}
+.space-gpu:active{cursor:grabbing}
+.space-gpu canvas{display:block;width:100%;height:100%}
+.space-tools{display:flex;gap:1px;position:absolute;top:10px;left:12px;padding:3px;border:1px solid #cedceb;background:#fffffff5;border-radius:7px;box-shadow:0 3px 6px #18426a0a}
+.space-tools button{font-size:12px;padding:4px 8px;border-radius:4px;color:#375174}
+.space-tools button:hover{background:#e0edff}
+.space-labels{pointer-events:none}
+.space-tag{position:absolute;pointer-events:auto;transform:translate(-50%,-95%);background:#ffffffed;color:#334a64;font-size:10.5px;line-height:16px;border:1px solid #cad8e9;gap:4px;padding:1px 5px;border-radius:5px;box-shadow:0 2px 5px #213b5c14;font-variant-numeric:tabular-nums}
+.space-tag i,.space-key i{width:7px;height:7px;background:var(--tone,#849cb9);border-radius:50%}
+.space-tag em{color:var(--tone,#52698a);font-style:normal}
+.space-tag:hover,.space-tag:focus-visible{z-index:1;border-color:#517fe2}
+.space-tag:is(.running,.queued,.inspect,.down,.held,.hit){border-color:var(--tone)}
+.space-stage .running,.space-key .running{--tone:#009778}
+.space-stage .down,.space-key .down{--tone:#da3928}
+.space-stage .inspect,.space-key .inspect{--tone:#7943cb}
+.space-stage .queued,.space-key .queued{--tone:#c37515}
+.space-stage :is(.held,.hit),.space-key .held{--tone:#cf2952}
+.gpu-info{position:absolute;bottom:8px;right:12px;font-size:11px;pointer-events:none}
+.space-error{color:#c04426}
+@media(max-width:1260px){.space-tag{font-size:9px;padding:0 3px}.space-tag i{display:none}.space-bar{gap:6px}.space-bar b{display:none}}
+
+#fac-view:has(.floor){display:flex;flex-direction:column}
+#fac-view:has(.floor) > :not(.floor){flex-shrink:0}
+.floor{display:flex;flex-direction:column;position:relative;min-height:0}
+.floor:has(.space-stage:not([hidden])){flex:1;min-height:235px}
+.floor .space-stage{flex:1}
+.floor .space-key{margin:7px 14px;display:flex;align-items:center;gap:11px;font-size:12px;color:#506583}
+.space-key span{display:flex;align-items:center;gap:4px}
+#space-lots{margin-left:auto}
+.space-details{position:absolute;z-index:2;right:10px;top:47px;padding:13px;background:#fffffffa;border:1px solid #bed1ea;border-radius:10px;box-shadow:0 8px 26px #2848691f;font-size:13px;width:min(90%,290px);max-height:min(50vh,410px);overflow:auto}
+.space-details [data-lot]{padding:8px 0;border-top:1px solid var(--line)}
+.space-details small{display:block}
+.space-details p{color:#456080;margin:7px 0}
+.space-details .btn{margin:5px}
+#space-close{float:right;color:var(--blue)}
+#factory-progress.fac-kpi{padding:8px 12px;margin:8px 14px}
+@container (max-width:720px){.space-key small{display:none}}
+#fac-view:has(.floor){container-type:inline-size}
+@container (max-width:540px){.floor .space-key{gap:7px}.floor .space-key span{font-size:10px}.floor .btn{font-size:11px;padding:4px 7px}.space-tag em{display:none}}
+
+#assembly-guide{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:13px;font-size:12px;color:#3c5471}
+#assembly-guide label{white-space:nowrap;display:flex;flex-direction:row;align-items:center;gap:9px;margin-left:auto}
+#assembly-unit{max-width:52%;font-size:12px;min-width:0}
+.space-link.on{color:var(--blue);background:var(--tint)}
+#space-inspect p{overflow-wrap:anywhere}
+#space-inspect .properties{padding-top:10px}
+#space-inspect .btn{margin:2px}
+#space-inspect .space-link{white-space:normal;text-align:left}
+#space-inspect .space-link small{flex:none}
+#lane-list fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px;padding:12px;margin-bottom:8px;background:var(--wash);border-radius:8px}
+#lane-list fieldset label{min-width:0}
+#lane-list fieldset>div{display:flex;align-items:end;justify-content:space-between}
+#lane-list small{padding-bottom:6px}
+
+/* The LOD and camera controls stay inside the active canvas. */
+.lod-picker{position:absolute;top:10px;left:12px;padding:3px;display:flex;gap:2px;align-items:center;border:1px solid #cddbea;border-radius:8px;background:#fffffffa;box-shadow:0 4px 10px #18426a0d;z-index:1}
+.lod-picker button,.lod-picker select{font-size:12px;line-height:20px;color:#294964;border-radius:5px;padding:3px 10px}
+.lod-picker button:hover{background:#eff5ff}
+.lod-picker button[aria-pressed=true]{background:#1f63d7;color:white}
+.lod-picker select{max-width:185px;padding:2px 6px;border:none;border-left:1px solid #d5e1ee;background:transparent;border-radius:0;margin-left:3px}
+.lod-picker~.space-tools{right:12px;left:auto}
+.rig-status{position:absolute;right:12px;top:58px;width:178px;display:grid;gap:7px;padding:13px;background:#ffffffed;border:1px solid #cddbea;border-radius:10px;box-shadow:0 3px 12px #18426a0a;color:#34516c;font-size:12px;pointer-events:none}
+.rig-status[hidden],.lod-picker [hidden]{display:none}
+.rig-status strong{font-size:15px;color:#163653}
+.rig-status b{padding-top:8px;border-top:1px solid #e1ebf4;font-weight:500}
+.rig-status i{display:inline-block;background:var(--tone,#8599b1);width:8px;height:8px;border-radius:50%;margin-right:6px}
+.rig-status small{color:#607890;font-size:11px}
+.rig-status progress{width:100%;height:6px;accent-color:#079c8a}
+.rig-clock{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.rig-clock output{font-weight:600;color:#1a3f68}
+@container (max-width:640px){.lod-picker~.space-tools{top:auto;bottom:10px}.lod-picker~.gpu-info{display:none}.rig-status{width:141px;font-size:11px;right:5px;top:54px;padding:7px}.lod-picker select{max-width:134px}.lod-picker button{padding:2px 6px}}
+
+#studio:has(.wide-scene) main,#studio[data-family=factory]:has(.wide-scene) .upper{grid-template-columns:minmax(0,1fr)}
+#studio:has(.wide-scene) :is(#sidebar,#inspector,#sim-track,.fac-tabs){display:none}
+#studio:has(.wide-scene) #factory{grid-template-rows:minmax(0,1fr)}
+#studio:has(.wide-scene) #fac-latest{display:none}
+.rig-status .btn{pointer-events:auto;justify-content:center;color:#165abc;background:#f0f6ff;border-color:#d3e2f7;height:29px}
+.rig-status .btn:hover{background:#ddecff}
+.rig-status{max-height:calc(100% - 67px);overflow:auto;pointer-events:auto}

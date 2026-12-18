@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Virtual plants are disposable. Only the host has access to O2MES journals.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if ! command -v docker >/dev/null && [[ -x /Applications/Docker.app/Contents/Resources/bin/docker ]]; then
+  export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
+fi
+export PLANT_UID="$(id -u)" PLANT_GID="$(id -g)"
+compose() { docker compose -f compose.shadow.yaml "$@"; }
+usage() {
+  echo 'bin/plants fetch [synthetic|pyscfab|machining|fastory|all] | build | build-line | run|replay SOURCE|all RUN' >&2
+  exit 2
+}
+case "${1:-}" in
+  fetch) exec bash scripts/shadow/sources.sh "${2:-all}" ;;
+  build-line) export LINE_SESSION=build; exec docker compose -f compose.industrial.yaml build line ;;
+  build) exec docker compose -f compose.shadow.yaml build synthetic ;;
+  run|replay) [[ $# == 3 ]] || usage ;;
+  *) usage ;;
+esac
+source_name=$2
+export PLANT_RUN=$3
+[[ "$PLANT_RUN" =~ ^[a-zA-Z0-9_-]{1,48}$ ]] || usage
+for x in "${PLANT_HOURS:-1}" "${FLEET:-7}" "${PLANT_SEED:-7}"; do
+  [[ "$x" =~ ^[0-9]+$ ]] || usage
+done
+if [[ "$source_name" == all ]]; then
+  for name in synthetic pyscfab machining; do
+    bin/plants "$1" "$name" "$PLANT_RUN"
+  done
+  exit 0
+fi
+session="$source_name-$PLANT_RUN"
+input=".runtime/shadow-sources/$source_name"
+out=".runtime/plants/$PLANT_RUN/$source_name"
+case "$source_name" in
+  synthetic) shadow=(synthetic "$session" "$input/layout/manufacturing.json" "$out/simulation") ;;
+  pyscfab) shadow=(pyscfab "$session" "$input/datasets/SMT2020_HVLM") ;;
+  machining) shadow=("$source_name" "$session") ;;
+  *) usage ;;
+esac
+if [[ "$1" == run ]]; then
+  [[ -d "$input" ]] || { echo "Run bin/plants fetch $source_name first" >&2; exit 1; }
+  mkdir -p "$(dirname "$out")"
+  mkdir "$out" || { echo "Choose an unused run ID or use replay" >&2; exit 1; }
+  start_stream() {
+    if [[ "$source_name" == pyscfab && "${WITH_WIP:-0}" == 1 ]]; then
+      set -- python /driver/pyscfab.py /plant/data "$PLANT_RUN" --hours "${PLANT_HOURS:-6}" --seed "${PLANT_SEED:-7}" --with-wip
+    fi
+    compose run --rm --no-deps -T "$source_name" "$@"
+  }
+  if [[ "$source_name" == synthetic ]]; then
+    compose run --rm --no-deps -T "$source_name" | tee "$out/result.json"
+    bin/shadow "${shadow[@]}"
+  else
+    start_stream |
+      tee "$out/events.partial" | bin/shadow "${shadow[@]}" -
+    mv "$out/events.partial" "$out/events.jsonl"
+  fi
+elif [[ "$source_name" == synthetic ]]; then
+  bin/shadow "${shadow[@]}"
+else
+  bin/shadow "${shadow[@]}" "$out/events.jsonl"
+fi

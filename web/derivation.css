@@ -1,0 +1,27 @@
+dialog:has(.start-choices){width:min(720px,95vw)}
+.start-choices,.derive-row{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.start-choices .start-choice{position:relative;padding:14px;align-items:start;gap:5px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+.start-choice b{font-size:14px;color:var(--ink)}
+.start-choices .start-choice input{position:absolute;top:11px;right:11px;width:15px;min-height:15px;accent-color:var(--blue)}
+.start-choice:has(:checked){border-color:var(--blue);background:var(--tint);color:var(--blue)}
+.start-choice:has(:checked) b{color:var(--blue)}
+#start-options,#route-mapping{display:grid;gap:12px;min-width:0}
+.derive-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.derive-row.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.derive-row.three{grid-template-columns:2fr 2fr 1fr}
+.derive-row label,.derive-row select{min-width:0;max-width:100%}
+.route-map{border-radius:8px;padding:10px 14px;background:var(--wash)}
+.route-map>div,.derive-trial,.branch-note label:not(.search){display:flex;align-items:center;gap:10px;flex-direction:row}
+.route-map>div{flex-wrap:wrap;margin-top:6px;color:var(--muted)}
+.route-map span{display:grid;gap:3px}
+.route-map b{font-size:13px;color:var(--text)}
+.branch-note{padding:10px 14px;background:#fff7e8;border-radius:8px}
+.branch-note p{color:#88571d;font-size:12px;margin-bottom:6px}
+.derivation-losses,.derivation-record ul{padding-inline-start:20px;line-height:1.7;font-size:12px}
+.derivation-record{border:1px solid var(--line);border-radius:8px;padding:10px 14px;overflow-wrap:anywhere;font-size:13px}
+.derivation-record summary{cursor:pointer;color:var(--ink);font-weight:600}
+.derivation-record p{margin:8px 0;line-height:1.6}
+.branch-note label:not(.search) input{width:16px;min-height:16px;flex:none}
+.derive-trial output{color:#147963;font-size:13px}
+.start-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){.start-choices,.derive-row.three{grid-template-columns:1fr}.derive-row.four{grid-template-columns:1fr 1fr}}

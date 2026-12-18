@@ -1,0 +1,2 @@
+job,reference,token,lot,piece,characteristic,revision,lower,upper,value,unit,gauge,employee,failed,pass,supersedes,time_ms,source
+MO-OP,@lab-31,31,@B1,0,HoleDiameter,1,9980,10020,10000,um,CMM-1,E-P08,0,true,-,1020007,DEMO-CMM-1

@@ -1,18 +1,23 @@
 (library (mes live)
-  (export serve! serve-with-ready! serve-requests! send-request)
+  (export serve! serve-with-ready! serve-requests! send-request production-control)
   (import (chezscheme) (swish erlang) (swish gen-server) (swish io)
-          (mes engine) (mes journal) (mes protocol))
+          (mes engine) (mes journal) (mes protocol) (mes production))
 
   ;; No synthetic timer in live mode. The caller receives the committed work
   ;; and can reconcile outstanding tokens via status and the events cursor.
   (define (live-device time actions) actions)
 
-  (define (start-writer dispatch)
+  (define (start-writer dispatch watchdog?)
+    ;; Swish timeouts are relative. Recompute from an absolute deadline
+    ;; after every call so polling cannot postpone a boundary indefinitely.
+    (define (delay-ms engine)
+      (if watchdog? (engine '(watchdog)) 'infinity))
     (define (init engine) (vector 'ok engine))
     (define (handle-call line from engine)
-      (vector 'reply (engine line) engine))
-    (define (handle-cast msg engine) (vector 'no-reply engine))
-    (define (handle-info msg engine) (vector 'no-reply engine))
+      (let ([result (engine line)])
+        (vector 'reply result engine (delay-ms engine))))
+    (define (handle-cast msg engine) (vector 'no-reply engine (delay-ms engine)))
+    (define (handle-info msg engine) (vector 'no-reply engine (delay-ms engine)))
     (define (terminate reason engine) 'ok)
     (match (gen-server:start&link #f dispatch)
       [#(ok ,writer) writer]
@@ -60,7 +65,8 @@
 
   ;; The control closure is local to Studio. TCP clients can only send strings.
   (define (serve-requests! dispatch port ready!)
-    (let* ([writer (start-writer dispatch)]
+    (when production? (error 'serve! "生产模式禁止直接连接 TCP 写入端口"))
+    (let* ([writer (start-writer dispatch #f)]
            [listener (listen-tcp "127.0.0.1" port self)])
       (ready! (listener-port-number listener)
               (lambda (msg) (gen-server:call writer msg 'infinity)))
@@ -71,6 +77,12 @@
            (loop)]
           [#(accept-tcp-failed ,@listener ,who ,code)
            (error 'serve! "accept failed" who code)]))))
+
+  ;; In production only the in-process HTTP handler can reach this writer.
+  ;; No TCP socket, including a random loopback port, is ever opened.
+  (define (production-control dispatch)
+    (let ([writer (start-writer dispatch #t)])
+      (lambda (msg) (gen-server:call writer msg 'infinity))))
 
   (define (send-request port text)
     (let-values ([(ip op) (connect-tcp "127.0.0.1" port)])

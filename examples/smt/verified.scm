@@ -1,0 +1,16 @@
+;; 单件工序实耗与实装凭据演练。与 E13 共用工厂模型。
+(scenario
+  (at 0 "lab" (samples "PasteHeight" 110 "um" "Defects" 0 "count" "Rail" 3300 "mV" "Output" 5000 "mV"))
+  (at 2 "box" (activate "BOX-C"))
+  (at 3 "job" (order "VC-01" "CTRL-1" 1 10 500000))
+  (at 4 "board" (for-run "VC-01" "锡膏印刷" "bind-unit" "BOARD-42" "SMT-1" "SCAN-BOARD"))
+  (at 5 "print" (for-run "VC-01" "锡膏印刷" "begin-work"))
+  (at 10010 "u1" (for-run "VC-01" "贴片" "fit-input" 3 "F01" "REEL-A" "U01" "SMT-2" "SCAN-MCU"))
+  (at 10011 "program" (for-run "VC-01" "贴片" "prove-program" "PNP-1" "MOUNT" 2 "READBACK-1" "speed" 90 "pct" "force" 10 "N"))
+  (at 10012 "mount" (for-run "VC-01" "贴片" "begin-work"))
+  (at 12000 "lost" (for-run "VC-01" "贴片" "lost"))
+  (at 13000 "check" (for-run "VC-01" "贴片" "verify" "running" "LEAD-1" "VERIFY-1"))
+  (at 120000 "housing" (for-run "VC-01" "整机装配" "bind-unit" "BOX-88" "OP-1" "SCAN-BOX"))
+  (at 120001 "board-install" (for-run "VC-01" "整机装配" "fit-input" 1 "BOARD" "@B2" "BOARD-42" "OP-1" "SCAN-IN"))
+  (at 120002 "wire" (for-run "VC-01" "整机装配" "fit-input" 3 "J3" "WIRE-A" "WIRE-77" "OP-1" "SCAN-J3"))
+  (at 120003 "assemble" (for-run "VC-01" "整机装配" "begin-work")))

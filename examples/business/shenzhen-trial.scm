@@ -1,0 +1,10 @@
+(scenario
+  (at 0 "gauge" (samples "孔径" 10000 "um"))
+  (at 1 "erp" (order "SZ-01" "RING" 4 10 86400000))
+  (at 2 "first" (for-run "SZ-01" "数控成形" "invoke-operation" "核对来源批" "CNC-88" "SZ-A" 1 "SZ-1"))
+  (at 3 "restart" (restart))
+  (at 4 "last" (for-run "SZ-01" "数控成形" "invoke-operation" "齐套投料开工" "CNC-88" "SZ-B" 3 "SZ-2"))
+  (at 405 "start" (for-run "SZ-01" "注油" "begin-work"))
+  (at 416 "dose-1" (for-run "SZ-01" "注油" "invoke-operation" "分次实耗" "OP-SZ" "OIL-X" 4 "FLOW-1"))
+  (at 470 "dose-2" (for-run "SZ-01" "注油" "invoke-operation" "分次实耗" "OP-SZ" "OIL-X" 8 "FLOW-2"))
+  (at 485 "finish" (for-run "SZ-01" "注油" "invoke-operation" "核清完工" "OP-SZ")))

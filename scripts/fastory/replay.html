@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>O2MES · FASTory 柔性装配回放</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#0d2539;--mint:#67efc4;--green:#00715c;--muted:#607380;--border:#dce4e8;--radius:15px}
+body{margin:0;background:#f3f6f7;color:#142e42;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:white;border-bottom:1px solid var(--border)}
+main,header>div{max-width:1460px;margin:auto;padding:0 clamp(16px,3vw,48px)}
+header>div,.flex,nav,.player,.top{display:flex;align-items:center;gap:14px}
+header>div{height:58px}
+.logo{font-size:18px;letter-spacing:-.6px;display:flex;gap:9px;align-items:center}
+.logo svg{width:26px;height:26px}
+.crumb{border-left:1px solid var(--border);padding-left:15px;color:var(--muted)}
+.pill{margin-left:auto;padding:5px 11px;color:#086452;background:#e0f6ee;border-radius:16px;font-size:12px;font-weight:600}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(22px,2.15vw,32px);letter-spacing:-.6px}h2{font-size:18px}h3{font-size:15px}
+.top{justify-content:space-between;padding:23px 0 19px;align-items:center}
+.top p,small,.note{color:var(--muted);font-size:13px}
+.top p{margin-top:4px}
+.stats{display:flex;gap:clamp(20px,3vw,54px)}
+.stats strong{display:block;font-size:25px;font-weight:650;line-height:1.4}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:18px}
+section,aside{background:white;border:1px solid var(--border);border-radius:var(--radius);min-width:0}
+.cell{border:0;background:var(--navy);color:white;overflow:hidden;display:flex;flex-direction:column}
+.lineHead{padding:18px 22px 0;justify-content:space-between}
+.lineHead b{font-size:15px}
+.lineHead span{font-size:12px;color:#b1c7d6;white-space:nowrap}
+.legend{display:flex;gap:14px}
+.legend i{display:inline-block;margin-right:6px;width:7px;height:7px;vertical-align:1px;border-radius:100%}
+#plant{display:block;width:100%;flex:1;min-height:0;overflow:visible;user-select:none}
+#plant text{font:14px -apple-system,"PingFang SC",sans-serif;fill:#dbe7f0;text-anchor:middle}
+#plant .id{font:bold 12px ui-monospace,monospace}
+#plant .num{font:bold 14px ui-monospace,monospace;fill:#0d2539}
+#plant .chip{cursor:pointer}
+#plant .label{fill:#86a4b8;font-size:12px}
+#plant .amount{font-size:23px;font-weight:600;fill:white}
+.player{padding:14px 21px 17px;border-top:1px solid #ffffff17;background:#0a2033;gap:12px}
+button,select{cursor:pointer;font:inherit;border:0;background:transparent;color:inherit}
+button:hover{filter:brightness(.94)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #238eff;outline-offset:2px}
+.player button{border-radius:50%;padding:0;width:34px;height:34px;background:#1f4055;font-size:14px}
+#play{background:var(--mint);color:var(--navy);font-size:15px;font-weight:bold}
+.player time{min-width:61px;font:13px ui-monospace,monospace}
+.player input{flex:1;min-width:50px;accent-color:var(--mint);cursor:pointer}
+.player select{background:#17394e;padding:5px;border:1px solid #325368;border-radius:6px;font-size:13px}
+aside{padding:16px 12px;display:flex;flex-direction:column;gap:5px}
+aside h2{padding:0 8px 6px}
+#chapters{display:grid;gap:5px;flex:1}
+.jump{border:1px solid transparent;border-radius:10px;display:grid;grid-template-columns:64px 1fr;text-align:left;width:100%;align-content:center;padding:5px 8px}
+.jump:hover{background:#f1f6f7}
+.jump.active{background:#ebf9f4;border-color:#9adcc8}
+.jump b{font-size:14px}.jump time{font:12px/22px ui-monospace,monospace;color:var(--green)}
+.jump small{grid-column:2;font-size:12px;line-height:1.55;margin-top:2px}
+#caption{font-size:13px;color:var(--muted);margin:10px 3px 20px;min-height:20px}
+.trace{padding:19px 21px}
+.trace .flex{justify-content:space-between;flex-wrap:wrap}
+.link{color:var(--green);padding:2px 0;border-bottom:1px solid #b3d8cc;font-weight:600}
+#items{display:grid;grid-template-columns:repeat(9,1fr);gap:8px;margin:15px 0}
+.unit{border:1px solid var(--border);text-align:left;padding:9px 10px;border-radius:10px;background:#fbfcfd}
+.unit.selected{background:#edfaf6;border:1px solid #1c997b;box-shadow:inset 0 0 0 1px #1c997b}
+.unit b{display:block;font:600 14px/20px ui-monospace,monospace}
+.unit small{display:block;font-size:11px;margin-top:3px;white-space:nowrap}
+.unit i{display:inline-block;height:5px;width:17px;border-radius:2px;margin-right:3px}
+#identity{padding:12px 14px;display:flex;gap:15px;flex-wrap:wrap;background:#f3f6f7;border-radius:8px;font-size:13px}
+#identity span{color:var(--muted)}
+#identity b{color:var(--navy);margin-left:5px}
+.scroll{overflow:auto}
+table{border-collapse:collapse;text-align:left;font-size:13px;margin-top:8px;width:100%;white-space:nowrap}
+th{color:var(--muted);font-weight:500}td,th{padding:9px 12px;border-bottom:1px solid #e9eff1}
+tr:last-child td{border-bottom:none}
+.good{color:var(--green)}
+#receipt{margin-top:16px;padding:16px 22px}
+#wire{border-top:1px solid #ffffff17;padding:12px 21px;background:#102c42;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#wire b{color:#67efc4;font:600 13px ui-monospace,monospace}
+#wire small{display:block;color:#c5d9e7;font-size:12px;margin-top:3px}
+#wire.off b{color:#ffc66c}
+.cell .diagram{margin:auto 0}
+#field{margin-bottom:18px;scroll-margin-top:8px}
+#field p{margin-top:6px;color:var(--muted);font-size:13px}
+#field .flex{gap:10px}
+#field h2{margin-right:auto}
+#field .cards{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+.cards div{flex:1;min-width:150px;border-radius:8px;background:#f3f6f7;padding:12px}
+.cards b{display:block;margin-bottom:3px;font-size:15px}
+.cards small{font-size:12px}
+#inspect{display:block;font-size:12px;overflow-wrap:anywhere;padding:9px 0 0;color:var(--muted)}
+@media(max-width:620px){#wire{grid-template-columns:1fr}#wire small{display:inline;margin-left:8px}.jump{padding:7px 4px}}
+details summary{cursor:pointer;font-weight:600}
+footer{font-size:12px;color:var(--muted);margin:15px 0 30px;overflow-wrap:anywhere}
+@media(max-width:1120px){.layout{grid-template-columns:minmax(0,1fr) 262px}.jump{padding:6px 4px;grid-template-columns:58px 1fr}.legend{gap:8px}#items{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:940px){.layout{display:block}aside{margin-top:12px}#chapters{grid-template-columns:1fr 1fr}#plant{min-height:280px}.top{flex-direction:column;align-items:start}.stats{width:100%;justify-content:space-between;gap:8px}.stats strong{font-size:21px}.lineHead{flex-wrap:wrap}.trace{padding:15px}.top p,small{font-size:12px}}
+@media(max-width:620px){.crumb,.wide{display:none}.lineHead{padding:14px;gap:7px}.lineHead span{font-size:11px}#plant{min-height:0;width:715px}.diagram{overflow:auto}.player{padding:10px;gap:7px}.player time{font-size:11px;min-width:46px}.player button{width:28px;height:28px}.player #end{display:none}#chapters{grid-template-columns:1fr}#items{grid-template-columns:repeat(3,1fr);gap:5px}.unit{padding:6px 7px}.unit b{font-size:12px}.unit i{width:13px}.top{padding:15px 0}.stats strong{font-size:19px}.stats small{font-size:11px}.trace .note{font-size:12px}#identity{gap:6px 12px}#receipt{padding:14px}#identity span{font-size:12px}}
+</style>
+<header><div>
+<b class="logo"><svg viewBox="0 0 28 28"><rect width="28" height="28" rx="8" fill="#0d3346"/><path d="M6 14l8-8h8l-8 8h8l-8 8H6l8-8Z" fill="#67efc4"/></svg>O2MES</b>
+<span class="crumb">制造执行　/　生产回放</span>
+<span class="pill">✓　现场日志重放一致</span>
+</div></header>
+<main>
+<div class="top">
+<div><h1>FASTory 机器人柔性装配</h1><p id="intro"></p></div>
+<div class="stats" id="stats"></div>
+</div>
+<div class="layout">
+<section class="cell">
+<div class="lineHead flex"><b>12 站环形输送线</b>
+<div class="legend"><span><i style="background:#67efc4"></i>加工</span><span><i style="background:#9ac9fb"></i>流转</span><span><i style="background:#ffc66c"></i>阻塞</span><span><i style="background:#ff8577"></i>故障</span></div></div>
+<div class="diagram"><svg id="plant" viewBox="0 0 960 424" role="img" aria-label="顺时针环线，托盘编号对应下方工件号的末两位">
+<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r=".9" fill="#1d3b51"/></pattern>
+</defs>
+<rect x="0" y="0" width="960" height="424" fill="url(#dots)"/>
+<g id="tracks"></g><g id="machines"></g><g id="carriers"></g><g id="totals"></g></svg></div>
+<div id="wire"></div>
+<div class="player">
+<button id="first" title="回到开始">↺</button>
+<button id="play" title="播放或暂停">▶</button>
+<time id="clock"></time>
+<input id="range" type="range" value="0" min="0" step="10" aria-label="仿真时间">
+<time id="end"></time>
+<select id="speed" aria-label="回放速度"><option value="0.5">0.5×</option><option value="1">1×</option><option selected value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+</div>
+</section>
+<aside><h2>关键时刻</h2><div id="chapters"></div></aside>
+</div>
+<div id="caption"></div>
+<section class="trace" id="field">
+<div class="flex"><h2>断线前后，9 件在制如何交接</h2>
+<button class="link" id="cut">回看断线</button><button class="link" id="back">回看重连</button></div>
+<p id="context"></p>
+<div class="cards" id="facts"></div>
+<div class="scroll"><table><thead><tr><th>工件</th><th>工单</th><th>托盘</th><th>设备 / 令牌</th><th>断线时</th><th>重读位置</th><th>接管结果</th><th>失联 → 接管事件</th></tr></thead><tbody id="holders"></tbody></table></div>
+<p id="counter"></p><code id="inspect"></code>
+</section>
+<section class="trace" id="trace">
+<div class="flex"><h2>逐件追溯</h2><span class="note">选择工件查看完整履历，点击工序时间可回到环线</span></div>
+<div id="items"></div>
+<div id="identity"></div>
+<div class="scroll"><table><thead><tr><th>工序</th><th>设备</th><th>派工令牌</th><th>设备开始</th><th>设备结束</th><th>生产回执</th><th>原生服务号</th></tr></thead><tbody id="stages"></tbody></table></div>
+</section>
+<section id="receipt"><details><summary>查看故障工件的 O2MES 事件</summary>
+<div class="scroll"><table><thead><tr><th>序号</th><th>事件</th><th>令牌</th><th>记录</th></tr></thead><tbody id="events"></tbody></table></div>
+</details></section>
+<footer id="foot"></footer>
+</main>
+<script>
+const data=/*EVIDENCE*/
+const {summary:s,marks,items,ticks,jobs,fault,info,comparison,phases,moves,field,link}=data
+const $=id=>document.getElementById(id)
+const color=['#a7bccc','#dd5955','#24a17b','#397bc5']
+const green='#67efc4',blue='#9ac9fb',yellow='#ffc66c',red='#ff8577'
+const scale=n=>(n/1000).toFixed(2)
+const sec=n=>scale(n)+' s'
+const start=t=>ticks[marks[t]].time
+const h=str=>String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+$('intro').textContent='Swish Industrial　·　'+jobs.map(j=>j.id+' × '+j.qty).join('　')+'　·　以纸上绘制模拟装配'
+$('stats').innerHTML=[[s.pieces+' / '+s.pieces,'成品入库'],[s.draws,'机器人绘制'],[s.handoffs,'跨站交接'],[sec(s.elapsedMs),'仿真用时']].map(([v,k])=>'<div><strong>'+v+'</strong><small>'+k+'</small></div>').join('')
+$('foot').textContent='数据来自本机 Docker 的 FASTory Simulator.js 和 O2MES 现场日志。用纸张上的三项绘制模拟手机装配。线体按已验证的传送起止时间插值，机器人姿态为示意。计时采用仿真时钟。　R'+info.session.revision+' · '+info.session.digest+'　/　容器 '+info.container.slice(0,12)
+const sections=[['first','首件入环','WS7 领托，WS1 上纸。环线按顺时针方向运行。']]
+marks.first=ticks.findIndex(t=>t.positions.length)
+if(fault){
+  const b=s.witness
+  sections.push(['fault','WS3 缺墨停机',fault.piece+' 原位保留，等待补墨。'],
+    ['block','WS2 等待区阻塞',b.piece+' 等待 '+b.owner+' 离站，共 '+sec(b.end-b.start)+'。'],
+    ['ready','补墨与原位复核','墨位恢复至 44，核实托盘、原件与令牌 #'+fault.token+'。'])
+}
+sections.push(['peak','三台机器人并行','WS2、WS3、WS4 同时绘制不同工单的样件。'],
+  ['last','全部入库',s.reported+' 次报工，18 个托盘全部归位。'])
+sections.push(['lost','网关断线',link.visits.length+' 个派工状态待核实，重启 O2MES。'],
+    ['rejoin','重连与在制接管',link.completed+' 个工序补收完工，'+link.continued+' 个沿用原派工。'])
+sections.sort((a,b)=>start(a[0])-start(b[0]))
+$('chapters').innerHTML=sections.map(([id,name,body])=>'<button class="jump" data-mark="'+id+'"><time>'+scale(start(id))+' s</time><b>'+name+'</b><small>'+body+'</small></button>').join('')
+$('caption').textContent='托盘标签显示工件号末两位。'+(comparison?'正常轮 '+sec(comparison.normal.elapsedMs)+'，故障轮 '+sec(s.elapsedMs)+'，交付推迟 '+sec(comparison.deltaMs)+'。两轮 '+comparison.matched+' 件的工单、批次、托盘、绘制记录与成品序列号一致。':'同一件依次经过壳体、屏幕和键盘三次绘制。')
+const labels=['上纸 / 卸件','壳体','屏幕','键盘','输送','输送','托盘库','输送','输送','输送','输送','输送']
+const rows=Array.from({length:12},(_,k)=>k+1)
+const center=w=>[105+150*(w<=6?w-1:12-w),w<=6?154:270,w<=6?1:-1]
+function point(w,z){
+  const [x,y,d]=center(+w)
+  return [x+[-1,-64,-29,26,0][+z]*d,y-(z==2||z==3?44*d:0)]
+}
+function text(x,y,value,cls='',fill=''){
+  return '<text x="'+x+'" y="'+y+'" class="'+cls+'" style="fill:'+fill+'">'+value+'</text>'
+}
+function belt(d){
+  return '<path d="'+d+'" fill="none" stroke="#456276" stroke-width="21" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#233f54" stroke-width="18" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#38586d" stroke-width="13" stroke-dasharray="3 5"/>'
+}
+$('tracks').innerHTML=belt('M60 154 H900 Q940 154 940 194 V230 Q940 270 900 270 H60 Q20 270 20 230 V194 Q20 154 60 154Z')+rows.map(w=>{
+  const [x,y,d]=center(w)
+  return belt('M'+point(w,1)+' L'+point(w,2)+' L'+point(w,3)+' L'+[x+66*d,y])+
+    '<g transform="translate('+x+' '+y+') scale('+d+')"><path d="M-5 -5L1 0L-5 5M1 -5L7 0L1 5" stroke="#93afc0" fill="none" stroke-width="2"/></g>'
+}).join('')
+const travel=new Map(moves.map(m=>[m.service,m]))
+function locate(p,ms){
+  const m=travel.get(p.service)
+  if(!m)return point(p.ws,p.z)
+  const a=point(...m.from.split('.')),b=point(...m.to.split('.'))
+  const u=Math.min(1,Math.max(0,(ms-m.time)/(m.end-m.time-200)))
+  if(m.from==='6.3'||m.from==='6.4'||m.from==='12.3'||m.from==='12.4'){
+    const x=m.ws===6?940:20
+    return u<.4?[a[0]+(x-a[0])*u/.4,a[1]]:u<.92?[x,a[1]+(b[1]-a[1])*(u-.4)/.52]:[x+(b[0]-x)*(u-.92)/.08,b[1]]
+  }
+  return a.map((v,i)=>v+(b[i]-v)*u)
+}
+const statusColor=p=>p.phase==='fault'?red:p.phase==='blocked'||p.phase==='ready'?yellow:['Draw','LoadPaper','UnloadPaper'].includes(p.phase)?green:blue
+const modes={Draw:'绘制中',LoadPaper:'上纸中',UnloadPaper:'卸件中',ready:'待复核',fault:'缺墨',blocked:'阻塞',hold:'待转序',TransZone:'输送中'}
+function showHandoff(){
+  const f=field.summary,b=link.outage.before,a=link.outage.after
+  const jump=k=>{go(k);history.replaceState(null,'','#'+k);window.scrollTo({top:0,behavior:'smooth'})}
+  $('cut').onclick=()=>jump('lost')
+  $('back').onclick=()=>jump('rejoin')
+  $('context').textContent='在 '+sec(link.at)+' 停掉 Docker 网关。Swish 读取失败，O2MES 将 '+f.takeovers+' 个派工标为状态未知并保留占用。重启后在 '+sec(link.until)+' 复读设备，核对工件、托盘、工位与原派工。'
+  $('facts').innerHTML=[
+    [f.scans+' 次三协议核对','另重发 1 次开工指令，未重复执行'],
+    [f.completed+' 个工序离线完成','绘制计数 '+b[15]+' → '+a[15]+'，按原服务号补收'],
+    [f.continued+' 个工序续作','输送计数 '+b[13]+' → '+a[13]+'，跨站 '+b[14]+' → '+a[14]],
+    [f.waiting+' 件待转序','托盘、位置与特征保持一致']
+  ].map(([k,v])=>'<div><b>'+k+'</b><small>'+v+'</small></div>').join('')
+  $('holders').innerHTML=items.slice().sort((a,b)=>a.piece.localeCompare(b.piece)).map(item=>{
+    const x=field.visits.find(v=>v.piece===item.piece)
+    const idle=field.idle.find(p=>p.piece===item.piece)
+    const place=x?x.source:'WS'+idle.ws+' Z'+idle.z
+    const label=x?(x.phase==='ready'?'原令牌续作':'补收完工 #'+x.service):'保持待转序'
+    return '<tr><td><button class="link" data-piece="'+item.piece+'">'+item.piece+'</button></td><td>'+item.job+'</td><td>'+item.pallet+'</td><td>'+(x?x.machine+' / #'+x.token:'—')+'</td><td>'+place+' · '+modes[x?.observed||'hold']+'</td><td>'+(x?.target||place)+'</td><td class="good">'+label+'</td><td>'+(x?'#'+x.lost+' → #'+x.taken:'—')+'</td></tr>'
+  }).join('')
+  $('counter').textContent='断线期间，产线执行已授权的动作，到下一次设备回执时保留现场。上方为仿真时间。下列数值为 Swish 在断线前和重连后读取的 16 个保持寄存器。'
+  $('inspect').textContent='Modbus TCP　FC03　Unit 41　HR0–15　['+b.join(', ')+'] → ['+a.join(', ')+']'
+}
+showHandoff()
+function showScan(index){
+  const offline=index>=marks.lost&&index<marks.rejoin
+  const q=field.scans.findLast(x=>x.end<=index)||field.scans[0]
+  const rows=offline?[
+    ['MQTT · 连接中断','停止下发，保留原令牌'],
+    ['OPC UA · 快照中断',link.visits.length+' 个派工等待设备复核'],
+    ['Modbus TCP · 读取失败','FC03 连接被拒绝']
+  ]:[
+    ['MQTT · QoS 1','MID '+q.mid+'　派工 '+q.dispatch+'　开工 '+q.start+'　事件 '+q.events],
+    ['OPC UA · 快照 #'+q.seq,sec(q.time)+'　设备回执 '+q.frames+'　托盘 '+q.regs[11]],
+    ['Modbus TCP · FC03','输送 '+q.regs[13]+'　跨站 '+q.regs[14]+'　绘制 '+q.regs[15]]
+  ]
+  $('wire').classList.toggle('off',offline)
+  $('wire').innerHTML=rows.map(([k,v])=>'<div><b>'+k+'</b><small>'+v+'</small></div>').join('')
+}
+let ms=0,idx=0,playing=false,base=0
+function station(w,t){
+  const [x]=center(w)
+  const own=t.positions.filter(p=>p.ws===w)
+  const p=own.find(p=>['fault','ready','Draw','LoadPaper','UnloadPaper'].includes(p.phase))||own.find(p=>p.phase==='blocked')||own[0]
+  const active=t.busy.includes('R'+w)
+  const accent=p?statusColor(p):'#57748a'
+  const label=p?modes[p.phase]:'空闲'
+  const offset=w<=6?0:424
+  const base=w<=6?14:344
+  let result='<rect x="'+(x-65)+'" y="'+base+'" width="130" height="54" rx="10" stroke="'+(p?accent:'#304b60')+'" fill="'+(p?'#1b3c50':'#132e43')+'"/>'
+  result+=text(x-36,base+21,'WS'+w,'id',p?accent:'#9aafc0')+text(x+21,base+21,labels[w-1])
+  result+=text(x,base+42,label,'label',p?accent:'#8199ac')
+  if(w<=4){
+    const dx=active&&p?.phase!=='fault'&&p?.phase!=='ready'?Math.sin(ms*.006)*5:0
+    const arm='M-43 85 L-10 76 L'+(22+dx)+' 87 v8'
+    result+='<g transform="translate('+x+' '+offset+')"><path d="M-56 86h26l3 5h-32Z" fill="'+accent+'"/><path d="'+arm+'" fill="none" stroke="#0e2536" stroke-width="11" stroke-linejoin="round"/><path d="'+arm+'" fill="none" stroke="'+accent+'" stroke-width="6" stroke-linejoin="round"/><circle cx="-10" cy="76" r="5.5" fill="#122739" stroke="'+accent+'" stroke-width="3"/></g>'
+  }
+  return result
+}
+function draw(index,at){
+  const t=ticks[index]
+  idx=index;ms=at
+  showScan(index)
+  $('range').value=at
+  $('clock').textContent=sec(at)
+  $('machines').innerHTML=rows.map(w=>station(w,t)).join('')
+  $('carriers').innerHTML=t.positions.map(p=>{
+    const [x,y]=locate(p,at)
+    const c=statusColor(p)
+    const hover=p.piece+' · P'+p.pallet+' · WS'+p.ws+' Z'+p.z+' · '+modes[p.phase]
+    return '<g data-piece="'+p.piece+'" transform="translate('+x+' '+y+')" class="chip"><title>'+hover+'</title>'+
+      '<rect x="-16" y="-13" width="32" height="26" rx="6" stroke="#081b2c" stroke-width="2" fill="'+c+'"/>'+
+      text(0,3,p.piece.slice(-2),'num')+p.features.slice(1).map((v,i)=>'<rect x="'+(-11+i*8)+'" y="6" width="6" height="3" rx="1" fill="'+(v?color[v]:'#192c4160')+'"/>').join('')+'</g>'
+  }).join('')
+  const cnt=[['环上托盘',t.positions.length],['并行绘制',t.positions.filter(p=>p.phase==='Draw').length],
+    ['阻塞等待',t.positions.filter(p=>p.phase==='blocked').length],['空闲托盘',t.free],['完成归托',t.stored+' / '+s.pieces]]
+  $('totals').innerHTML=cnt.map(([name,n],i)=>text(160+i*160,209,n,'amount',i===1&&n?green:i===2&&n?yellow:'')+text(160+i*160,231,name,'label')).join('')
+  document.querySelectorAll('.jump').forEach(el=>el.classList.toggle('active',marks[el.dataset.mark]===idx))
+}
+function seek(at){
+  let k=0
+  while(k+1<ticks.length&&ticks[k+1].time<=at)k++
+  draw(k,at)
+}
+function pause(){playing=false;$('play').textContent='▶'}
+function go(mark){
+  pause()
+  if(mark==='field'){
+    draw(marks.rejoin,start('rejoin'))
+    $('field').scrollIntoView()
+    return
+  }
+  if(mark==='trace'){
+    showItem(items.find(p=>p.piece===fault?.piece)||items[0])
+    $('trace').scrollIntoView()
+    return
+  }
+  if(!Object.hasOwn(marks,mark))mark='peak'
+  draw(marks[mark],start(mark))
+}
+function tick(t){
+  if(!playing)return
+  seek(Math.min(ms+Math.min(t-base,120)*Number($('speed').value),s.elapsedMs));base=t
+  if(ms>=s.elapsedMs)pause()
+  else requestAnimationFrame(tick)
+}
+$('range').max=s.elapsedMs
+$('range').oninput=e=>{pause();seek(Number(e.target.value))}
+$('play').onclick=()=>{
+  if(playing)return pause()
+  if(ms>=s.elapsedMs)seek(0)
+  playing=true; base=performance.now();$('play').textContent='Ⅱ';requestAnimationFrame(tick)
+}
+$('first').onclick=()=>{pause();draw(0,0)}
+$('end').textContent=sec(s.elapsedMs)
+$('chapters').onclick=e=>{
+  const mark=e.target.closest('[data-mark]')?.dataset.mark
+  if(mark){go(mark);history.replaceState(null,'','#'+mark)}
+}
+function showItem(item){
+  $('items').innerHTML=items.map(p=>'<button class="unit '+(p===item?'selected':'')+'" data-piece="'+p.piece+'"><b>'+p.piece+'</b><small>'+p.job+' · 已入库</small>'+p.draws.map(a=>'<i style="background:'+color[a.color]+'"></i>').join('')+'</button>').join('')
+  $('identity').innerHTML=[['工单',item.job],['母批',item.parent],['子批',item.lot],['托盘',item.pallet],['绘制程序',item.program],['成品序列号',item.serial]].map(([k,v])=>'<span>'+k+'<b>'+h(v)+'</b></span>').join('')
+  const work=item.steps.slice()
+  work.splice(7,0,{step:'完整性复核',machine:'CAM',token:item.qc,value:'3 / 3',unit:'通过'})
+  const timeLink=v=>v===undefined?'—':'<button class="link" data-time="'+v+'">'+sec(v)+'</button>'
+  $('stages').innerHTML=work.map(a=>{
+    const draw=item.draws.find(x=>x.token===a.token)
+    const result=draw?('Draw'+draw.recipe+' · '+['','红','绿','蓝'][draw.color]):a.value+' '+a.unit
+    return '<tr><td>'+a.step+(a.token===fault?.token?' · 已恢复':'')+'</td><td>'+a.machine+'</td><td>#'+a.token+'</td><td>'+timeLink(draw?.time??a.time)+'</td><td>'+timeLink(draw?.end??a.end)+'</td><td class="good">'+result+'</td><td>'+(draw?'#'+draw.service:'—')+'</td></tr>'
+  }).join('')
+}
+document.addEventListener('click',e=>{
+  const piece=e.target.closest('[data-piece]')?.dataset.piece
+  if(piece){
+    showItem(items.find(p=>p.piece===piece))
+    if(e.target.closest('#plant,#field'))$('trace').scrollIntoView({behavior:'smooth'})
+  }
+  if(e.target.dataset.time!==undefined){
+    pause();seek(+e.target.dataset.time);window.scrollTo({top:0,behavior:'smooth'})
+  }
+})
+if(!fault)$('receipt').hidden=true
+$('events').innerHTML=phases.map(({seq,event:e})=>'<tr><td>#'+seq+'</td><td>'+h(e[0])+'</td><td>#'+e[1]+'</td><td>'+h(e[0]==='device-frame-v2'?e[5]+' · '+e[9]:e.slice(2).join(' · '))+'</td></tr>').join('')
+showItem(items[0])
+go('peak')
+go(location.hash.slice(1)||'peak')
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)))
+</script>
+</html>

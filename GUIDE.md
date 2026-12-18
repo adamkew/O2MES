@@ -2,13 +2,23 @@
 
 同一份工艺模型可以接收现场回执，也可以在虚拟时钟上跑完一个班次。两种模式都调用 [submit!](mes/engine.sls)。路线项目使用 [transition](mes/domain.sls)，工厂项目使用 [factory-transition](mes/factory/domain.sls)。同一项目内的工艺顺序、资源容量、排队、完工和返工规则只在领域层实现一次。
 
-每张工单代表一个独立流转单元。支持多路线、共享产能、条件分支、人工复核、限次返工和报废。内核依赖 Chez Scheme、Swish 及其内嵌的 SQLite。工作台采用 Goeteia、AntV X6 和 Apache ECharts。Python 仅用于外部验收测试。
+路线项目的每张工单代表一个独立流转单元，工厂项目的订单可展开为多张工单和多个转移批。支持多路线、共享产能、条件分支、人工复核、限次返工和报废。内核依赖 Chez Scheme、Swish 及其内嵌的 SQLite。工作台采用 Goeteia、AntV X6 和 Apache ECharts。外部验收、可选岗位网关和备份工具使用 Python。
+
+## 选择产品和项目
+
+打开[Studio](http://127.0.0.1:7311/?product=studio)建模、实验和发布，在[Runtime](http://127.0.0.1:7311/?product=runtime)查看已发布版本的执行证据，在[Operations](http://127.0.0.1:7311/?product=operations)选择制造运营领域和岗位。三个入口共享同一项目的模型、执行内核和现场日志。详见[三产品与八个岗位](docs/products.md)。
 
 ## 跑通一座精密加工与装配参考工厂
 
-安装后运行 `make studio`，点左上角项目名称选择[精密传动组件工厂](http://127.0.0.1:7311/?project=factory)。S01 从一张订单生成 4 张工单和 51 个转移批，三条零件路线齐套后完成 100 套总装、检测、包装和入库。切换 S03 可以查看少一件轴套时的等待现场，切换 S18 可按原料批号查召回范围。
+安装后运行 `make studio`，从首页点“打开工艺图”进入[精密传动组件工厂](http://127.0.0.1:7311/?project=factory)。S01 从一张订单生成 4 张工单和 51 个转移批，三条零件路线齐套后完成 100 套总装、检测、包装和入库。切换 S03 可以查看少一件轴套时的等待现场，切换 S18 可按原料批号查召回范围。
 
 [工厂指南与 20 项验收](docs/factory.md)介绍工厂元模型、跨工单物料关系、仿真、独立执行服务和 SQLite 重放。工厂和下文的单路线项目分别绑定自己的模型与日志。
+
+## 核对生产、质量、库存和维护
+
+下文的 `make studio` 默认运行本机设计与演练环境。生产使用[受控实例](docs/production.md)和[岗位终端](docs/gateway.md)，按现场身份执行。
+
+在[精密传动组件工厂](http://127.0.0.1:7311/?project=factory)选择 O01，打开「制造运营」，按[三层对照与命令表](docs/isa95.md)追踪 MO-OP。CLI 运行 `./bin/mes factory examples/factory/precision.scm examples/factory/O01.scm`。场景只提供输入，工艺、证书、量具和限值都取自同一份工厂模型。
 
 ## 从建模到生产发布
 
@@ -25,11 +35,29 @@
 | P5 验证实验 | [检查与对比](mes/analysis.sls) · [示例场景](examples/review-shift.scm) |
 | P6 版本发布 | [生产发布、回放与回滚](mes/deployment.sls) · [切版验收](tests/releases.py) |
 
-## 只用 Scheme 验证制造语义
+## 用 Swish MAT 验证制造语义
 
-装有 Chez Scheme 即可在仓库根目录执行 `make test-semantics`。它直接解释模型，无需启动 Swish、数据库或浏览器。
+初次在仓库根目录运行 `make bootstrap` 构建 Swish。随后执行 `make test-semantics`，由 Swish MAT 检验路线语义，无需启动服务或浏览器。[两种日历与建模范围](docs/mdse.md#两种日历与建模范围)解释仿真事件的顺序与资源班次的区别。
 
-[对照实验](tests/semantics.ss)让 A、B 依次投放。A 在车削中失败，随后重试。保持外部回执时刻不变，只改变 CNC 容量，观察谁能立刻开工。
+| 后缀 | 本项目约定 | 例子 |
+|---|---|---|
+| `.scm` | 声明式数据，按元模型、工艺或场景读取 | [参考工厂](examples/factory/precision.scm) |
+| `.sls` | 使用 `library` 声明可导入的 Scheme 库 | [领域库](mes/domain.sls)、[测试辅助库](tests/support.sls) |
+| `.ss` | 可执行入口或辅助进程 | [命令行](mes/main.ss)、[临时 HTTP 服务](tests/fixtures/http.ss) |
+| `.ms` | 导入 `(swish mat)` 的测试套件 | [执行图](tests/plan.ms)、[工厂场景](tests/factory-engine.ms) |
+
+运行 `make test-mat` 可执行全部 Scheme 套件并生成 `test-results/mat.json`。[启动脚本](scripts/swish-test.ss)配置库路径并加载上游 `swish-test`。要单独复跑某项，在套件路径后写用例名。
+
+```sh
+./scripts/swish scripts/swish-test.ss tests/semantics.ms stop-and-resume
+./scripts/swish scripts/swish-test.ss tests/calendar.ms time-bounds-and-equal-time-fifo
+./scripts/swish scripts/swish-test.ss tests/factory-engine.ms S14
+./scripts/swish scripts/swish-test.ss tests/factory-operations.ms credential-deadline-ties-device
+```
+
+要把上次全量 MAT 结果转成可浏览的报告，运行 `./scripts/swish scripts/swish-test.ss --load-results test-results/mat.json --report test-results/mat.html`。此命令只读取已有结果。JSON 中每个工厂场景的注释还记录了事件数与派工数。
+
+[对照实验](tests/semantics.ms)让 A、B 依次投放。A 在车削中失败，随后重试。保持外部回执时刻不变，只改变 CNC 容量，观察谁能立刻开工。
 
 | CNC 容量 | B 投放后 | A 失败后 | A 重试后 |
 |---|---|---|---|
@@ -43,13 +71,13 @@
 | 环节 | 可检查的表示 | 对应实现 |
 |---|---|---|
 | 领域语言 | `plant`、`resource`、`route`、`step` 表达工艺，`scenario` 单独表达班次输入 | [工艺](examples/plant.scm) · [剧本](examples/shift.scm) |
-| 源元模型 | 工厂包含资源和路线，路线按序包含工序，工序引用资源 | [记录类型与约束](mes/model.sls) |
-| 模型转换 | 每条路线生成一个入口，每道工序生成一个关联源工序、资源对象和后继的执行节点 | [model->plan](mes/plan.sls) · [转换测试](tests/plan.ss) |
+| 源元模型 | 工厂包含资源和路线，路线声明工序、人工状态和转换，工序引用资源 | [元模型](metamodels/manufacturing.scm) · [记录类型与约束](mes/model.sls) |
+| 模型转换 | 每条路线有一个入口，每个工序和人工状态有一个执行节点，边保留触发事件和来源 | [model->plan](mes/plan.sls) · [转换测试](tests/plan.ms) |
 | 解释执行 | 工单指向当前节点。显式转换覆盖默认分支，挂起后的重试仍留在原节点 | [transition](mes/domain.sls) · [命令与回放](mes/engine.sls) |
 
-已构建 Swish 时，执行 `./bin/mes plan examples/plant.scm` 查看解释器使用的节点链。JSON 中 `entry` 是首工序，`next` 是同一路线内的后继，`null` 表示末工序。两条路线的 `inspect` 共享 QA，标准时长分别为 6000 和 3000 毫秒。该命令只读模型，不投放工单。带分支的模型应查看 `trace` 中的完整转换。
+执行 `./bin/mes plan examples/plant.scm` 查看路线解释器使用的执行图。JSON 中 `entry` 是首工序，`next` 给出成功路径的后继，本例中 `null` 表示末工序。两条路线的 `inspect` 共享 QA，标准时长分别为 6000 和 3000 毫秒。该命令只读模型，不投放工单。带分支的模型应查看 `trace` 中的完整转换。
 
-可复用的 [`$mes-mdse` Skill](skills/mes-mdse/SKILL.md) 包含[书中方法与建模决策](skills/mes-mdse/references/modeling.md)和[可直接运行的停派实验](skills/mes-mdse/references/scheme-mes.md)。例如，使用 `$mes-mdse 验证两条路线共享质检台时，返工能否越过已排队的工单`。
+可复用的 [`$mes-mdse` Skill](skills/mes-mdse/SKILL.md) 包含[书中方法](skills/mes-mdse/references/modeling.md)、[软件工厂与建模决策](skills/mes-mdse/references/factory-methods.md)和[MAT 实验与回放](skills/mes-mdse/references/scheme-mes.md)。例如，使用 `$mes-mdse 验证两条路线共享质检台时，返工能否越过已排队的工单`。
 
 ## MES Studio 可视化工作台
 
@@ -61,13 +89,15 @@ make bootstrap-web
 make studio
 ```
 
-构建前端需要 Node.js 22+ 和 npm。浏览器需支持 WebAssembly GC。Goeteia 编译器固定到提交 `07db9a0f08b50aead343df0c6c1fda8b3b5a7022`，可通过 `GOETEIA_SOURCE` 指定本地 Git 仓库。X6、ECharts 和图标均在构建时打包，无需运行 Node 服务或访问 CDN。
+构建前端需要 Node.js 22+ 和 npm。浏览器需支持 WebAssembly GC。三维视图需要 WebGL 2，支持切回平面编辑和设备卡片。Goeteia 编译器固定到提交 `b5cb90ca467a4be1832d7894728bea446608249c`，可通过 `GOETEIA_SOURCE` 指定本地 Git 仓库。X6、ECharts 和图标均在构建时打包，无需运行 Node 服务或访问 CDN。
 
 ![MES Studio 的工艺路线、工序属性和资源甘特图](docs/studio.png)
 
 ### 试跑一个班次
 
-在左上角选择「精密加工单元」。参阅[多项目操作与验证](docs/projects.md)了解项目复制、导入导出、数据隔离和场景切换。
+在左上角选择「精密加工单元」，进入「工艺建模」。参阅[多项目操作与验证](docs/projects.md)了解项目复制、导入导出、数据隔离和场景切换。
+
+若已有工艺设计，点「新建项目 → 从路线建厂」，核对来源、正常路径、原料、成品和质检设置，再点「预演试制」。见[路线到工厂的转换边界](docs/projects.md#从工艺路线建立试制工厂)。
 
 1. **工艺建模**。选择「传动轴加工」，单击「精密铣削」，修改标准时长并应用。图形编辑和 DSL 编辑都经过同一个 Chez 编译器，校验通过后自动用内存 SQLite 预演。拖动卡片仅调整布局，左右箭头修改工序顺序。编辑 DSL 时可以同时改路线和引用它的场景。
 2. **仿真分析**。点击「运行仿真」保存独立的 SQLite 日志。未修改的[示例模型](examples/studio.scm)和[场景](examples/studio-shift.scm)含 5 张工单、4 台设备，虚拟时长 102 秒，共 39 条事件。颜色按投放顺序分配。甘特图和负载图展示整段轨迹，播放指针、工序高亮及工单列表跟随虚拟时间。点击甘特图或拖动滑块跳转，单步按钮跳到下一个有事件的时刻。
@@ -76,9 +106,13 @@ make studio
 
 ### 数据和端口
 
+本版采用[单一工厂元模型](metamodels/factory.scm)。首次验证可用独立 `STUDIO_DATA` 目录，详见[法兰试改](docs/mde-production.md)。投产后应妥善保存发布记录和回执。受控生产启用、停写备份和恢复核对见[投产手册](docs/production.md)。
+
 - 草稿与场景通过校验后写入服务端 SQLite。节点位置按项目保存在当前浏览器。运行仿真不会发布到生产。另建独立工作台时可指定启动参数，例如 `STUDIO_MODEL=examples/plant.scm STUDIO_SCENARIO=examples/shift.scm make studio STUDIO_DATA=.runtime/other`。
 - 工作台只在回环地址提供 HTTP `7311` 和 TCP JSON `7312`，同一个 Swish 进程持有两者。初始生产库为 `.runtime/studio/live.db`，后续发布由 `releases.db` 定位独立日志，仿真索引为 `studio-index.db`，每次保存的仿真都有独立 UUID 数据库。原有 `make serve` 使用的 `7310` 和 `.runtime/live.db` 保持独立。可在启动时指定 `STUDIO_PORT`、`STUDIO_TCP_PORT` 和 `STUDIO_DATA`。使用 Ctrl+C 停止前台进程。
 - 面向受信任的本机桌面用户，采用同源 HTTP JSON，未提供跨机认证和 TLS。不要将原始生产接口直接暴露到局域网。工作台不会把历史派工重新发送给设备。
+- [三维工厂](docs/space.md)使用 Goeteia 的 `gfx` 和 `gfx gltf`，通过 Chez 驱动构建 [scene.wasm](web/scene.ss)。`make test-space` 在临时项目中复验场景生成、下单、物流、追溯和方案对比。
+- [三级精度和设备机械动作](docs/twins.md)可在「工艺建模 → 制造空间 → 配置模型与动作」编辑。在仿真或历史中选择「设备 → 原速观察 1×」，查看工序、派工令牌和动作相位。`make test-twins` 使用独立数据目录验证两座工厂的模型、动作、现场和回放。
 - [Goeteia 主程序](web/studio.ss)负责工作台布局、模式切换、编辑事务和回放时钟。[浏览器适配器](web/bridge.js)连接原生表单、[X6 画布](web/graph.js)、[ECharts](web/charts.js)与 HTTP。[Swish 接口](mes/studio.sls)调用原有模型编译器、仿真器、日志回放和 TCP 命令入口。
 
 以下旧路径默认作用于「精密加工单元」。其他项目通过 `/api/projects/{id}/...` 访问，TCP 7312 固定服务默认项目。
@@ -92,7 +126,7 @@ make studio
 | GET /api/runs 与 GET /api/runs/{id} | 历史列表及经审计的回放数据 |
 | POST /api/live | 命令或查询，切版后必须带当前 `revision`，详见[发布协议](docs/mdse.md) |
 
-运行 `make test-all` 验证内核、HTTP、前端构建、图表与 Chrome 浏览器交互。浏览器测试使用临时端口和临时数据库，默认使用 macOS 的 Google Chrome，可设置 `CHROME_BIN` 指向其他本地 Chromium。运行 `make test` 可以只检查 Scheme 和服务协议。
+运行 `make test-all` 验证内核、HTTP、前端构建、图表、Chrome 浏览器交互与平台验收。可用 `make test-platform` 单独检查两种工厂实例的交接、恢复、审批、应用与预测，报告写入 `test-results/platform/report.json`。浏览器测试使用临时端口和临时数据库，默认使用 macOS 的 Google Chrome，可设置 `CHROME_BIN` 指向其他本地 Chromium。运行 `make test` 可以只检查 Scheme 和服务协议。
 
 ## 单独运行内核
 
@@ -105,9 +139,9 @@ make demo
 make test
 ```
 
-- 本机验证使用 macOS、非线程版 Chez Scheme 10.4.1、Swish 3.0.0、SQLite 3.54.1。构建需要 Git、C/C++ 工具链、Make、CMake 和 macOS 上的 GNU coreutils。默认 Chez 可执行文件为 `scheme`，可传 `make bootstrap SCHEME_BIN=chez`。
-- [构建脚本](scripts/bootstrap.sh) 将固定版本的 Swish 和对应的 libuv 构建在 `.runtime/swish` 下。首次构建默认从 GitHub 拉取。离线构建可将 `SWISH_SOURCE`、`LIBUV_SOURCE` 设为对应的本地 Git 仓库绝对路径。也可设置 `SWISH_BIN` 使用已安装的 Swish，必要时设置 `SCHEMEHEAPDIRS` 指向包含 `scheme.boot` 的目录。
-- `make test-core` 运行领域、日历、持久化、接口和 CLI 测试。`make test-network` 额外在本机回环地址启动临时服务，测试并发、重启和两种模式的一致性。测试需要 Python 3 标准库。
+- 本机验证使用 macOS、非线程版 Chez Scheme 10.4.1、adamkew/swish（36ff655）、SQLite 3.54.1。构建需要 Git、C/C++ 工具链、Make、CMake 和 macOS 上的 GNU coreutils。默认 Chez 可执行文件为 `scheme`，可传 `make bootstrap SCHEME_BIN=chez`。
+- [构建脚本](scripts/bootstrap.sh) 将 [adamkew/swish](https://github.com/adamkew/swish) 的固定提交 `36ff655` 和对应的 libuv 构建在 `.runtime/adamkew-swish` 下。首次构建默认从 GitHub 拉取。离线构建可将 `SWISH_SOURCE`、`LIBUV_SOURCE` 设为对应的本地 Git 仓库绝对路径。也可设置 `SWISH_BIN` 使用已安装的 Swish，必要时设置 `SCHEMEHEAPDIRS` 指向包含 `scheme.boot` 的目录。
+- `make test-core` 运行路线领域、仿真事件日历、持久化、接口和 CLI 测试。`make test-factory` 运行工厂 MAT、精密工厂 25 个场景的双模式验证与 CLI 回放。`make test-network` 在本机回环地址启动临时服务，测试并发、重启和两种模式的一致性。外部验收需要 Python 3 标准库。
 
 ## 一份模型，两种时钟
 
@@ -127,12 +161,12 @@ make test
 
 `plant` 的数字是版本，`resource` 的数字是最大同时占用数，`step` 依次指定工序名、资源名和标准时长（毫秒）。三类数值均为 1 至 2147483647 的精确整数。名称、工单号、请求 ID 和失败原因使用 1 至 100 个字符的非空白字符串，不能含控制字符。
 
-| 环节 | 生产执行 | 离散事件仿真 |
-|---|---|---|
-| 输入 | [Swish TCP 服务](mes/live.sls) 接收外部命令，单个 gen-server 串行提交 | [仿真驱动](mes/simulation.sls) 合并剧本和虚拟设备回执 |
-| 时钟 | 服务接受命令时的 Unix 毫秒。时钟回退时拒绝新命令 | [优先队列](mes/calendar.sls) 直接跳到下一事件的毫秒数 |
-| 派工 | 持久化后返回派工单，等待设备或人工回执 | 按标准时长预约同一条 complete 命令 |
-| 事务 | 每条命令和连带派工原子提交 | 整次仿真原子提交，任一错误回滚全部事件 |
+| 环节 | 生产执行 | 离散事件仿真 | 影子 MES |
+|---|---|---| --- |
+| 输入 | [Swish TCP 服务](mes/live.sls) 接收外部命令，单个 gen-server 串行提交 | [仿真驱动](mes/simulation.sls) 合并剧本和虚拟设备回执 | [只读接入](mes/shadow/run.sls) 按观测模型和映射模型接收外部事实 |
+| 时钟 | 服务接受命令时的 Unix 毫秒。时钟回退时拒绝新命令 | [优先队列](mes/calendar.sls) 直接跳到下一事件的毫秒数 | 保留源微秒与事件序号，工厂对照取整到毫秒 |
+| 派工 | 持久化后返回派工单，等待设备或人工回执 | 按标准时长预约同一条 complete 命令 | 不绑定设备端口，对照产生的派工留在私有状态 |
+| 事务 | 每条命令和连带派工原子提交 | 整次仿真原子提交，任一错误回滚全部事件 | 文件每 128 条提交，流式逐条提交，复送去重 |
 
 领域函数 `(transition plan state now command)` 返回新状态和有序事件。引擎在恢复时用 `(model->plan model)` 转换一次，回放和后续命令共用执行模型。直接传入源模型的旧调用方式仍可用，会在调用时转换。工序就绪时进入 FIFO 队列，释放资源时可在同一事务触发多次派工。被占用或停派的资源不妨碍其他资源工作。运行中没有 Z3、OR-Tools 依赖。需要更复杂的排产时，可让求解器对候选工序排序，并保留领域层对状态及容量的校验。调度策略变化时应同步管理模型和回放版本。
 
@@ -160,7 +194,7 @@ sqlite3 -header -column shift-01.db 'SELECT seq,time_ms,payload FROM events ORDE
 
 结果为 17 条事件，`time_ms=30000`。若事件队列已空但仍有等待或挂起的工单，`settled=false`。已报废工单也属于终态，统计合格产出时请单独筛选 `phase=done`。
 
-在[质检返工剧本](examples/qa-retry.scm)中，只调换第 14 秒三条命令的顺序，两次运行都产生 13 条事件，最后一张工单都在第 23 秒完成。要判断返工是否插队，需要看第 9 条事件派给谁。[引擎测试](tests/engine.ss)会自动对比两种顺序。
+在[质检返工剧本](examples/qa-retry.scm)中，只调换第 14 秒三条命令的顺序，两次运行都产生 13 条事件，最后一张工单都在第 23 秒完成。要判断返工是否插队，需要看第 9 条事件派给谁。[引擎测试](tests/engine.ms)会自动对比两种顺序。
 
 | 第 14 秒的命令顺序 | 第 9 条事件 | A 完工 | B 完工 |
 |---|---|---:|---:|
@@ -206,4 +240,10 @@ TCP 使用 UTF-8，每行一个 JSON 对象，请求上限 64 KiB。每个键只
 - 使用 Ctrl+C 停止前台服务。重启时使用相同模型和数据库。离线检查可运行 `./bin/mes replay examples/plant.scm .runtime/live.db live`。
 - 首版适用于单机内核和受信任的本地边缘适配器。接口未提供身份认证、TLS 或具体 PLC 驱动。启动采用全量回放，派工扫描内存中的工单。大规模上线前需结合实际负载做容量测试、快照设计和实机验收。
 
-[端到端测试](tests/network.py) 通过真实的回环 TCP 连接提交工单和外部回执，按相同业务顺序比较两个 SQLite 库的 `seq`、`kind` 和 `payload`。[内核测试](tests/engine.ss) 进一步固定时间和请求 ID，比对完整日志。
+[端到端测试](tests/network.py) 通过真实的回环 TCP 连接提交工单和外部回执，按相同业务顺序比较两个 SQLite 库的 `seq`、`kind` 和 `payload`。[内核测试](tests/engine.ms) 进一步固定时间和请求 ID，比对完整日志。
+
+## 影子 MES
+
+在开发版 Studio 顶栏或 Runtime 打开[制造模型验证工作台](docs/shadow.md)，选择项目现场、发布模型预演、生产归档或本机外部会话。现场和外部会话支持实时跟随。切到诊断、对照和重放时固定序号，可从偏差或派工令牌直接追到原始证据。假设推演复用工厂执行内核，两个分支都在内存中运行。
+
+无设备时可[从精密工厂的场景开始](http://127.0.0.1:7311/?project=factory&shadow=preview)。先用 S02 定位缺料，再用 S01 比较修改一道工序节拍对交付时间的影响。外部来源包括两套晶圆模拟器、FASTory、机加工和工业点位。查看、复算或试验不会向生产设备发送指令。

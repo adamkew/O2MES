@@ -4,7 +4,7 @@
   (import (chezscheme) (swish db) (swish json)
           (only (swish osi) uuid->string osi_make_uuid)
           (only (swish erlang) match)
-          (mes workbench) (mes metamodel) (mes calendar) (mes protocol))
+          (mes application) (mes derivation) (mes assets) (mes workbench) (mes metamodel) (mes calendar) (mes protocol))
 
   (define (field obj key)
     (unless (and (json:object? obj) (hashtable-contains? obj key))
@@ -31,7 +31,12 @@
                 VALUES (?,?,?,?,?,?,?,?,0)"
                id (checked-name name) (model-family m) source script source
                (render-json (json:make-object [items cases])) selected)))
-  (define (init-projects! db model script reference)
+  ;; Reference and commissioned acceptance tests have independent expectations.
+  ;; Standalone factories qualify the current trial with the current model.
+  (define (bind-suite id template strict tests)
+    (execute "INSERT OR IGNORE INTO acceptance VALUES (?,?,?,?)"
+             id template (if strict 1 0) (render-json (json:make-object [cases tests]))))
+  (define (init-projects! db model script)
     (define (seed id name m cases)
       (when (null? (execute "SELECT 1 FROM projects WHERE id=?" id))
         (new-project id name m cases (field (car cases) 'id))))
@@ -42,15 +47,18 @@
                 id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL, family TEXT NOT NULL,
                 initial TEXT NOT NULL, script TEXT NOT NULL, source TEXT NOT NULL,
                 cases TEXT NOT NULL, selected TEXT NOT NULL, generation INTEGER NOT NULL)")
-      ;; Pre-project Studio journals stay at the original location.
-      (unless (exists (lambda (v) (equal? "project_id" (vector-ref v 1)))
-                      (execute "PRAGMA table_info(runs)"))
-        (execute "ALTER TABLE runs ADD COLUMN project_id TEXT NOT NULL DEFAULT 'default'")
-        (execute "ALTER TABLE runs ADD COLUMN scene TEXT NOT NULL DEFAULT '主场景'"))
+      (execute "CREATE TABLE IF NOT EXISTS drills(project TEXT PRIMARY KEY, origin TEXT NOT NULL)")
+      (execute "CREATE TABLE IF NOT EXISTS derivations(project TEXT PRIMARY KEY, trace TEXT NOT NULL)")
       (seed "default" (cadr (project-datum model)) model (single script))
       (seed "review" "轴件复核 · 返修回车削" (project-model (sample "review")) (single (sample "review-shift")))
       (seed "retest" "轴件复核 · 直接复检" (project-model (sample "retest")) (single (sample "review-shift")))
-      (seed "factory" "精密传动组件工厂" (project-model (field reference 'source)) (field reference 'cases))))
+      (execute "CREATE TABLE IF NOT EXISTS acceptance(project TEXT PRIMARY KEY, template TEXT NOT NULL,
+                approval INTEGER NOT NULL, suite TEXT NOT NULL)")
+      (for-each
+        (lambda (template)
+          (let ([id (field template 'id)] [cases (field template 'cases)])
+            (seed id (field template 'name) (project-model (field template 'source)) cases)
+            (bind-suite id id (field template 'approval) cases))) templates)))
   (define (list-projects db)
     (define (info v)
       (match v
@@ -61,12 +69,20 @@
         (execute "SELECT id,name,family,generation,(SELECT count(*) FROM runs WHERE project_id=p.id)
                   FROM projects p ORDER BY p.rowid")))]))
   (define (find-project db id)
+    (define (focus key)
+      (let ([t (find (lambda (t) (equal? key (field t 'id))) templates)])
+        (and t (field t 'focus))))
     (match (transaction db
-             (execute "SELECT name,family,initial,script,source,cases,selected,generation
+             (execute "SELECT name,family,initial,script,source,cases,selected,generation,
+                              coalesce((SELECT template FROM acceptance WHERE project=projects.id),''),
+                              coalesce((SELECT trace FROM derivations WHERE project=projects.id),''),
+                              coalesce((SELECT origin FROM drills WHERE project=projects.id),'')
                        FROM projects WHERE id=?" id))
-      [(#(,name ,family ,initial ,script ,source ,cases ,selected ,gen))
+      [(#(,name ,family ,initial ,script ,source ,cases ,selected ,gen ,template ,trace ,origin))
        (json:make-object [id id] [name name] [family family] [generation gen]
-         [initial initial] [script script] [source source] [selected selected]
+         [drill (and (not (equal? origin "")) origin)]
+         [derivation (and (not (equal? trace "")) (parse-json trace))]
+         [template template] [focus (focus template)] [initial initial] [script script] [source source] [selected selected]
          [cases (field (parse-json cases) 'items)])]
       [,_ (error 'studio "找不到制造项目" id)]))
   (define (check-cases cases)
@@ -86,14 +102,75 @@
       cases)
     cases)
   (define (create-project! db obj)
-    (define source (if (hashtable-contains? obj 'copy)
-                       (find-project db (field obj 'copy)) obj))
+    (if (hashtable-contains? obj 'derive)
+        (let* ([spec (field obj 'derive)] [p (find-project db (field spec 'project))]
+               [name (field obj 'name)] [id (fresh-id)])
+          (when (exists (lambda (k) (hashtable-contains? obj k)) '(template copy source cases asset application derivation))
+            (error 'studio "路线派生不能混用其他项目来源"))
+          (let-values ([(m cases trace) (derive-factory p name spec)])
+            ;; Run all generated scenarios in isolation before publishing
+            ;; the new project. Re-check the input generation at commit.
+            (for-each
+              (lambda (c)
+                (let* ([preview (project-preview "" ":memory:" m (field c 'scenario) #f)]
+                       [s (field preview 'status)])
+                  (unless (and (equal? (field c 'expect) (map (lambda (k) (field s k)) '(fulfilled serial reworked scrap)))
+                               (for-all (lambda (x) (field x 'pass))
+                                 (check-facts c (json:extend-object s [events (field preview 'events)]))))
+                    (error 'studio "派生场景未通过" (field c 'title))))) cases)
+            (transaction db
+              (guard-generation p spec)
+              (new-project id name m cases "main")
+              (derive-app! id #f #f)
+              (bind-suite id "" #t cases)
+              (execute "INSERT INTO derivations VALUES (?,?)" id (render-json trace)))
+            (json:make-object [ok #t] [id id])))
+        (import-project! db obj)))
+  (define (import-project! db obj)
+    (define copy (json:ref obj 'copy #f))
+    ;; A workspace carries its template as provenance. On import its
+    ;; supplied source and scenarios must be validated, never replaced
+    ;; by the starter model. Template creation supplies only a name and ID.
+    (define template (and (not (hashtable-contains? obj 'source))
+                          (json:ref obj 'template #f)))
+    (define origin
+      (or (json:ref obj 'asset #f)
+          (and (hashtable-contains? obj 'source) (not (equal? (json:ref obj 'template "") ""))
+               (json:ref obj 'template #f))))
+    (define source (cond [copy (find-project db copy)] [template (asset template)] [else obj]))
     (define m (project-model (field source 'source)))
     (define cases (check-cases (field source 'cases)))
     (define selected (field source 'selected))
     (define id (fresh-id))
+    (define provenance (json:ref obj 'derivation #f))
+    (define-values (frozen trace)
+      (if provenance
+          (begin
+            (unless (and (not copy) (not origin) (not template) (equal? (model-family m) "factory"))
+              (error 'studio "建厂来源不能与其他项目来源混用"))
+            (restore-derivation provenance))
+          (values #f #f)))
+    (when origin
+      (unless (and (not copy) (not template) (equal? (model-family m) "factory"))
+        (error 'studio "资产来源只适用于独立工厂项目包"))
+      (asset origin)
+      (when (and (hashtable-contains? obj 'template) (not (equal? origin (field obj 'template))))
+        (error 'studio "项目资产来源不一致")))
     (project-preview "" ":memory:" m (field (scenario-by-id cases selected) 'scenario) #f)
-    (transaction db (new-project id (field obj 'name) m cases selected))
+    (transaction db
+      (new-project id (field obj 'name) m cases selected)
+      (derive-app! id copy (json:ref obj 'application #f))
+      (cond [copy
+             (when (eq? (json:ref obj 'drill #f) #t)
+               (execute "INSERT INTO drills VALUES (?,?)" id copy))
+             (execute "INSERT INTO derivations SELECT ?,trace FROM derivations WHERE project=?" id copy)
+             (execute "INSERT INTO acceptance SELECT ?,template,approval,suite FROM acceptance WHERE project=?" id copy)]
+            [template (bind-suite id template #t cases)]
+            [origin (bind-suite id origin #t (field (asset origin) 'cases))]
+            [trace
+             (bind-suite id "" #t frozen)
+             (execute "INSERT INTO derivations VALUES (?,?)" id (render-json trace))]
+            [else (void)]))
     (json:make-object [ok #t] [id id]))
   (define (guard-generation project obj)
     (let ([id (field project 'id)] [expected (field obj 'expected)])

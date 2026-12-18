@@ -1,0 +1,57 @@
+ORGANIZATION_BLOCK OB 1
+BEGIN
+NETWORK
+// ID4 request, ID8 retained sequence. I0 bits 0..6 are healthy,
+// pending, matches digest, passive, reset authorized, done, run request.
+      L     ID 8
+      L     L#1
+      +D
+      L     ID 4
+      ==D
+      A     I 0.0
+      AN    I 0.1
+      A     I 0.6
+      =     Q 0.0
+NETWORK
+      L     ID 4
+      L     ID 8
+      ==D
+      A     I 0.0
+      A     I 0.2
+      =     M 4.0
+      A     M 4.0
+      A     I 0.1
+      A     I 0.6
+      =     Q 0.1
+      A     M 4.0
+      AN    I 0.1
+      A     I 0.6
+      =     Q 0.2
+NETWORK
+      AN    I 0.0
+      A     I 0.3
+      AN    I 0.4
+      =     Q 0.3
+      AN    I 0.0
+      A     I 0.3
+      A     I 0.4
+      =     Q 0.4
+      A     M 4.0
+      A     I 0.1
+      A     I 0.5
+      =     Q 0.5
+NETWORK
+// MD0 counts permitted starts only on first issue. Restore it from an
+// independently verified physical count only under the reset interlock.
+      A     Q 0.4
+      JCN   NORM
+      L     ID 16
+      T     MD 0
+NORM: A     Q 0.0
+      JCN   END1
+      L     MD 0
+      L     ID 12
+      +D
+      T     MD 0
+END1: NOP   0
+END_ORGANIZATION_BLOCK

@@ -2,7 +2,7 @@
   (export factory-request factory-simulate factory-replay factory-serve factory-study)
   (import (chezscheme) (swish json) (only (swish erlang) erlang:now)
           (mes journal) (mes engine) (mes live) (mes protocol)
-          (mes factory model) (mes factory runtime) (mes factory analysis))
+          (mes factory model) (only (mes factory equipment) device-resources) (mes factory runtime) (mes factory analysis))
 
   (define (with-db opener f path mode fn)
     (let ([db (opener path (factory-datum f) mode)])
@@ -17,41 +17,113 @@
 
   ;; Capacity sensitivity is not the queue ranking. Run fresh experiments
   ;; with one additional asset in each of the five busiest waiting pools.
-  (define (factory-study f scenario)
+  (define (factory-study f scenario . requested)
     (define base (factory-simulate f scenario ":memory:"))
     (define (finish r)
       (apply max (map (lambda (o) (json:ref o 'closed #f)) (json:ref r 'orders '()))))
     (define pools
       (filter (lambda (q) (positive? (json:ref q 'wait_ms 0)))
               (json:ref (json:ref base 'performance #f) 'queues '())))
-    (define extra-id
+    ;; A trial must not borrow an actual employee's badge or equipment
+    ;; serial. Use fresh, trial-only identities for the same time windows.
+    (define (used? id x)
+      (if (pair? x) (or (used? id (car x)) (used? id (cdr x))) (equal? id x)))
+    (define (extra)
       (let loop ([i 1])
         (let ([id (format "@extra-~a" i)])
-          (if (member id (map asset-id (assets f))) (loop (+ i 1)) id))))
-    (define (trial q)
-      (define pool (json:ref q 'pool #f))
-      (define source
-        (find (lambda (a) (equal? pool (caddr a))) (rows 'asset (cdddr (factory-datum f)))))
+          (if (or (member id generated) (used? id (factory-datum f)))
+              (loop (+ i 1))
+              (begin (set! generated (cons id generated)) id)))))
+    (define generated '())
+    (define extra-id (extra))
+    (define (extend item source)
+      ;; A sandbox resource needs the same required attributes as its template.
+      (if (and (eq? 'attribute (car item)) (equal? "asset" (list-ref item 3)))
+          (let ([v (find (lambda (e) (equal? (cadr e) source)) (list-tail item 6))])
+            (if v (append item (list (list 'attribute-value extra-id (caddr v)))) item))
+          (extend-org item source)))
+    (define (extend-org item source)
+      (if (not (eq? 'operations (car item))) item
+          (let* ([org (factory-operations f)]
+                 [person (ops-find org 'people 'resource source)]
+                 [id (extra)])
+            (append item
+              (if person
+                  (cons (list 'person id extra-id id)
+                    (map (lambda (c) (list 'certificate (extra) id (get c 'skill)
+                                            (get c 'validFrom) (get c 'validUntil)))
+                         (filter (lambda (c) (equal? (get c 'person) (get person 'id)))
+                                 (get org 'certificates))))
+                  (list (list 'physical id extra-id id)))))))
+    (define candidates (rows 'asset (cdddr (factory-datum f))))
+    (define (trial source)
+      (define pool (caddr source))
       (define clone (cons* 'asset extra-id (cddr source)))
-      (define variant (compile-factory (append (factory-datum f) (list clone))))
+      (define datum (factory-datum f))
+      (define variant (compile-factory (append (list-head datum 3)
+                              (map (lambda (item) (extend item (cadr source))) (cdddr datum))
+                              (list clone))))
       (define result (factory-simulate variant scenario ":memory:"))
       (define completed (and (json:ref result 'fulfilled #f) (finish result)))
       (json:make-object [pool pool] [copy_of (cadr source)] [finish_ms completed]
         [gain_ms (and completed (- (finish base) completed))]))
     (require! (json:ref base 'fulfilled #f) "study needs a completed baseline")
-    (let ([trials (map trial (list-head pools (min 5 (length pools))))])
+    (let* ([selected (and (pair? requested) (car requested))]
+           [sources (if selected
+                        (let ([a (find (lambda (a) (equal? (cadr a) selected)) candidates)])
+                          (require! a "找不到指定的增配资源" selected)
+                          (list a))
+                        (filter values
+                          (map (lambda (q)
+                                 (find (lambda (a) (equal? (json:ref q 'pool #f) (caddr a))) candidates))
+                               (list-head pools (min 5 (length pools))))))]
+           [trials (map trial sources)])
       (json:make-object [ok #t] [baseline_ms (finish base)] [trials trials])))
 
-  (define (factory-request f db engine line)
+  (define (factory-request f db engine line . windows)
+    (define (result) (apply factory-result f (engine-state engine) 'live db windows))
+    (define (adapter? op)
+      (member op '("bind-devices-v1" "device-frame-v1" "device-frame-v2" "device-takeover"
+                   "device-discrepancy" "device-survey" "device-idle" "device-program")))
     (guard (e [else (json-error (if (message-condition? e) (condition-message e) "invalid request"))])
       (let* ([obj (parse-json line)] [q (json:ref obj 'query #f)]
              [cmd (json:ref obj 'command #f)] [id (json:ref obj 'id #f)])
         (cond
           [(and (equal? q "status") (= (json:size obj) 1)) (factory-status f (engine-state engine) 'live)]
-          [(and (equal? q "result") (= (json:size obj) 1)) (factory-result f (engine-state engine) 'live db)]
+          [(and (equal? q "result") (= (json:size obj) 1)) (result)]
+          [(and (factory-operations f) (equal? q "job-response") (= (json:size obj) 2)
+                (string? (json:ref obj 'job #f)))
+           (let* ([full (result)]
+                  [info (json:ref full 'operations #f)]
+                  [execution (json:ref full 'execution #f)]
+                  [job (find (lambda (j) (equal? (json:ref obj 'job #f) (json:ref j 'id #f)))
+                             (json:ref info 'jobs '()))])
+             (require! job "unknown job")
+             ;; Read the serials and the job from the same journal position.
+             ;; A plant-wide /status taken later could reflect a replacement.
+             (json:make-object [ok #t] [site (json:ref info 'site #f)]
+               [seq (json:ref full 'seq #f)] [job job]
+               [serialized (and execution (equal? "finish" (part-kind (product f (json:ref job 'part #f)))))]
+               [units (if execution
+                          (filter (lambda (u) (equal? (json:ref u 'order #f) (json:ref job 'id #f)))
+                                  (json:ref execution 'units '()))
+                          '())]))]
           [(equal? q "events")
            (json:make-object [ok #t] [events (map event-info (journal-page db (cadr (parse-request line))))])]
-          [(and (= (json:size obj) 2) id (pair? cmd) (string? (car cmd)))
+          [(and id (pair? cmd) (string? (car cmd))
+                (= (json:size obj) (if (adapter? (car cmd)) 3 2)))
+           ;; Never journal the adapter capability or include it in receipts.
+           (when (adapter? (car cmd))
+             (let ([key (getenv "O2MES_DEVICE_KEY")])
+               (require! (and key (>= (string-length key) 32) (equal? key (json:ref obj 'deviceKey #f)))
+                         "需要设备适配器身份")))
+           ;; Scenario callbacks are internal to the simulation calendar.
+           ;; A live contract must never fall back to manual evidence.
+           (when (and (member (car cmd) '("order" "schedule-job" "release-job" "record-unit" "release-resource" "adopt-wip"))
+                      (pair? (device-resources f)))
+             (let ([links (get (engine-state engine) 'devices)])
+               (require! (for-all (lambda (asset) (assoc asset links)) (device-resources f))
+                         "请先绑定工艺要求的执行设备")))
            (let ([r (submit! engine id (cons (string->symbol (car cmd)) (cdr cmd)))])
              (json:make-object [ok #t] [duplicate (receipt-duplicate? r)] [first (receipt-first r)]
                [last (receipt-last r)] [time_ms (receipt-time r)]

@@ -1,0 +1,64 @@
+{
+  "templates": [
+    {"id":"factory","name":"精密传动组件工厂","model":"factory/precision.scm","focus":["法兰-A","钻孔"],"suite":"factory","approval":false,
+     "checks":{
+       "S01":[["consumed","STEEL",100],["consumed","TUBE",200],["consumed","PLATE",100],["consumed","BRG",200],["consumed","BOLT",800]],
+       "S02":[["events","dispatched",0],["events","shortage",1]],
+       "S03":[["consumed","SLEEVE",198]],
+       "S04":[["events","recovery-approved",1]],
+       "S05":[["events","absent",3],["events","waiting",1]],
+       "S06":[["events","waiting",1],["events","received",2]],
+       "S07":[["events","rejected",1],["events","corrected",1]],
+       "S08":[["events","split",2]],
+       "S09":[["events","split",2],["consumed","PLATE",30]],
+       "S10":[["events","loaded",4]],
+       "S11":[["consumed","BRG",200]],
+       "S12":[["consumed","BOLT",824]],
+       "S13":[["events","ordered",2],["events","fulfilled",2]],
+       "S14":[["events","resumed",1]],
+       "S15":[["events","maintenance",1],["events","restored",1]],
+       "S16":[["events","activated",1]],
+       "S17":[["events","serialized",100],["events","loaded",10]],
+       "S18":[["events","case-opened",1],["events","quarantined",11]],
+       "S19":[["events","quality-decision",52]],
+       "S20":[["events","serialized",100],["consumed","BOLT",800]],
+       "P19":[["events","reconciled",2]],
+       "P20":[["events","reading",3],["events","quality-decision",2]],
+       "P21":[["events","case-opened",2]],
+       "P22":[["events","recovery-approved",1],["events","resumed",1],["events","repair-reviewed",1]],
+       "O01":[["events","dispatched",4],["events","adjusted",1],["events","repair-reviewed",1],["events","reading",1]]
+     },
+     "expectations":[
+       ["S01",true,100,0,0], ["S02",false,0,0,0], ["S03",false,99,0,0],
+       ["S04",true,0,0,0], ["S05",false,0,0,0], ["S06",true,0,0,0],
+       ["S07",true,0,0,0], ["S08",true,100,0,0], ["S09",true,0,0,0],
+       ["S10",true,0,0,0], ["S11",true,100,2,0], ["S12",true,100,0,3],
+       ["S13",true,105,0,0], ["S14",true,0,0,0], ["S15",true,0,0,0],
+       ["S16",true,0,0,0], ["S17",true,100,0,0], ["S18",false,100,0,0],
+       ["S19",true,100,0,0], ["S20",true,100,0,0], ["P19",true,0,0,0],
+       ["P20",true,0,1,0], ["P21",true,1,0,0], ["P22",true,0,0,0], ["O01",true,0,0,0]
+     ]},
+    {"id":"smt","name":"电子产品 SMT 与整机装配工厂","model":"smt/electronics.scm","focus":["SMT-A","贴片"],"suite":"smt","approval":true,
+     "checks":{
+       "E01":[["consumed","PCB",12],["consumed","PASTE",12],["consumed","CAP",48],["consumed","MCU",12],["consumed","PCBA",12],["consumed","CASE",12],["consumed","CABLE",12],["events","dispatched",132],["events","quality-decision",48]],
+       "E02":[["events","shortage",1]],
+       "E03":[["consumed","MCU",1]],
+       "E04":[["events","makeup",1]],
+       "E05":[["events","reading",6]],
+       "E06":[["consumed","PCBA",1]],
+       "E07":[["events","activated",1]],
+       "E08":[["events","repair-reviewed",1],["events","recovery-approved",1]],
+       "E09":[["events","uncertain",2],["events","reconciled",2]],
+       "E10":[["events","installed",1]],
+       "E11":[["events","case-opened",1]],
+       "E12":[["events","inspection-required",4],["events","quality-decision",3]],
+       "E13":[["events","dispatched",14]]
+     },
+     "expectations":[
+       ["E01",true,12,0,0], ["E02",true,10,0,0], ["E03",true,1,1,0],
+       ["E04",true,1,0,1], ["E05",true,1,1,0], ["E06",true,1,1,0],
+       ["E07",true,2,0,0], ["E08",true,1,0,0], ["E09",true,1,0,0],
+       ["E10",true,1,0,0], ["E11",false,3,0,0], ["E12",false,0,0,0], ["E13",true,1,1,0]
+     ]}
+  ]
+}

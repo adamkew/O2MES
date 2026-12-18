@@ -30,3 +30,8 @@ export function clock(ms) {
   if(ms>0&&ms<1000)return '00:00.'+String(Math.floor(ms)).padStart(3,'0')
   return (t>=3600?[Math.floor(t/3600),Math.floor(t/60)%60,t%60]:[Math.floor(t/60),t%60]).map(n => String(n).padStart(2,'0')).join(':')
 }
+
+export const table = (head, body) => body.length ? `<div class="fac-table"><table>
+  <thead><tr>${head.map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead>
+  <tbody>${body.map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>` : '<p class="empty">没有匹配的记录</p>'

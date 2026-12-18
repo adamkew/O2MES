@@ -1,0 +1,2 @@
+job,project,site,schedule,part,recipe,release,version,qty,unit,phase,good,held_qty,scrapped_qty,deliverable_qty,shortage_qty,makeup_qty,uncovered_qty,release_ms,end_ms,source
+PILOT,smt,电子一厂,ERP,CTRL-1,BOX-A,simulation,1,1,台,completed,1,0,0,1,0,0,0,3,197003,DEMO-ERP-ORDER

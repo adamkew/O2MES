@@ -1,7 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-data="${3:-.runtime/studio}"
+if [[ "${O2MES_PRODUCTION:-0}" == "1" ]]; then
+  umask 077
+  data="${3:-.runtime/production/studio}"
+  if [[ -n "${O2MES_GATEWAY_SECRET_FILE:-}" ]]; then
+    O2MES_GATEWAY_SECRET="$(<"$O2MES_GATEWAY_SECRET_FILE")"
+    export O2MES_GATEWAY_SECRET
+  fi
+else
+  data="${3:-.runtime/studio}"
+fi
 mkdir -p "$data"
 exec ./scripts/swish mes/studio-main.ss "${1:-7311}" "${2:-7312}" "$data" \
   "${STUDIO_MODEL:-examples/studio.scm}" "${STUDIO_SCENARIO:-examples/studio-shift.scm}"

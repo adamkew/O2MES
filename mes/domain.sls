@@ -2,8 +2,8 @@
   (export initial-state transition domain-error? reject-command
           state-seq state-time state-orders state-blocked state-order
           order-id order-route order-phase order-step order-token
-          order-node order-stage order-actions order-exhausted order-ticket order-released order-started order-ended order-failure)
-  (import (chezscheme) (mes model) (mes plan))
+          order-task order-node order-stage order-actions order-exhausted order-ticket order-released order-started order-ended order-failure)
+  (import (chezscheme) (mes model) (mes plan) (mes behavior))
 
   ;; All fields are immutable. The token is the sequence number of a dispatch,
   ;; unique across steps and attempts in this stream.
@@ -25,6 +25,8 @@
   (define (order-actions o)
     (if (order-stage o) (map edge-event (operation-edges (order-operation o))) '()))
 
+  (define (order-task o)
+    (and (order-ticket o) (task (order-id o) (order-ticket o) (order-stage o) (order-actions o))))
   (define (exhausted? o edge)
     (let ([count (assq edge (order-counts o))])
       (and count (positive? (edge-limit edge)) (>= (cdr count) (edge-limit edge)))))
@@ -74,8 +76,7 @@
         [(signal)
          (require-phase 'pending)
          (require-args 2)
-         (unless (and (eqv? (car args) (order-ticket o))
-                      (member (cadr args) (order-actions o)))
+         (unless (accepts-signal? (order-task o) id (car args) (cadr args))
            (reject-command "stale ticket or unavailable state transition" id))
          (list 'signaled id (car args) (cadr args) (order-stage o))]
         [(retry scrap)
@@ -106,12 +107,10 @@
            ;; Transition counts belong to the order, never to a shared node.
            (define (follow label reason)
              (let* ([edge (operation-edge op label)] [target (edge-target edge)]
-                    [limit (edge-limit edge)] [prior (assq edge counts)]
-                    [used (if prior (cdr prior) 0)])
-               (when (positive? limit)
-                 (set! counts (cons (cons edge (+ used 1)) (remq prior counts))))
+                    [taken (take-edge edge (edge-limit edge) counts)])
+               (when taken (set! counts taken))
                (cond
-                 [(exhausted? o edge)
+                 [(not taken)
                   (update op 'scrapped #f #f now (or reason "超过转换次数上限"))]
                  [(eq? target 'done) (update #f 'done #f #f now #f)]
                  [(eq? target 'scrapped) (update op 'scrapped #f #f now reason)]

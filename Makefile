@@ -1,4 +1,13 @@
 SCHEME_BIN ?= scheme
+SWISH_TEST = ./scripts/swish scripts/swish-test.ss
+SEMANTICS = $(addprefix tests/,metamodel.ms model.ms plan.ms domain.ms semantics.ms behavior.ms)
+# Keep missing suites visible to make while picking up newly added .ms files.
+REQUIRED_MATS = $(SEMANTICS) $(addprefix tests/,calendar.ms journal.ms engine.ms protocol.ms studio.ms \
+                factory-model.ms factory-space.ms factory-twins.ms factory-activity.ms factory-constraints.ms factory-equipment.ms factory-device-contract.ms factory-engine.ms factory-ontology.ms factory-verification.ms factory-manifest.ms \
+                factory-operations.ms factory-proof.ms checkpoint.ms forecast.ms shared-flow.ms smt-parity.ms \
+                engine-integrity.ms factory-integrity.ms factory-simulation.ms factory-inspection.ms factory-routing.ms factory-transactions.ms factory-mom.ms)
+ALL_MATS = $(sort $(REQUIRED_MATS) $(wildcard tests/*.ms))
+FACTORY_MATS = $(filter tests/factory-%.ms,$(ALL_MATS))
 PYTHON ?= python3
 MODEL ?= examples/plant.scm
 SCENARIO ?= examples/shift.scm
@@ -16,44 +25,58 @@ serve:
 	@mkdir -p .runtime
 	./bin/mes serve "$(MODEL)" "$(DB)" "$(PORT)"
 
-test: test-core test-factory test-network
+test: test-mat test-cli test-factory-cli test-network
 
 .PHONY: test-factory factory
 factory:
 	./bin/mes factory examples/factory/precision.scm examples/factory/S01.scm
 
-test-factory:
-	"$(SCHEME_BIN)" --script tests/factory-model.ss
-	./scripts/swish tests/factory-engine.ss
+.PHONY: test-mat test-cli test-factory-cli test-factory-mat test-core-mat
+test-mat: $(ALL_MATS)
+	@mkdir -p test-results
+	$(SWISH_TEST) --progress suite-verbose --report test-results/mat.json $^
+	"$(PYTHON)" -B scripts/verify-mat.py
+
+test-factory: test-factory-mat test-factory-cli
+
+test-factory-mat: $(FACTORY_MATS)
+	$(SWISH_TEST) $^
+
+test-factory-cli:
 	"$(PYTHON)" tests/factory.py $(if $(FACTORY_RESULTS),"$(FACTORY_RESULTS)")
+	"$(PYTHON)" -B tests/factory_semantics.py
+	"$(PYTHON)" -B tests/factory_operations.py
 
-test-semantics:
-	"$(SCHEME_BIN)" --script tests/metamodel.ss
-	"$(SCHEME_BIN)" --script tests/model.ss
-	"$(SCHEME_BIN)" --script tests/plan.ss
-	"$(SCHEME_BIN)" --script tests/domain.ss
-	"$(SCHEME_BIN)" --script tests/semantics.ss
-	"$(SCHEME_BIN)" --script tests/behavior.ss
+test-semantics: $(SEMANTICS)
+	$(SWISH_TEST) $^
 
-test-core: test-semantics
-	"$(SCHEME_BIN)" --script tests/calendar.ss
-	./scripts/swish tests/journal.ss
-	./scripts/swish tests/engine.ss
-	./scripts/swish tests/protocol.ss
-	./scripts/swish tests/studio.ss
+test-core: test-core-mat test-cli
+
+test-core-mat: $(filter-out $(FACTORY_MATS),$(ALL_MATS))
+	$(SWISH_TEST) $^
+
+test-cli:
 	"$(PYTHON)" tests/cli.py
 
-test-network:
+test-network: web-build
+	"$(PYTHON)" -B tests/business_gateway.py
+	"$(PYTHON)" -B tests/standard_work.py
+	"$(PYTHON)" -B tests/business_app.py
+	"$(PYTHON)" -B tests/shadow-workbench.py
 	"$(PYTHON)" tests/projects.py
+	"$(PYTHON)" -B tests/semantic_http.py
+	"$(PYTHON)" -B tests/factory_operations.py --network
 	"$(PYTHON)" -B tests/factory_network.py
 	"$(PYTHON)" tests/network.py
 	"$(PYTHON)" tests/http_transport.py
 	"$(PYTHON)" tests/releases.py
+	"$(PYTHON)" -B tests/route_release.py
+	"$(PYTHON)" -B tests/derivation.py
 
 STUDIO_PORT ?= 7311
 STUDIO_TCP_PORT ?= 7312
 STUDIO_DATA ?= .runtime/studio
-.PHONY: bootstrap-web web-build studio test-web test-all
+.PHONY: bootstrap-web web-build studio test-web test-space test-all
 
 bootstrap-web:
 	./scripts/bootstrap-web.sh
@@ -67,6 +90,126 @@ studio: web-build
 test-web: web-build
 	npm test
 	"$(PYTHON)" tests/studio-http.py
+	node tests/shadow-workbench.mjs
 	npm run test:browser
+	node tests/factory-activity.mjs
+	node tests/engineering.mjs
+	node tests/factory-creation.mjs
+	node tests/standard-work.mjs
+	node tests/business-app.mjs
+	node tests/products.mjs
+	node tests/work-order.mjs
+	node tests/space.mjs
+	node tests/twin-assets.mjs
+	node tests/twins.mjs
 
+.PHONY: test-twins
+test-twins: web-build
+	$(SWISH_TEST) tests/factory-twins.ms tests/factory-space.ms tests/factory-engine.ms tests/smt-parity.ms
+	node --test tests/twins.test.mjs
+	node tests/twin-assets.mjs
+	node tests/twins.mjs
+
+.PHONY: test-machining
+test-machining: web-build
+	node tests/work-order.mjs --machining --keep
+
+.PHONY: demo-fastory-industrial test-fastory-industrial
+demo-fastory-industrial: web-build
+	node tests/fastory.mjs --serve
+
+test-fastory-industrial: web-build
+	$(SWISH_TEST) tests/factory-device-contract.ms tests/factory-equipment.ms tests/factory-activity.ms tests/smt-parity.ms
+	node tests/fastory.mjs
+
+.PHONY: build-industrial-line test-industrial-line demo-industrial-line
+build-industrial-line: industrial plants-build
+	./bin/plants build-line
+
+test-industrial-line: web-build
+	"$(PYTHON)" -B tests/industrial-checkpoint.py
+	node tests/industrial-line.mjs --keep
+
+demo-industrial-line: web-build
+	node tests/industrial-line.mjs --serve
+
+.PHONY: build-plc test-plc test-industrial-station test-industrial-plc demo-industrial-plc
+build-plc:
+	bash scripts/build-plc.sh
+
+test-plc:
+	"$(PYTHON)" -B tests/industrial-checkpoint.py
+	PATH="$$PATH:/Applications/Docker.app/Contents/Resources/bin" docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=16m --cap-drop ALL \
+	  -v "$(CURDIR)/scripts/industrial:/controller:ro" -v "$(CURDIR)/tests/industrial-plc.py:/scan.py:ro" \
+	  o2mes/awlsim:0.78.0 python /scan.py
+
+test-industrial-station:
+	"$(PYTHON)" -B tests/industrial-station.py
+
+test-industrial-plc: web-build test-plc test-industrial-station
+	node tests/industrial-line.mjs --plc --keep
+
+demo-industrial-plc: web-build test-plc
+	node tests/industrial-line.mjs --plc --serve
+
+test-space: web-build
+	$(SWISH_TEST) tests/factory-space.ms tests/factory-activity.ms tests/factory-engine.ms tests/smt-parity.ms
+	node tests/space.mjs
+
+# swish-test writes beside each .ms file. The platform checks rerun
+# selected suites and build the browser bundle, so run them only after
+# both the MAT report and the browser checks have finished, even with -j.
 test-all: test test-web
+	$(MAKE) test-platform
+
+.PHONY: test-platform
+test-platform:
+	"$(PYTHON)" -B scripts/verify-platform.py
+
+# This drill kills and restarts its own isolated Studio. It never targets a site.
+PILOT_ORDERS ?= 12
+.PHONY: test-business test-standards test-pilot
+test-business:
+	$(SWISH_TEST) tests/factory-business.ms tests/factory-standards.ms tests/factory-review.ms tests/factory-apps.ms tests/factory-actuals.ms tests/factory-inspection.ms tests/factory-proof.ms
+	"$(PYTHON)" -B tests/business_gateway.py
+	"$(PYTHON)" -B tests/standard_work.py
+	"$(PYTHON)" -B tests/business_app.py
+
+test-standards: web-build
+	$(SWISH_TEST) tests/factory-standards.ms tests/factory-review.ms tests/factory-apps.ms
+	"$(PYTHON)" -B tests/standard_work.py
+	"$(PYTHON)" -B tests/business_app.py
+	node tests/standard-work.mjs
+	node tests/business-app.mjs
+
+.PHONY: test-apps
+test-apps: web-build
+	$(SWISH_TEST) tests/factory-apps.ms
+	"$(PYTHON)" -B tests/business_app.py
+	node tests/business-app.mjs
+
+test-pilot:
+	"$(PYTHON)" -B tests/pilot_reconciliation.py
+	"$(PYTHON)" -B tests/pilot_reconciliation.py --gateway
+	"$(PYTHON)" -B tests/pilot_smt_gateway.py
+	"$(PYTHON)" -B tests/verified_gateway.py
+	"$(PYTHON)" -B tests/pilot_stability.py --line smt --orders "$(PILOT_ORDERS)" --out "test-results/pilot/drill-smt-$(PILOT_ORDERS).json"
+
+.PHONY: industrial plants-build test-shadow test-shadow-industrial test-shadow-workbench
+industrial:
+	bash scripts/build-industrial.sh
+
+plants-build:
+	bin/plants build
+
+test-shadow:
+	$(SWISH_TEST) tests/shadow.ms
+	"$(PYTHON)" -B tests/shadow-cli.py
+
+test-shadow-industrial:
+	"$(PYTHON)" -B tests/shadow-industrial.py
+
+test-shadow-workbench: web-build
+	"$(PYTHON)" -B tests/shadow-workbench.py
+	node --test tests/shadow.test.mjs
+	node tests/shadow-workbench.mjs

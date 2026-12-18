@@ -1,0 +1,5 @@
+job,token,recipe,step,lots,qty,dispatch_ms,accepted_ms,start_ms,end_ms,outcome,good,rework,scrap,source
+MO-OP,18,法兰-A,钢板下料,@B1,10,7,,7,130007,reported,10,0,0,DEMO-SAW
+MO-OP,21,法兰-A,铣端面,@B1,10,130007,130007,130007,690007,reported,10,0,0,DEMO-MILL
+MO-OP,26,法兰-A,钻孔,@B1,10,690007,690007,690007,900007,reported,10,0,0,DEMO-DRILL
+MO-OP,31,法兰-A,法兰终检,@B1,10,900007,,900007,1020007,reported,10,0,0,DEMO-INSPECT

@@ -6,10 +6,20 @@
 
   ;; The schema language has a rooted containment tree. References may
   ;; point into sibling collections here or in an enclosing scope.
-  (define-record-type schema (fields name version entities))
-  (define-record-type entity (fields id label node fields children))
+  (define-record-type schema (fields name version definitions))
+  (define-record-type entity (fields id label notation attributes collections))
+  ;; Both factories and the editor use the same schema for the life of the
+  ;; process. A mutable source form or an exported list is never its storage.
+  (define (copy-form x)
+    (cond [(pair? x) (map copy-form x)]
+          [(string? x) (string->immutable-string x)]
+          [else x]))
+  (define (schema-entities s) (list-copy (schema-definitions s)))
+  (define (entity-node e) (copy-form (entity-notation e)))
+  (define (entity-fields e) (copy-form (entity-attributes e)))
+  (define (entity-children e) (copy-form (entity-collections e)))
   (define (schema-entity schema name)
-    (find (lambda (e) (eq? name (entity-id e))) (schema-entities schema)))
+    (find (lambda (e) (eq? name (entity-id e))) (schema-definitions schema)))
 
   (define (valid-id? value)
     (and (string? value) (<= 1 (string-length value) 100)
@@ -17,10 +27,14 @@
            (and (not (for-all char-whitespace? chars))
                 (not (exists (lambda (c) (eq? (char-general-category c) 'Cc)) chars))))))
   (define (nat? n) (and (fixnum? n) (<= 0 n 2147483647)))
+  ;; Keep integer fields lossless across the JSON editor. Cardinalities
+  ;; and schema revisions still use nat? and individual ranges still apply.
+  (define (field-integer? n)
+    (and (integer? n) (exact? n) (<= -9007199254740991 n 9007199254740991)))
   (define (scalar? type value)
     (cond
       [(memq type '(id text)) (valid-id? value)]
-      [(eq? (car type) 'integer) (and (nat? value) (<= (cadr type) value (caddr type)))]
+      [(eq? (car type) 'integer) (and (field-integer? value) (<= (cadr type) value (caddr type)))]
       [else (valid-id? value)]))
   (define (unique? keys)
     (or (null? keys) (and (not (member (car keys) (cdr keys))) (unique? (cdr keys)))))
@@ -28,7 +42,7 @@
     (or (memq type '(id text))
         (and (list? type) (pair? type)
           (case (car type)
-            [(integer) (and (= (length type) 3) (for-all nat? (cdr type))
+            [(integer) (and (= (length type) 3) (for-all field-integer? (cdr type))
                             (<= (cadr type) (caddr type)))]
             [(ref) (and (pair? (cdr type)) (unique? (cdr type))
                         (for-all (lambda (v) (or (symbol? v) (valid-id? v))) (cdr type)))]
@@ -73,7 +87,8 @@
                      (for-all (lambda (f) (not (eq? 'id (cadddr f))))
                               (if (pair? fields) (cdr fields) '())))
           (error 'metamodel "duplicate key, misplaced id or non-trailing default" name))
-        (make-entity name (caddr x) node fields children))))
+        (make-entity name (copy-form (caddr x)) (copy-form node)
+                     (copy-form fields) (copy-form children)))))
   (define (compile-schema datum)
     (unless (and (list? datum) (>= (length datum) 4) (eq? 'metamodel (car datum))
                  (symbol? (cadr datum)) (nat? (caddr datum)) (positive? (caddr datum)))
@@ -112,8 +127,8 @@
     (define (bad msg . args) (apply error 'compile-model msg args))
     (define (validate e x scope)
       (define tag (entity-id e))
-      (define fields (entity-fields e))
-      (define children (entity-children e))
+      (define fields (entity-attributes e))
+      (define children (entity-collections e))
       (unless (and (pair? x) (list? x) (eq? tag (car x)))
         (bad "unexpected entity, expected" tag))
       (let* ([args (cdr x)] [n (length fields)]
@@ -143,7 +158,7 @@
               (map (lambda (v) (validate e v (cons indexes scope))) xs)))
           (for-each
             (lambda (c)
-              (let* ([k (caddr c)] [fs (entity-fields (schema-entity schema k))])
+              (let* ([k (caddr c)] [fs (entity-attributes (schema-entity schema k))])
                 (hashtable-set! groups k '())
                 (when (and (pair? fs) (eq? (cadddr (car fs)) 'id))
                   (hashtable-set! indexes k (make-hashtable string-hash string=?)))))
@@ -168,6 +183,6 @@
         (error 'read-model "expected exactly one expression" origin))
       v))
   (define (read-schema path)
-    (call-with-input-file path (lambda (port) (compile-schema (read-one port path)))))
+    (compile-schema (call-with-input-file path (lambda (port) (read-one port path)))))
   (define manufacturing
     (read-schema (path-build (caar (library-directories)) "metamodels/manufacturing.scm"))))
