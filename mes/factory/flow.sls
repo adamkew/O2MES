@@ -13,7 +13,7 @@
          'reworked 0 'gates '() 'recalls '() 'links '()
          'jobs (if (factory-operational? f) (get (factory-operations f) 'jobs) '())
          'holds '() 'cancelled '() 'repairs '() 'counts '() 'measurements '() 'decisions '()
-         'documents '() 'app_observations '() 'workflows '() 'identities '() 'installed '() 'proofs '() 'incidents '() 'units '() 'cases '() 'allocations '() 'origins '() 'references '()
+         'documents '() 'app_receipts '() 'app_observations '() 'workflows '() 'identities '() 'installed '() 'proofs '() 'incidents '() 'units '() 'cases '() 'allocations '() 'origins '() 'references '()
          'usage '() 'unbound-usage '() 'job-adjustments '() 'devices '() 'cycles '() 'activity empty-activity))
   (define (record-activity s . cmd)
     (let-values ([(activity event) (activity-transition (get s 'activity) (* 1000 (get s 'time)) cmd)])
@@ -358,6 +358,9 @@
                       stock)]
            [s (if (factory-controlled? f) (register-origin s lot) s)]
            [s (emit (put (drop-lot s lot) 'stock stock) 'received id sku n (part-bin p) owner)]
+           [s (if (and (equal? "finish" (part-kind p)) (pair? (factory-apps f)))
+                  (put s 'app_receipts (cons (row 'seq (get s 'seq) 'time_ms (get s 'time) 'job owner
+                        'lot id 'part sku 'qty n 'bin (part-bin p) 'unit (part-unit p)) (get s 'app_receipts))) s)]
            [s (if (equal? "finish" (part-kind p))
                   (let loop ([i n] [s s])
                     (if (zero? i) s

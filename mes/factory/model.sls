@@ -9,7 +9,7 @@
           operation-batch operation-choice-policy operation-entry-source operation-release operation-visit operation-limits operation-dedications
           operation-back operation-limit operation-needs operation-consume-at operation-split-policy operation-branches operation-parallel operation-feature asset-has-pool? assets asset-id asset-pool asset-place
           asset-kind asset-calendar asset-overrides asset-of pool-kind unit-serial external-lot? require! get put row rows total)
-  (import (mes factory app-schema) (mes factory business) (mes factory spatial) (mes factory data) (mes factory organization) (mes factory contract) (chezscheme) (mes metamodel) (mes ontology core) (mes factory binding))
+  (import (mes factory app-schema) (mes factory app-rules) (mes factory business) (mes factory spatial) (mes factory data) (mes factory organization) (mes factory contract) (chezscheme) (mes metamodel) (mes ontology core) (mes factory binding))
 
   (define-record-type factory
     (fields source name locations items opening programs equipment pools terms knowledge organization contract channels blueprints))
@@ -60,7 +60,9 @@
     (define entries (factory-ir f))
     (append (apply append (map bound entries)) (apply append (map usage entries))
             (if (case-policy f)
-                (list (reverse (row 'kind "case" 'source (get (case-policy f) 'id) 'recipe "-" 'step "-" 'action "close" 'revision 1))) '())))
+                (list (reverse (row 'kind "case" 'source (get (case-policy f) 'id) 'recipe "-" 'step "-" 'action "close" 'revision 1))) '())
+            (map (lambda (p) (reverse (row 'kind "receipt" 'source (part-id p) 'recipe "-" 'step "-" 'action "received" 'revision 1)))
+                 (filter (lambda (p) (equal? "finish" (part-kind p))) (parts f)))))
   (define (factory-lanes f) (snapshot (factory-channels f)))
   (define (places f) (snapshot (factory-locations f)))
   (define (substitutions f) (snapshot (rows 'substitute (cdddr (factory-source f)))))
@@ -773,7 +775,8 @@
     (unless (null? (factory-blueprints f))
       (require! (and organization execution) "制造业务应用需要运营组织和受控执行")
       (let ([components (app-components f)])
-        (for-each (lambda (a) (validate-app! a organization components)) (factory-blueprints f))))
+        (for-each (lambda (a) (validate-app! a organization components)) (factory-blueprints f))
+        (validate-app-rules! (factory-blueprints f))))
     f)
   (define (read-factory path)
     (call-with-input-file path (lambda (port) (compile-factory (read-one port path))))))

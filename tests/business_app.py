@@ -13,7 +13,7 @@ def design(site):
     run = site.api('standards/application', request)
     assert run['coverage']['pass'] and len(run['coverage']['edges']) == 5
     assert run['status']['verification']['documents'] == 5
-    assert {p['kind'] for p in site.catalog['components']} == {'standard', 'operation', 'case', 'consumption'}
+    assert {p['kind'] for p in site.catalog['components']} == {'standard', 'operation', 'case', 'consumption', 'receipt'}
     site.api('standards/application', dict(request, expected=2), '草稿已更新')
     site.api('standards/application', dict(request, base=False), '目标应用')
     site.api('standards/application', dict(request, application=dict(app, title='改名')), '同版改写')
@@ -132,8 +132,13 @@ def finish(site, folder, stale, proposal):
 
 
 def reconcile_usage(site, folder):
-    app, = site.model['businessApps']
+    app, investigation = site.model['businessApps']
     request = dict(expected=0, base=1, application=app, scenario=site.workspace['scenario'])
+    reviewed = site.api('standards/application', dict(request, application=investigation))
+    assert [e['count'] for e in reviewed['coverage']['edges']] == [1, 2, 1, 1]
+    assert all(c['pass'] for c in reviewed['appCoverage']) and len(reviewed['appCoverage']) == 2
+    site.api('standards/application', dict(request, application=investigation,
+             scenario=request['scenario'].replace('"OIL-1" "瓶甲"', '"BAR-1" "瓶甲"')), '来源单')
     trial = site.api('standards/application', request)
     assert [e['count'] for e in trial['coverage']['edges']] == [1, 1, 2]
     site.api('standards/application', dict(request, scenario=request['scenario'].replace('"SZ-A" 1 "SZ-B" 3', '"SZ-A" 3 "SZ-B" 1')), '逐批实耗')
@@ -177,21 +182,74 @@ def reconcile_usage(site, folder):
         for u, actual in zip(rows, job['material_actuals'], strict=True):
             assert all(u[key] == actual[key] for key in u)
         print('Two source lots and split-dose reconciliation: scans alone, wrong source totals and incomplete consumption refused')
+        command(call, 'E1', 'invoke-operation', k, '核清完工', 'OP-SZ')
+        start = ['app-step', 'VAR', 1, 'V', '-', '发起', 'L-SZ', 'planner', 'V1', '两瓶', 'TEST', 2, 'OIL-1', '瓶甲', 8, '瓶乙', 7]
+        command(call, 'lead', *start[:12], 'BAR-1', *start[13:], expected=409)
+        command(call, 'lead', *start[:-1], 2, expected=409)
+        command(call, 'lead', *start)
+        count, = [a for a in actions(call, 'E1') if a[0] == 'app-step']
+        assert count[10]['label'] == '实点余量（ml）' and count[11]['label'] == '计量器具编号 / text'
+        assert '应余量（ml）：3' in str(call('E1', '/work'))
+        seq = site.status()['seq']
+        for args in ([], [2], [2, 'A', 0], [-1, 'A'], [3, 71], ['3', 'A']):
+            command(call, 'E1', *count[:8], 'V2', '清点', *args, expected=409)
+        command(call, 'lead', *count[:8], 'V2', '冒领', 2, 'A', expected=403)
+        assert site.status()['seq'] == seq
+        command(call, 'E1', *count[:8], 'V2', '清点', 2, 'A')
+        approval = ['app-step', 'VAR', 1, 'V', 'V2', '签结', 'QA-SZ', 'inspector', 'V5', '同意']
+        command(call, 'E2', *approval, expected=409)
+        back, = [a for a in actions(call, 'lead') if a[0] == 'app-step' and a[5] == '复点']
+        command(call, 'lead', *back[:8], 'V3', '退回', 3, 'B', expected=409)
+        command(call, 'lead', *back[:8], 'V3', '退回')
+        return count[:8], approval
+
+
+def finish_variance(site, folder, saved):
+    count, approval = saved
+    with site.terminal(folder, 'CNC-88', 'OP-SZ', 'QA-SZ', 'L-SZ') as call:
+        command(call, 'E1', *count, 'V4', '旧表单', 3, 'B', expected=409)
+        count[4] = 'V3'
+        command(call, 'E1', *count, 'V4', '复点', 3, 'B')
+        approval[4] = 'V4'
+        command(call, 'E2', *approval, expected=409)  # zero variance is not a receipt
+        k = site.status()['runs'][0]['token']
+        command(call, 'E2', 'finish-work', k)
+        for i in (1, 2):
+            command(call, 'E2', 'reading', k, '孔径', 1, 10000, 'um', 'Q-88', 'QA-SZ', 0, 'Q'+str(i), '-', i)
+        command(call, 'E2', 'quality', k, 'QA-SZ', 'accept', '抽检合格', 'Q2')
+        rendered = str(call('E2', '/work'))
+        assert all(v in rendered for v in ('OIL-1', '未解释差额（ml）：1', '未解释差额（ml）：0', '累计入库 / RING', '成品架'))
+        command(call, 'E2', *approval)
+        job = site.job()
+        doc, = [d for d in job['documents'] if d['id'] == 'V']
+        assert doc['closed'] and doc['related'][0]['reference'] == 'D2'
+        assert [h['entries'][0]['value'] for h in doc['history'] if h['entries']] == [2, 3]
+        receipt, = doc['history'][-1]['proofs'][0]['receipts']
+        assert receipt['qty'] == job['good'] == 4 and job['material_actuals'][-1]['seq'] == receipt['seq']
+        print('Pinned source, role-only answers, rejection, recount after restart and independent receipt check passed')
+        return job
 
 
 if __name__ == '__main__':
     with TemporaryDirectory() as tmp:
         folder = Path(tmp) / 'terminal'
         with child('./bin/studio','0','0',tmp) as port:
-            reconcile_usage(Site(port, 'usage'), Path(tmp) / 'usage-terminal')
+            variance = Site(port, 'variance')
+            vfolder = Path(tmp) / 'usage-terminal'
+            saved = reconcile_usage(variance, vfolder)
             site = Site(port, 'dossier')
             proposal = design(site)
             old = open_document(site, folder)
         with child('./bin/studio','0','0',tmp) as port:
             site.port = port
+            variance.port = port
+            vjob = finish_variance(variance, vfolder, saved)
             before = finish(site, folder, old, proposal)
         with child('./bin/studio','0','0',tmp) as port:
             site.port = port
+            variance.port = port
+            assert vjob == variance.job()
+            assert variance.api('live', dict(revision=1, query='result'))['verification']['documents'] == 9
             assert before == site.api('live', dict(revision=2, query='job-response', job='TEST'))['job']
             assert site.api('live', dict(revision=2, query='result'))['verification']['documents'] == 5
             print('Document application: authenticated tasks, two restarts, stale forms, closure dependency, governed v2 and historical v1 passed')

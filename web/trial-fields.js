@@ -25,7 +25,7 @@ const argLabel=(k,i)=>{
   if(k==='prove-program'&&i>=4)return ['参数名','实参','参数单位'][(i-4)%3]
   return forms[k]?.[i]||'参数 '+(i+1)
 }
-const arg=(row,i)=>row.verb==='case-step'&&i>=8?
+export const trialArgument=(row,i)=>row.verb==='case-step'&&i>=8?
   (row.args[3]==='measure'?['特性','版本','实测值','单位','量具'][(i-8)%5]:['propose','review'].includes(row.args[3])?
     ['处置决定','处置依据','独立让步授权号'][i-8]:'调查、返工或结案依据'):row.verb==='for-run'?
   ['工单号','工序','动作'][i]||argLabel(row.args[2],i-3):argLabel(row.verb,i)
@@ -56,7 +56,7 @@ export function trialFields(run,box,update){
     grid.innerHTML=row.args.map((v,i)=>{
       const fixed=row.verb==='for-run'&&i===2
       const number=typeof source[+selector.value].args[i]==='number'
-      return `<label>${esc(arg(row,i))}<input id="trial-arg-${i}" data-arg-index="${i}" value="${esc(v)}" required
+      return `<label>${esc(trialArgument(row,i))}<input id="trial-arg-${i}" data-arg-index="${i}" value="${esc(v)}" required
         ${fixed?'readonly':''} ${number?'type="number" step="1" min="-9007199254740991" max="9007199254740991"':'maxlength="100"'}></label>`
     }).join('')
   }
@@ -76,7 +76,7 @@ export function trialFields(run,box,update){
         selector.value=i
         draw()
         box.querySelector('#trial-arg-'+j).focus()
-        document.getElementById('problem').textContent='请检查试制输入的「'+arg(row,j)+'」'
+        document.getElementById('problem').textContent='请检查试制输入的「'+trialArgument(row,j)+'」'
         return null
       }
     }

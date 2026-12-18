@@ -2,6 +2,8 @@
 
 [制造业务应用设计器 · 业务对象、状态图、岗位、页面与全应用试制](docs/business-apps.md) · [常州交接单模型](examples/business/dossier.scm) / [场景](examples/business/dossier-trial.scm) · [设计器截图](docs/business-designer.png) · `make test-apps`
 
+[跨单据规则、分岗位填写与可视化场景编排](docs/business-apps.md#深圳从油料核对单到差异调查) · [油料差异调查](examples/business/variance.scm) / [试制场景](examples/business/variance-trial.scm) · [规则配置](docs/variance-rules.png) / [退回与复点](docs/variance-history.png)
+
 [深圳 · 逐批实际用料核对与独立签收](docs/business-apps.md#深圳按来源批核对实际消耗) · [应用模型](examples/business/usage.scm) / [试制场景](examples/business/usage-trial.scm) · [核对结果](docs/usage-reconciliation.png)
 
 [标准制造业务库与作业设计器](docs/standard-work.md) · [苏州轴套车间](examples/business/suzhou.scm) · [深圳轴套单元](examples/business/shenzhen.scm) · `make test-standards`

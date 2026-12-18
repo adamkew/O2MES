@@ -26,7 +26,7 @@ try {
   const scenario=await readFile('examples/factory/transfer-shift.scm','utf8')
   const {id}=await api('',{name:'板件加工',source,selected:'T1',cases:[{id:'T1',title:'共享搬运',scenario}]})
   const sample=await api('/'+id+'/workspace')
-  assert.equal(sample.schema.version,20)
+  assert.equal(sample.schema.version,21)
   assert.equal(sample.status.activity.deliveries,4)
   assert.equal(sample.status.serial,6)
   assert.equal(sample.status.activity.closed,8)

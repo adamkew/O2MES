@@ -1,6 +1,6 @@
 (library (mes factory verification)
   (export verify-dispatch verify-dispatches! verify-quality-history verify-review-history verify-document-history)
-  (import (mes factory app-schema) (mes factory constraints) (chezscheme) (mes factory model) (mes factory flow)
+  (import (mes factory app-rules) (mes factory app-schema) (mes factory constraints) (chezscheme) (mes factory model) (mes factory flow)
           (mes factory resources) (mes ontology core) (mes factory inspection))
 
   ;; Audit the actual output, not the candidate table. A faulty conversion
@@ -133,6 +133,9 @@
   (define (verify-document-history docs history model-at)
     (define log (list->vector history))
     (define owners (make-hashtable string-hash string=?))
+    (define orders (make-hashtable string-hash string=?))
+    (define snapshots (make-eqv-hashtable))
+    (define seen (make-hashtable string-hash string=?))
     (define count 0)
     (define (at seq)
       (require! (<= 1 seq (vector-length log)) "单据凭据序号越界" seq)
@@ -170,10 +173,16 @@
       (define rev (get doc 'revision)) (define prior "-") (define state #f) (define last 0)
       (define (values-of xs) (map (lambda (x) (get x 'value)) xs))
       (define (definition xs) (map (lambda (x) (remq (assq 'value x) x)) xs))
+      (define earlier '())
       (define (check-link p link seq)
-        (if (equal? (get link 'kind) "consumption")
-            (require! (equal? p (usage-proof doc link (force material-events) seq)) "单据实耗来源、数量或实耗凭据与原始记录不符" id seq)
-            (check-operation p link seq)))
+        (cond [(equal? (get link 'kind) "consumption")
+               (require! (equal? p (usage-proof doc link (force material-events) seq)) "单据实耗来源、数量或实耗凭据与原始记录不符" id seq)]
+              [(equal? (get link 'kind) "receipt")
+               (let ([order (hashtable-ref snapshots seq #f)])
+                 (require! (and (equal? (get order 'part) (get link 'source))
+                                (equal? p (receipt-proof doc link (get order 'receipts) (get order 'qty))))
+                           "单据成品入库与工单原始入库记录不符" id seq))]
+              [else (check-operation p link seq)]))
       (define (check-operation p link seq)
         (define row (at (get p 'seq))) (define event (cadddr row))
         (require! (and (< (car row) seq) (= (cadr row) (get p 'time_ms))
@@ -198,9 +207,22 @@
         (define task (ops-item a 'tasks (get edge 'task))) (define actor (get h 'actor))
         (define cert (qualifications-at (factory-operations m) actor (cadr row) (get task 'skill)))
         (define ps (get h 'proofs)) (define refs (proof-sequences ps))
-        (define data (if state '() (append (list job (length (get doc 'lines))) (values-of (get doc 'header))
+        (define qty (get (hashtable-ref snapshots seq #f) 'qty))
+        (define answers (values-of (get h 'entries)))
+        (define entries (task-entries task answers))
+        (define data (if state answers (append (list job (length (get doc 'lines))) (values-of (get doc 'header))
                         (apply append (map (lambda (line) (values-of (get line 'cells))) (get doc 'lines))))))
+        (unless state
+          (require! (equal? (get doc 'related) (related-documents a doc docs seq)) "来源单与办结依据不符" id))
+        (let ([ctx (rule-context a doc docs qty earlier entries)])
+          (require! (and (= qty (get h 'job_qty)) (equal? entries (get h 'entries))
+                         (equal? (get h 'results) (get ctx 'results)) (conditions-pass? a doc edge ctx #f))
+                    "岗位填写项、规则计算或转换条件与当时不符" id seq))
         (require! (and (> seq last) (= (get h 'time_ms) (cadr row)) (= rev (get a 'revision))
+                       (member (get task 'actor) (list actor "-"))
+                       (cond [(equal? (get task 'mode) "assigned") #t]
+                             [(equal? (get task 'mode) "handoff") (not (equal? actor (get (car (reverse earlier)) 'actor)))]
+                             [else (not (exists (lambda (step) (equal? actor (get step 'actor))) earlier))])
                        (equal? (get doc 'title) (get a 'title)) (equal? (get doc 'object) (get (car (get a 'objects)) 'id))
                        (equal? (or state (get (app-initial a) 'id)) (get h 'from)) (equal? prior (get h 'previous))
                        (for-all (lambda (k) (equal? (get h k) (get edge k))) '(from to label kind task))
@@ -212,7 +234,10 @@
                          (get cert 'id) (length refs)) refs data)))
                   "单据内容、岗位、状态或凭据与原始日志不符" id seq)
         (for-each (lambda (p link) (check-link p link seq)) ps (get edge 'links))
+        (set! earlier (append earlier (list h)))
         (set! prior (get h 'reference)) (set! state (get edge 'to)) (set! last seq) (set! count (+ 1 count)))
+      (require! (not (hashtable-contains? seen id)) "重复单号" id)
+      (hashtable-set! seen id #t)
       (for-each check (get doc 'history))
       (let* ([a (find-row (factory-apps (model-at last)) app)] [n (ops-item a 'states state)])
         (require! (and (equal? (definition (get doc 'header)) (app-fields a "header"))
@@ -221,8 +246,21 @@
         (require! (and (equal? state (get doc 'state)) (equal? prior (get doc 'prior))
                        (equal? (get doc 'page) (ops-item a 'pages (get n 'page)))
                        (eq? (get doc 'closed) (and (final-state? n) #t))) "单据当前状态与末次办理不符" id)))
-    (for-each (lambda (row) (let ([e (cadddr row)])
-                (when (eq? (car e) 'lot) (hashtable-set! owners (cadr e) (caddr e))))) history)
+    ;; A later resize or receipt must never change an earlier rule result.
+    (for-each (lambda (r)
+      (let ([e (cadddr r)] [seq (car r)])
+        (case (car e)
+          [(lot) (hashtable-set! owners (cadr e) (caddr e))]
+          [(ordered) (hashtable-set! orders (cadr e) (row 'part (caddr e) 'qty (cadddr e) 'receipts '()))]
+          [(job-resized) (let ([o (hashtable-ref orders (cadr e) #f)])
+                           (when o (hashtable-set! orders (cadr e) (put o 'qty (cadddr e)))))]
+          [(received)
+           (let* ([job (list-ref e 5)] [o (hashtable-ref orders job #f)] [sku (caddr e)])
+             (when (and o (equal? (get o 'part) sku))
+               (hashtable-set! orders job (put o 'receipts
+                 (cons (row 'seq seq 'time_ms (cadr r) 'job job 'lot (cadr e) 'part sku 'qty (cadddr e)
+                            'bin (list-ref e 4) 'unit (part-unit (product (model-at seq) sku))) (get o 'receipts))))))]
+          [(document-transition) (hashtable-set! snapshots seq (hashtable-ref orders (list-ref e 4) #f))]))) history)
     (for-each verify docs)
     (require! (= count (length (filter (lambda (r) (eq? (car (cadddr r)) 'document-transition)) history)))
               "单据办理记录与日志数量不符")

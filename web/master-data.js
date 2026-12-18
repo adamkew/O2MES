@@ -10,7 +10,7 @@ const groups=[
   ['业务动作与规则','define-rule test use-rule define-quality-rule quality-rule define-operation input require-rule transaction effect argument emit'],
   ['状态与作业界面','define-application define-transition guard use-application station-standard station-panel field-caption kit-standard first-standard case-standard case-panel'],
   ['业务流程','workflow stage on-result after-ms hook'],
-  ['制造业务应用','business-app app-object app-field app-state app-task app-edge app-test app-link app-page app-block'],
+  ['制造业务应用','business-app app-object app-field app-relation app-calc app-operand app-state app-task app-entry app-edge app-test app-link app-page app-block'],
 ]
 const button=(id,label,icon='',disabled=false)=>`<button type="button" class="btn" data-md="${esc(id)}"
   ${disabled?'disabled':''}>${icon?svg(icon):''}${esc(label)}</button>`

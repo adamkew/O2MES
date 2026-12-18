@@ -46,7 +46,7 @@ def main():
             require(row["checks"] and row["checks"] == t["checks"][scene], path)
             require(0 < row["batches"] <= row["events"] and row["dispatches"] >= 0, path)
             versions.add(tuple(row["manifest"][k] for k in ("metamodel", "compiler", "rules", "runtime")))
-    require(versions == {(20, "factory-compiler/20", "factory-rules/21", "factory-runtime/23")}, versions)
+    require(versions == {(21, "factory-compiler/21", "factory-rules/22", "factory-runtime/24")}, versions)
     require(evidence.keys() == expected, "scenario list differs from catalog")
     report = dict(suites=len(suites), passed=len(tests), skipped=0,
                   shared=dict(zip(("metamodel", "compiler", "rules", "runtime"), next(iter(versions)))),

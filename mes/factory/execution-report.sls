@@ -9,7 +9,7 @@
         (lambda (p)
           (json:set! out (car p)
             (case (car p)
-              [(lines cells header receipts proofs actions blocks graph routes items case_log readings panels tasks parts history rechecks options settings stages outcomes deadlines) (map object (cdr p))]
+              [(lines cells header entries results related receipts proofs actions blocks graph routes items case_log readings panels tasks parts history rechecks options settings stages outcomes deadlines) (map object (cdr p))]
               [(page selected) (object (cdr p))]
               [else (cdr p)])))
         x)

@@ -2,7 +2,7 @@
 ;; station transaction or a completed case, never fabricate either of them.
 (library (mes factory documents)
   (export document-step document-status document-starts)
-  (import (chezscheme) (mes factory model) (mes factory app-schema) (mes factory flow)
+  (import (chezscheme) (mes factory model) (mes factory app-schema) (mes factory app-rules) (mes factory flow)
           (mes factory resources) (mes factory evidence) (only (mes metamodel) valid-id?))
 
   (define (text? v) (and (valid-id? v) (not (equal? v "-"))))
@@ -46,32 +46,29 @@
              'object (get (car (get a 'objects)) 'id) 'job job 'state (get (app-initial a) 'id)
              'prior "-" 'history '() 'header (cells header (list-head (cddr args) h)) 'lines lines))))
 
-  (define (passes? s a doc edge)
-    (define (test t)
-      (define field (get t 'field)) (define fact (get t 'fact)) (define cmp (get t 'compare))
-      (define r (test-expected a t))
-      (define l (cond [(equal? fact "value") (get (ops-item doc 'header field) 'value)]
-                      [(equal? fact "lines") (length (get doc 'lines))]
-                      [(equal? fact "jobQty") (get (order-of s (get doc 'job)) 'qty)]
-                      [else (total (map (lambda (line) (get (ops-item line 'cells field) 'value)) (get doc 'lines)))]))
-      (cond [(equal? cmp "=") (equal? l r)] [(equal? cmp "!=") (not (equal? l r))]
-            [(equal? cmp "<") (< l r)] [(equal? cmp "<=") (<= l r)] [(equal? cmp ">") (> l r)] [else (>= l r)]))
-    (let ([tests (get edge 'tests)])
-      (or (null? tests) ((if (equal? (get edge 'mode) "all") for-all exists) test tests))))
-
-  ;; Reject a route that would strand immutable input behind contradictory
-  ;; guards. Do not predict future evidence, duty calendars or decisions.
+  (define (pending task) (map (lambda (f) (put f 'value #f)) (get task 'entries)))
+  (define (context s a doc inputs)
+    (rule-context a doc (get s 'documents) (get (order-of s (get doc 'job)) 'qty) (get doc 'history) inputs))
+  ;; At each reachable state forget values that a future task can rewrite.
+  ;; Merge by union to bound even cyclic routes by states × input count.
   (define (can-finish? s a doc state)
-    (let loop ([queue (list state)] [seen '()])
+    (define seen (make-hashtable string-hash string=?))
+    (define (add xs ys) (fold-left (lambda (xs y) (if (member y xs) xs (cons y xs))) xs ys))
+    (let loop ([queue (list (list state))])
       (and (pair? queue)
-           (let ([n (car queue)])
-             (cond [(member n seen) (loop (cdr queue) seen)]
-                   [(final-state? (ops-item a 'states n)) #t]
-                   [else (loop (append (cdr queue) (map (lambda (e) (get e 'to))
-                                     (filter (lambda (e) (passes? s a doc e)) (edges-from a n))))
-                               (cons n seen))])))))
+        (let* ([n (caar queue)] [old (hashtable-ref seen n #f)] [unknown (add (or old '()) (cdar queue))])
+          (cond [(and old (= (length old) (length unknown))) (loop (cdr queue))]
+                [(final-state? (ops-item a 'states n)) #t]
+                [else (hashtable-set! seen n unknown)
+                      (loop (fold-left (lambda (q e)
+                              (let ([fields (add unknown (pending (ops-item a 'tasks (get e 'task))))])
+                                (if (conditions-pass? a doc e (context s a doc fields) #t)
+                                    (cons (cons (get e 'to) fields) q) q))) (cdr queue) (edges-from a n)))])))))
   (define (proof s doc link)
-    (cond [(equal? "consumption" (get link 'kind)) (usage-proof doc link (get s 'usage))]
+    (cond [(equal? "receipt" (get link 'kind))
+           (and (equal? (get (order-of s (get doc 'job)) 'sku) (get link 'source))
+                (receipt-proof doc link (get s 'app_receipts) (get (order-of s (get doc 'job)) 'qty)))]
+          [(equal? "consumption" (get link 'kind)) (usage-proof doc link (get s 'usage))]
           [(equal? "case" (get link 'kind))
         (let* ([field (ops-find doc 'header 'type "case")] [c (find-row (get s 'cases) (get field 'value))])
           (and (get c 'closed) (member (get doc 'job) (get c 'jobs))
@@ -92,14 +89,17 @@
                  [(equal? mode "handoff") (and (pair? history) (not (equal? id (get (car (reverse history)) 'actor))))]
                  [else (and (pair? history) (not (exists (lambda (h) (equal? id (get h 'actor))) history)))])))
     (filter eligible? (map (lambda (p) (get p 'resource)) (get (factory-operations f) 'people))))
-  (define (offer f s a edge doc)
+  (define (offer f s a edge doc . submitted)
     (define task (ops-item a 'tasks (get edge 'task)))
+    (define ctx (and doc (if (pair? submitted) (car submitted) (context s a doc (pending task)))))
     (define matches (if doc (map (lambda (link) (proof s doc link)) (get edge 'links)) '()))
     (define staff (actors f s task doc))
     (row 'id (get edge 'id) 'label (get edge 'label) 'kind (get edge 'kind) 'task (get task 'id)
          'role (get task 'role) 'skill (get task 'skill) 'mode (get task 'mode) 'actors staff
          'application (get a 'id) 'revision (get a 'revision) 'from (get edge 'from) 'to (get edge 'to)
-         'proofs (filter values matches) 'blocked (cond [(and doc (not (passes? s a doc edge))) "单据条件未满足"]
+         'entries (get task 'entries) 'proofs (filter values matches)
+         'blocked (cond [(and doc (get ctx 'overflow)) (string-append "数值规则超出安全整数范围：" (get ctx 'overflow))]
+             [(and doc (not (conditions-pass? a doc edge ctx (null? submitted)))) "单据条件未满足"]
              [(and doc (exists (lambda (link found) (and (not found) (equal? (get link 'kind) "consumption")))
                                (get edge 'links) matches)) "工单逐批实耗与明细不符、尚未发生或已冲销"]
              [(not (for-all values matches)) "缺少同一工单的制造实绩"] [(null? staff) "暂无合格的独立在岗人员"] [else ""])))
@@ -113,7 +113,8 @@
         (map (lambda (e) (offer f s a e doc)) (edges-from a (get doc 'state)))))))
 
   ;; app-step app revision document previous edge resource role proof note
-  ;;   [job line-count header-values ... row-major-values ...] on creation only.
+  ;;   creation: job line-count header-values ... row-major-values ...
+  ;;   later steps: only the current task's typed answers, in model order.
   (define (document-step f s app rev id prior action actor role ref note . args)
     (define a (find-row (factory-apps f) app))
     (define edge (ops-item a 'edges action))
@@ -122,13 +123,15 @@
     (define to (ops-item a 'states (get edge 'to)))
     (require! (and (text? id) (text? note) (eqv? rev (get a 'revision))
                    (if initial? (and (not old) (equal? prior "-"))
-                       (and old (not (get old 'closed)) (null? args) (equal? app (get old 'application))
+                       (and old (not (get old 'closed)) (equal? app (get old 'application))
                             (eqv? rev (get old 'revision)) (equal? prior (get old 'prior))
                             (equal? (get edge 'from) (get old 'state)))))
               "单据编号、版次、状态或最新凭据不符，或缺少办理说明" id)
-    (let* ([doc (or old (decode f s a id args))] [choice (offer f s a edge doc)])
+    (let* ([raw (or old (decode f s a id args))]
+           [doc (if old old (put raw 'related (related-documents a raw (get s 'documents) (+ 1 (get s 'seq)))))]
+           [entries (task-entries (ops-item a 'tasks (get edge 'task)) (if old args '()))]
+           [ctx (context s a doc entries)] [choice (offer f s a edge doc ctx)])
       (require! (equal? "" (get choice 'blocked)) "业务转换被阻止" action (get choice 'blocked))
-      (require! (can-finish? s a doc (get edge 'to)) "本单条件无法到达终态" id)
       (require! (and (equal? role (get choice 'role)) (member actor (get choice 'actors)))
                 "办理岗位、资质、交接或独立审批条件不符" actor)
       (let* ([next (register-evidence s ref)] [skill (get choice 'skill)]
@@ -136,10 +139,12 @@
              [record (row 'seq (+ 1 (get s 'seq)) 'time_ms (get s 'time) 'from (get edge 'from) 'to (get edge 'to)
                        'action action 'label (get edge 'label) 'kind (get edge 'kind) 'task (get choice 'task)
                        'role role 'skill skill 'mode (get choice 'mode) 'actor actor 'employee (get cert 'person)
-                       'certificate (get cert 'id) 'previous prior 'reference ref 'note note 'proofs (get choice 'proofs))]
+                       'certificate (get cert 'id) 'previous prior 'reference ref 'note note 'proofs (get choice 'proofs)
+                       'entries entries 'results (get ctx 'results) 'job_qty (get ctx 'qty))]
              [updated (put doc 'state (get to 'id) 'closed (and (final-state? to) #t) 'prior ref
                            'page (ops-item a 'pages (get to 'page)) 'history (append (get doc 'history) (list record)))]
              [state (if old (change next 'documents updated) (put next 'documents (cons updated (get next 'documents))))])
+        (require! (can-finish? s a updated (get edge 'to)) "本单条件无法到达终态" id)
         (let ([refs (proof-sequences (get choice 'proofs))])
           (apply emit state 'document-transition app rev id (get doc 'job) action (get edge 'from) (get edge 'to)
                  actor role ref prior note (get cert 'id) (length refs) (append refs args))))))

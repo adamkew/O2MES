@@ -1,13 +1,18 @@
 import {$,esc} from './ui.js'
 import {api,workspace,projectId} from './projects.js'
 import {trialSource} from './trial-fields.js'
-import {fieldTypes,blockTypes,linkTitle,fields,businessPage,bindPage,objectInputs,lineInputs,lineButtons,bindLines,payload} from './app-page.js'
+import {fieldTypes,blockTypes,linkTitle,fields,businessPage,bindPage,objectInputs,lineInputs,lineButtons,bindLines,payload,entryInputs,entryPayload} from './app-page.js'
+import {scenarioTimeline} from './app-scenario.js'
 
 const phases={initial:'初始',work:'办理中',closed:'办结',approved:'独立批准'}
 const modes={assigned:'按资格办理',handoff:'与上一步不同人',independent:'独立审批'}
 const roles={operator:'操作员',inspector:'检验员',warehouse:'仓管',leader:'班组长',planner:'计划与复核',maintenance:'维修'}
-const facts={value:'表头值',sum:'明细合计',lines:'明细行数',jobQty:'工单数量'}
-const tabs=['业务对象','状态与转换','岗位任务','业务页面','端到端试制']
+const facts={value:'表头值',sum:'明细合计',lines:'明细行数',jobQty:'工单数量',entry:'岗位填写',result:'规则结果'}
+const tabs=['业务对象','状态与转换','岗位任务','业务页面','端到端试制','关联与计算']
+const numeric=f=>['integer','positive'].includes(f.type)
+const origins=a=>a?.edges.filter(e=>a.states.some(s=>s.id===e.from&&s.kind==='initial'))||[]
+const ends=a=>a?.edges.filter(e=>a.states.some(s=>s.id===e.to&&['closed','approved'].includes(s.kind)))||[]
+const operand=()=>({fact:'literal',field:'0',relation:'-'})
 const pageModel=id=>({id,title:id,layout:'columns',blocks:Object.entries(blockTypes).map(([kind,label])=>({kind,label}))})
 const ids=xs=>xs.map(x=>x.id)
 const join=(xs,fn)=>xs.map(fn).join('')
@@ -18,10 +23,12 @@ const plain=(id,label,value='',type='text')=>`<label>${label}<input id="ba-${id}
 const select=(id,label,xs,k)=>`<label>${label}<select id="ba-${id}">${choices(xs,k)}</select></label>`
 const key=(xs,stem)=>{let i=1;while(ids(xs).includes(stem+i))i++;return stem+i}
 const sameLink=(a,b)=>Object.keys(a).every(k=>a[k]===b[k])
-const newTask=(org,i=0)=>({id:'岗位'+(i+1),role:i?'inspector':'operator',skill:org.certificates[i]?.skill||org.certificates[0]?.skill||'',actor:'-',mode:i?'handoff':'assigned'})
+// JSON object property order is not part of a model revision. Array order is.
+const signature=a=>JSON.stringify(a,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0)):x)
+const newTask=(org,i=0)=>({id:'岗位'+(i+1),entries:[],role:i?'inspector':'operator',skill:org.certificates[i]?.skill||org.certificates[0]?.skill||'',actor:'-',mode:i?'handoff':'assigned'})
 const edge=(a,from,to,task)=>({id:key(a.edges,'动作'),label:'提交',from,to,task,kind:'normal',mode:'all',tests:[],links:[]})
 function blank(org,apps){
-  const a={id:key(apps,'APP'),title:'新业务应用',revision:1,objects:[{id:'单据',label:'工单记录',fields:[{id:'内容',label:'记录内容',type:'text',scope:'header'}]}],
+  const a={id:key(apps,'APP'),title:'新业务应用',revision:1,relations:[],calculations:[],objects:[{id:'单据',label:'工单记录',fields:[{id:'内容',label:'记录内容',type:'text',scope:'header'}]}],
     pages:[pageModel('单据页')],tasks:[newTask(org)],states:[{id:'新建',kind:'initial',page:'单据页'},{id:'已办结',kind:'closed',page:'单据页'}],edges:[]}
   a.edges.push(edge(a,'新建','已办结','岗位1'));return a
 }
@@ -44,7 +51,10 @@ export async function businessDesigner(run,modal,fail,apply,open){
   const components=catalog.components,parts=run.model.parts
   const describe=p=>esc(linkTitle(p,parts))
   const initialSteps=()=>Array.isArray(run.trial_inputs)?structuredClone(run.trial_inputs):null
-  let imported=null,peerRequest=0
+  let imported=null,peerRequest=0,trialApp=0,previewState=''
+  const trialApps=()=>[app,...apps.filter(a=>a!==base&&a.id!==app.id)]
+  const entries=()=>app.tasks.flatMap(t=>t.entries)
+  const references=()=>app.objects[0].fields.filter(f=>f.type==='document')
   const missingLinks=e=>e.links.filter(l=>!components.some(c=>sameLink(l,c)))
   const skills=[...new Set(org.certificates.map(c=>c.skill))]
   const val=k=>$('ba-'+k).value.trim()
@@ -58,8 +68,8 @@ export async function businessDesigner(run,modal,fail,apply,open){
   const del=(kind,i)=>btn(`del:${kind}:${i}`,'移除')
   const resetOK=()=>!dirty||confirm('放弃尚未保存的业务应用和试制输入？')
   function load(i){
-    imported=null;peerRequest++;base=apps[i];app=base?structuredClone(base):blank(org,apps);steps=initialSteps()
-    script=run.scenario;dirty=false;verified=null;save.disabled=true;epoch++;tab=active=selectedPage=trialEdge=sample=0;draw()
+    imported=null;previewState='';peerRequest++;base=apps[i];app=base?structuredClone(base):blank(org,apps);steps=initialSteps()
+    script=run.scenario;dirty=false;verified=null;save.disabled=true;epoch++;tab=active=selectedPage=trialApp=trialEdge=sample=0;draw()
   }
   function invalidate(){
     verified=null;save.disabled=true;epoch++;dirty=true
@@ -69,7 +79,7 @@ export async function businessDesigner(run,modal,fail,apply,open){
   }
   function syncVersion(){
     if(!base)return
-    const rev=JSON.stringify({...app,revision:base.revision})===JSON.stringify(base)?base.revision:base.revision+1
+    const rev=signature({...app,revision:base.revision})===signature(base)?base.revision:base.revision+1
     if(rev===app.revision)return
     app.revision=rev
     if(steps){for(const s of steps)if(s.verb==='app-step'&&s.args[0]===app.id)s.args[1]=rev;script=trialSource(steps)}
@@ -78,7 +88,12 @@ export async function businessDesigner(run,modal,fail,apply,open){
   function rename(kind,before,after){
     for(const e of app.edges){
       for(const k of kind==='states'?['from','to']:kind==='tasks'?['task']:[])if(e[k]===before)e[k]=after
-      if(kind==='fields')for(const t of e.tests)if(['value','sum'].includes(t.fact)&&t.field===before)t.field=after
+      for(const t of e.tests)if(refers(kind,t.fact)&&t.field===before)t.field=after
+    }
+    if(kind==='fields')for(const r of app.relations)if(r.id===before)r.id=after
+    for(const x of app.calculations.flatMap(c=>c.operands)){
+      if(x.relation==='-'&&refers(kind,x.fact)&&x.field===before)x.field=after
+      if(['fields','relations'].includes(kind)&&x.relation===before)x.relation=after
     }
     if(kind==='pages')for(const n of app.states)if(n.page===before)n.page=after
     if(steps&&['edges','apps'].includes(kind)){
@@ -88,18 +103,75 @@ export async function businessDesigner(run,modal,fail,apply,open){
       script=trialSource(steps)
     }
   }
+  function refers(kind,fact){return kind==='fields'&&['value','sum'].includes(fact)||kind==='entries'&&fact==='entry'||kind==='calculations'&&fact==='result'}
   const code=(o,k,title='编码')=>edit(o,'id',title,null,(before,after)=>rename(k,before,after))
   function objects(){
     const o=app.objects[0]
     return `<h3>工单 1 → N ${esc(o.label)} → 明细</h3>${row(code(o,'objects','对象编码')+edit(o,'label','单据名称')+btn('add:fields','＋ 字段'))}
-      <p>每张单据关联一张已投放工单。表头与明细一次提交，后续办理追加记录，不改原值。</p>
+      <p>每张单据关联一张已投放工单。表头和明细首次提交后只读。后续数据在岗位任务中定义；可从已办结单据汇总数值。</p>
+      ${btn('tab:5',`关联与计算 · ${app.relations.length} 个关联 / ${app.calculations.length} 条规则`)}
       ${join(o.fields,(f,i)=>row(code(f,'fields')+edit(f,'label','显示名')+edit(f,'scope','位置',{header:'表头',line:'明细'})+edit(f,'type','类型与引用',fieldTypes)+del('fields',i)))}
       <details><summary>复用其他工厂的已发布应用 · 复制为本站新应用</summary>
         <p>只复制单据定义，不复制生产数据、资格或试制输入。必须逐项核对本站人员及实绩依赖，不是集团批准或自动订阅。</p>
         ${row(select('peer','来源工厂',{'':'选择已发布项目',...Object.fromEntries(peers.map(p=>[p.id,p.name]))})+'<span id="ba-peer-apps"></span>')}</details>
-      <h3>复用本站已编译制造能力 · ${components.length}</h3><p>在转换上选择以下实绩作为前置条件。这里不复制工艺，也不改变已批准的操作或审理路径。</p>
+      <h3>本站制造组件库 · ${components.length}</h3><p>添加实绩依赖时补齐缺少的字段和展示区块。只读已发生的实绩，不代替实际生产操作。</p>
+      ${components.length?row(select('component','制造实绩',Object.fromEntries(components.map((c,i)=>[i,linkTitle(c,parts)])))+
+        select('attach-to','办理时点',Object.fromEntries(app.edges.map((e,i)=>[i,`${e.from} · ${e.label}`])),active)+btn('attach','添加到转换')):'暂无已编译的实绩组件'}
       ${join(components,c=>`<div class="ba-source">${describe(c)}</div>`)}
       <div class="ba-tools">${btn('go:standard-work','标准与适配 ↗')}${btn('go:compose-action','动作组合 ↗')}${btn('go:case-board','质量审理 ↗')}</div>`
+  }
+  function attachComponent(){
+    const i=+val('attach-to'),edge=app.edges[i],link=components[+val('component')]
+    if(edge.links.some(l=>sameLink(l,link)))return fail('此转换已绑定该实绩。')
+    const o=app.objects[0],page=app.pages.find(p=>p.id===app.states.find(n=>n.id===edge.from)?.page)
+    if(!page)return fail('请先绑定起点页面。')
+    const needed=link.kind==='consumption'?[['line','stock','来源批号'],['line','positive','累计实耗量']]:link.kind==='case'?[['header','case','质量案号']]:[]
+    const additions=[],details=[]
+    for(const [scope,type,label] of needed){
+      const found=fields(app,scope).filter(f=>f.type===type)
+      if(found.length>1)return fail(`无法唯一确定${label}，请先核实字段类型。`)
+      if(!found.length)additions.push({scope,type,label})
+      details.push(found.length?`${label}使用已有字段：${found[0].label}`:`增加字段：${label}`)
+    }
+    if(o.fields.length+additions.length>24||edge.links.length>=8)return fail('超出单据字段或实绩依赖上限。')
+    if(details.length&&!confirm(`${edge.label} · ${linkTitle(link,parts)}\n${details.join('\n')}\n确认这些绑定？`))return
+    for(const f of additions)o.fields.push({...f,id:key(o.fields,'字段')})
+    function ensure(p,kind){if(!p.blocks.some(b=>b.kind===kind))p.blocks.push({kind,label:blockTypes[kind]})}
+    if(link.kind==='consumption')app.pages.forEach(p=>ensure(p,'lines'))
+    ensure(page,'proofs');edge.links.push(structuredClone(link));active=i;tab=1;mutated()
+  }
+  function names(fact,a=app,limit=app.calculations.length,onlyNumbers=false){
+    let xs
+    if(fact==='result')return ids(app.calculations.slice(0,limit))
+    if(fact==='entry')xs=entries()
+    else if(['value','sum'].includes(fact))xs=a?fields(a,fact==='sum'?'line':'header'):[]
+    else return ['-']
+    return ids(onlyNumbers||fact==='sum'?xs.filter(numeric):xs)
+  }
+  function pin(r,id){
+    const target=apps.find(a=>a.id===id)
+    if(target)Object.assign(r,{source:id,revision:target.revision,origin:origins(target)[0]?.id,terminal:ends(target)[0]?.id})
+  }
+  function rules(){
+    const sources=apps.filter(a=>a.id!==app.id),refs=references()
+    const relations=join(app.relations,(r,i)=>{
+      const target=sources.find(a=>a.id===r.source)
+      return `<section class="ba-editor" data-relation="${i}">${row(edit(r,'id','单号引用字段',ids(refs),(old,id)=>rename('relations',old,id))+
+        edit(r,'source','来源应用',ids(sources),(_,id)=>pin(r,id))+`<b>v${esc(r.revision)}</b>`+edit(r,'origin','发起动作',ids(origins(target)))+edit(r,'terminal','办结动作',ids(ends(target)))+del('relations',i))}
+        ${!target?'请选择本站的来源应用':target.revision!==r.revision?btn('repin:'+i,`重新绑定 v${target.revision}`):esc(`${target.title} · ${target.objects[0].label} → ${app.title}`)}</section>`
+    })
+    function side(x,i,j){
+      const rel=app.relations.find(r=>r.id===x.relation),local=x.relation==='-'
+      const src=local?app:sources.find(a=>a.id===rel?.source)
+      const choices=local?{...facts,literal:'整数常量'}:{sum:'来源明细合计',lines:'来源明细行数',...(fields(app,'header').some(f=>f.id===x.relation)?{value:'来源表头值'}:{})}
+      const options=k=>names(k,src||null,i,true)
+      return row(edit(x,'relation',j?'右侧取自':'左侧取自',{'-':'本单',...Object.fromEntries(app.relations.map(r=>[r.id,r.id+' · '+r.source]))},()=>{x.fact='lines';x.field='-'})+
+        edit(x,'fact','取值',choices,(_,k)=>x.field=k==='literal'?'0':options(k)[0]||'')+
+        edit(x,'field',x.fact==='literal'?'十进制整数':'字段或规则',x.fact==='literal'?null:options(x.fact)))
+    }
+    return `<h3>已结单据关联　${btn('add:relations','＋ 来源单')}</h3><p>先添加“同工单已结单号”字段。按来源应用、版次、发起及办结动作核对；表头关联一张，明细可逐行汇总不同来源单。</p>${relations}
+      <h3>数值规则　${btn('add:calculations','＋ 计算')}</h3><p>只能使用数值字段和排在前面的规则。岗位未填时结果待定，不按零计算。可在转换条件中选择“规则结果”。</p>`+
+      join(app.calculations,(c,i)=>`<section class="ba-editor" data-calculation="${i}">${row(code(c,'calculations','规则编码')+edit(c,'label','结果名称')+edit(c,'operator','运算',{'+':'相加','-':'左减右','*':'相乘',min:'取小',max:'取大'})+del('calculations',i))}${join(c.operands,(x,j)=>side(x,i,j))}</section>`)
   }
   // Assign non-overlapping routes to the same lane. Cycles, self-loops
   // and parallel actions stay selectable; edges are identified by index.
@@ -131,9 +203,8 @@ export async function businessDesigner(run,modal,fail,apply,open){
   function transitions(){
     const e=app.edges[active],states=ids(app.states)
     const tests=e&&join(e.tests,(t,i)=>{
-      const names=['value','sum'].includes(t.fact)?ids(fields(app,t.fact==='sum'?'line':'header')):['-']
-      return row(edit(t,'fact','取值',facts,(_,x)=>{t.field=['value','sum'].includes(x)?fields(app,x==='sum'?'line':'header')[0]?.id||'':'-'})+
-        edit(t,'field','字段',names)+edit(t,'compare','比较',['=','!=','<','<=','>','>='])+edit(t,'value','目标值')+del('tests',i))
+      return row(edit(t,'fact','取值',facts,(_,x)=>{t.field=names(x)[0]||''})+
+        edit(t,'field','字段',names(t.fact))+edit(t,'compare','比较',['=','!=','<','<=','>','>='])+edit(t,'value','目标值')+del('tests',i))
     })
     return `<div class="ba-tools">${btn('add:states','＋ 状态')}${btn('add:edges','＋ 转换')}<small>选择箭头所在的按钮编辑路径。橙色为异常路径。</small></div>${graph()}
       ${e?`<div class="ba-editor"><h3>转换 · ${esc(e.from)} → ${esc(e.to)}</h3>
@@ -150,30 +221,41 @@ export async function businessDesigner(run,modal,fail,apply,open){
         const people=org.people.filter(p=>org.certificates.some(c=>c.person===p.id&&c.skill===t.skill)).map(p=>p.resource)
         const warning=!skills.includes(t.skill)||t.actor!=='-'&&!people.includes(t.actor)
         return `<div class="ba-editor">${warning?`<p>请重新指定本站资格与人员：${esc(t.skill+' / '+t.actor)}</p>`:''}${row(code(t,'tasks','任务')+edit(t,'role','岗位',roles)+edit(t,'skill','所需资格',skills,()=>t.actor='-')+edit(t,'actor','限定人员',['-',...people])+edit(t,'mode','交接要求',modes)+del('tasks',i))}
-        <p>候选 ${esc(people.join('、')||'无')}　·　${esc(app.edges.filter(e=>e.task===t.id).map(e=>e.from+' → '+e.to).join(' / ')||'尚未绑定')}</p></div>`
+        <p>候选 ${esc(people.join('、')||'无')}　·　${esc(app.edges.filter(e=>e.task===t.id).map(e=>e.from+' → '+e.to).join(' / ')||'尚未绑定')}</p>
+        ${origins(app).some(e=>e.task===t.id)?'首次提交使用表头与明细':btn('entry:'+i,'＋ 岗位填写项')}
+        ${join(t.entries,(f,j)=>row(code(f,'entries','填写项编码')+edit(f,'label','显示名')+edit(f,'type','类型',{text:'文本',integer:'整数',positive:'正整数'})+btn(`unentry:${i}:${j}`,'移除')))}</div>`
       })
+  }
+  function preview(p){
+    const states=app.states.filter(n=>n.page===p.id)
+    const state=states.find(n=>n.id===previewState)||states[0]
+    const offers=app.edges.filter(e=>e.from===state?.id)
+    const placeholders=scope=>fields(app,scope).map(f=>({...f,value:'（只读）'}))
+    const doc=state&&state.kind!=='initial'?{id:'单号',job:'工单',state:state.id,header:placeholders('header'),
+      lines:fields(app,'line').length?[{cells:placeholders('line')}]:[],history:[],closed:['closed','approved'].includes(state.kind)}:null
+    return businessPage({app,page:p,doc,offers,parts,preview:true})
   }
   function pages(){
     const p=app.pages[selectedPage],unused=Object.keys(blockTypes).filter(k=>!p.blocks.some(b=>b.kind===k))
-    const state=app.states.find(n=>n.page===p.id),offers=app.edges.filter(e=>e.from===state?.id)
+    const states=app.states.filter(n=>n.page===p.id)
     return `<div class="ba-tools">${join(app.pages,(v,i)=>btn('page:'+i,v.id,`aria-pressed="${i===selectedPage}"`))}${btn('add:pages','＋ 页面')}</div>
       ${row(code(p,'pages','页面编码')+edit(p,'title','标题')+edit(p,'layout','版式',{stack:'单栏',columns:'两栏'})+del('pages',selectedPage))}
       <div class="ba-split"><section>${join(p.blocks,(b,i)=>row(edit(b,'label',blockTypes[b.kind])+btn(`move:${i}:-1`,'↑',i?'':'disabled')+btn(`move:${i}:1`,'↓',i+1<p.blocks.length?'':'disabled')+del('blocks',i)))}
       ${unused.length?row(select('kind','组件',Object.fromEntries(unused.map(k=>[k,blockTypes[k]])))+btn('add:blocks','＋ 添加')):''}</section>
-      <section><h3>页面预览 · ${esc(p.title)}</h3><fieldset disabled>${businessPage({app,page:p,offers,parts,preview:true})}</fieldset></section></div>`
+      <section><h3>页面预览 · ${esc(p.title)}</h3>${states.length?select('preview','办理前状态',ids(states),previewState):'未绑定状态'}<fieldset disabled>${preview(p)}</fieldset></section></div>`
   }
   function rehearsal(){
-    const e=app.edges[trialEdge],t=e&&app.tasks.find(t=>t.id===e.task),init=e&&app.states.some(n=>n.kind==='initial'&&n.id===e.from)
-    const calls=steps?.filter(s=>s.verb==='app-step'&&s.args[0]===app.id)||[]
+    const a=trialApps()[trialApp],e=a.edges[trialEdge],t=e&&a.tasks.find(t=>t.id===e.task),init=e&&origins(a).includes(e)
+    const calls=steps?.filter(s=>s.verb==='app-step'&&s.args[0]===a.id)||[]
     const last=calls.at(-1),time=(steps?.at(-1)?.time||0)+1
     const people=org.people.filter(p=>[p.resource,'-'].includes(t?.actor)&&org.certificates.some(c=>c.person===p.id&&c.skill===t.skill)).map(p=>p.resource)
     const actor=people[0]
-    return `<div class="ba-tools"><b>全应用验证 · 每条转换均需实际办理</b>${btn('restart','＋ 重启检查')}${btn('undo','撤下末次输入')}${btn('reset','恢复项目场景')}</div>
-      <div class="ba-split"><section><h3>追加现场办理</h3>${e&&t?`${row(select('edge','转换',Object.fromEntries(app.edges.map((r,i)=>[i,r.label+' → '+r.to])),trialEdge)+select('actor','资源 · '+roles[t.role],people,actor))}
+    return `<div class="ba-tools"><b>全应用验证 · 每条转换均需实际办理</b>${btn('restart','＋ 重启检查')}${btn('undo','撤下末次输入')}${btn('clear','从空白编排')}${btn('reset','恢复项目场景')}</div>
+      <div class="ba-split"><section><h3>追加现场办理</h3>${select('trial-app','应用（含关联单）',Object.fromEntries(trialApps().map((a,i)=>[i,a.title+' v'+a.revision])),trialApp)}${e&&t?`${row(select('edge','转换',Object.fromEntries(a.edges.map((r,i)=>[i,r.label+' → '+r.to])),trialEdge)+select('actor','资源 · '+roles[t.role],people,actor))}
         ${join(e.links,x=>`<small>${describe(x)}</small>`)}<div id="ba-fields">${row(plain('time','时刻 ms',time,'number')+plain('ref','新凭据')+plain('note','办理说明'))}
-        ${init?`<div class="ba-fields">${objectInputs(app)}</div>${fields(app,'line').length?lineInputs(app,0)+lineButtons:''}`:row(plain('doc','单据号',last?.args[2])+plain('prior','上一凭据',last?.args[7]))}</div>
+        ${init?`<div class="ba-fields">${objectInputs(a)}</div>${fields(a,'line').length?lineInputs(a,0)+lineButtons:''}`:row(plain('doc','单据号',last?.args[2])+plain('prior','上一凭据',last?.args[7])+entryInputs(t.entries))}</div>
         ${btn('append','加入试制')}`:'请先配置转换和任务。'}<p>只解析您选择的岗位与字段，不生成现场观测。时间按毫秒排列，同刻保持录入顺序。</p></section>
-        <section><label>独立场景 · 不写入生产日志<textarea id="ba-script" rows="14" spellcheck="false">${esc(script)}</textarea></label></section></div>
+        <section><div id="ba-timeline"></div><label>独立场景 · 不写入生产日志<textarea id="ba-script" rows="6" spellcheck="false">${esc(script)}</textarea></label></section></div>
         <div id="ba-samples"></div>`
   }
   function showSample(){
@@ -186,7 +268,7 @@ export async function businessDesigner(run,modal,fail,apply,open){
     bindPage($('ba-point'),app)
     for(const b of $('ba-samples').querySelectorAll('[data-point]'))b.onclick=()=>{
       const i=+b.dataset.point,h=d.history[i],page=app.pages.find(p=>p.id===app.states.find(n=>n.id===h.from).page)
-      const snapshot={id:d.id,job:d.job,state:h.from,header:d.header,lines:d.lines,history:d.history.slice(0,i)}
+      const snapshot={id:d.id,job:d.job,state:h.from,header:d.header,lines:d.lines,related:d.related,history:d.history.slice(0,i)}
       $('ba-point').innerHTML=`<h3>提交时 · #${h.seq} ${esc(page.title)} · ${esc(h.from)}</h3><p>${esc(d.job+' / '+h.actor+' · '+h.note+' / '+h.reference)} · 只展示本次输入、关联实绩和此前履历</p>`+
         businessPage({app,page,doc:snapshot,offers:[{...h,id:h.action}],readonly:true,asOf:true})+btn('final','回到办结记录')
     }
@@ -196,8 +278,8 @@ export async function businessDesigner(run,modal,fail,apply,open){
     handles.length=0
     root.innerHTML=`<div class="ba-head">${select('open','当前应用',Object.fromEntries([...apps.map((a,i)=>[i,a.title]),[-1,'＋ 创建新应用']]),apps.indexOf(base))}
       ${edit(app,'id','应用编码',null,(prev,x)=>rename('apps',prev,x),!!base)}${edit(app,'title','应用名称')}<b id="ba-version">v${app.revision}</b></div>
-      <nav>${join(tabs,(s,i)=>btn('tab:'+i,`${i+1}　${s}`,`aria-pressed="${tab===i}"`))}</nav>
-      <main>${[objects,transitions,tasks,pages,rehearsal][tab]()}</main>
+      <nav>${join([0,5,1,2,3,4],(i,n)=>btn('tab:'+i,`${n+1}　${tabs[i]}`,`aria-pressed="${tab===i}"`))}</nav>
+      <main>${[objects,transitions,tasks,pages,rehearsal,rules][tab]()}</main>
       <footer>${btn('try','执行全应用试制','id="ba-try"')}<span id="ba-result" role="status">${verified?`已覆盖 ${app.edges.length} 条转换 · ${verified.coverage.documents.length} 张单据已办结 · 工单履约`:'使用独立日志。保存仅更新本站草稿。'}</span></footer>`
     if($('ba-peer'))$('ba-peer').onchange=async()=>{
       const id=val('peer'),seq=++peerRequest,box=$('ba-peer-apps');box.textContent=''
@@ -208,6 +290,7 @@ export async function businessDesigner(run,modal,fail,apply,open){
       box.innerHTML=imported.length?select('copy','发布版 R'+result.revision,Object.fromEntries(imported.map((a,i)=>[i,a.title+' v'+a.revision])))+btn('copy','复制到本站'):'未找到已发布应用'
     }
     $('ba-open').onchange=()=>{if(resetOK())load(+val('open'));else $('ba-open').value=apps.indexOf(base)}
+    if($('ba-preview'))$('ba-preview').onchange=()=>{previewState=val('preview');draw()}
     for(const el of root.querySelectorAll('[data-edit]')){
       const {obj,k,change}=handles[+el.dataset.edit]
       el.onchange=()=>{if(el.tagName==='SELECT')draw()}
@@ -222,8 +305,9 @@ export async function businessDesigner(run,modal,fail,apply,open){
           }
         }
         if(tab===3){
-          const page=app.pages[selectedPage],state=app.states.find(n=>n.page===page.id)
-          root.querySelector('.ba-split>section>fieldset').innerHTML=businessPage({app,page,parts,offers:app.edges.filter(e=>e.from===state?.id),preview:true})
+          const page=app.pages[selectedPage]
+          root.querySelector('.ba-split>section>h3').textContent='页面预览 · '+page.title
+          root.querySelector('.ba-split>section>fieldset').innerHTML=preview(page)
         }
       }
     }
@@ -232,14 +316,23 @@ export async function businessDesigner(run,modal,fail,apply,open){
       e.links=el.checked?[...e.links,structuredClone(c)]:e.links.filter(l=>!sameLink(l,c));mutated()
     }
     if(tab===4){
-      bindLines(root,app);showSample()
+      bindLines(root,trialApps()[trialApp]);showSample()
+      $('ba-trial-app').onchange=()=>{trialApp=+val('trial-app');trialEdge=0;draw()}
       if($('ba-edge'))$('ba-edge').onchange=()=>{trialEdge=+val('edge');draw()}
-      $('ba-script').oninput=()=>{script=$('ba-script').value;steps=null;invalidate()}
+      const timeline=()=>scenarioTimeline($('ba-timeline'),{steps,model:run.model,apps:trialApps(),components,append:addStep,fail,
+        replace:(i,s)=>{steps.splice(i,1,...(s?[s]:[]));steps.sort((x,y)=>x.time-y.time);script=trialSource(steps);mutated()}})
+      timeline()
+      $('ba-timeline').oninput=ev=>{
+        if(!ev.target.matches('input'))return
+        invalidate();$('ba-try').disabled=true;$('ba-result').textContent='请先将修改更新到时间线。'
+      }
+      $('ba-timeline').onchange=ev=>{if(ev.target.matches('select'))$('ba-try').disabled=false}
+      $('ba-script').oninput=()=>{script=$('ba-script').value;steps=null;invalidate();timeline()}
     }
   }
   function mutated(){invalidate();syncVersion();draw()}
-  function addStep(verb,args){
-    const time=verb==='restart'?(steps.at(-1)?.time||0)+1:+val('time')
+  function addStep(verb,args,at){
+    const time=at??(verb==='restart'?(steps.at(-1)?.time||0)+1:+val('time'))
     if(!Number.isSafeInteger(time)||time<0||args.some(v=>v===''||v===undefined||typeof v==='number'&&!Number.isSafeInteger(v)))return fail('请完整输入时刻、单据、引用、凭据及各行数据。')
     let i=steps.length+1;while(steps.some(s=>s.request==='app-'+i))i++
     steps.push({verb,args,time,request:'app-'+i});steps.sort((a,b)=>a.time-b.time);script=trialSource(steps);mutated()
@@ -268,8 +361,13 @@ export async function businessDesigner(run,modal,fail,apply,open){
     if(act==='go'){if(resetOK()){form.hasEdits=()=>false;open(k)}return}
     if(act==='tab'){tab=i;return draw()}
     if(act==='edge'){tab=1;active=i;return draw()}
-    if(act==='page'){selectedPage=i;return draw()}
+    if(act==='page'){selectedPage=i;previewState='';return draw()}
+    if(act==='attach')return attachComponent()
     if(act==='try')return trial()
+    if(act==='clear'){
+      if(confirm('仅清空本次设计的试制输入，可恢复项目原场景。')){steps=[];script=trialSource(steps);mutated()}
+      return
+    }
     if(act==='final')return showSample()
     if(act==='reset'){
       steps=initialSteps()
@@ -280,16 +378,25 @@ export async function businessDesigner(run,modal,fail,apply,open){
     if(act==='undo'){steps.pop();script=trialSource(steps);return mutated()}
     if(act==='restart')return addStep('restart',[])
     if(act==='append'){
-      const ed=app.edges[trialEdge],task=app.tasks.find(t=>t.id===ed.task),input=root.querySelector('[name=document]')
-      return addStep('app-step',[app.id,app.revision,input?input.value.trim():val('doc'),input?'-':val('prior'),ed.id,val('actor'),task.role,val('ref'),val('note'),...(input?payload(root,app):[])])
+      const a=trialApps()[trialApp],ed=a.edges[trialEdge],task=a.tasks.find(t=>t.id===ed.task),input=root.querySelector('#ba-fields [name=document]')
+      return addStep('app-step',[a.id,a.revision,input?input.value.trim():val('doc'),input?'-':val('prior'),ed.id,val('actor'),task.role,val('ref'),val('note'),...(input?payload($('ba-fields'),a):entryPayload($('ba-fields'),task.entries))])
     }
+    if(act==='entry')app.tasks[i].entries.push({id:key(entries(),'填写'),label:'新填写项',type:'text'})
+    if(act==='unentry')app.tasks[i].entries.splice(j,1)
+    if(act==='repin')pin(app.relations[i],app.relations[i].source)
     if(act==='move'){const xs=p.blocks;[xs[i],xs[i+j]]=[xs[i+j],xs[i]]}
     if(act==='del'){
       const list=({fields:o.fields,blocks:p.blocks,tests:e?.tests})[k]||app[k]
-      if(k!=='tests'&&list.length===1)return fail('请至少保留一项。')
+      if(!['tests','relations','calculations'].includes(k)&&list.length===1)return fail('请至少保留一项。')
       list.splice(j,1);active=Math.min(active,app.edges.length-1);trialEdge=0;selectedPage=Math.min(selectedPage,app.pages.length-1)
     }
     if(act==='add')switch(k){
+      case 'relations':{
+        const field=references().find(f=>!app.relations.some(r=>r.id===f.id)),source=apps.find(a=>a.id!==app.id)
+        if(!field||!source)return fail('请先建立来源应用并在本单增加一个尚未绑定的已结单号字段。')
+        const r={id:field.id};pin(r,source.id);app.relations.push(r);break
+      }
+      case 'calculations':app.calculations.push({id:key(app.calculations,'计算'),label:'计算结果',operator:'+',operands:[operand(),operand()]});break
       case 'fields':o.fields.push({id:key(o.fields,'字段'),label:'新字段',scope:'header',type:'text'});break
       case 'tasks':app.tasks.push({...newTask(org,app.tasks.length),id:key(app.tasks,'岗位')});break
       case 'states':app.states.push({id:key(app.states,'状态'),page:p.id,kind:'work'});break

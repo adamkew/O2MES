@@ -54,7 +54,7 @@
       (assert (null? scenes))
       (assert (equal? sent (apply append (map (lambda (b) (rows 'dispatched (list-ref b 4))) observations))))
       (assert (= batches (length observations)))
-      (assert (= (ref (journal-manifest live) 'metamodel) 20))
+      (assert (= (ref (journal-manifest live) 'metamodel) 21))
       (assert (equal? (render-json (journal-manifest sim)) (render-json (journal-manifest live))))
       ;; Includes cases blocked before the very first dispatch.
       (let* ([before sent]

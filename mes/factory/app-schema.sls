@@ -1,7 +1,7 @@
 ;; Closed document language. Field names remain strings, never symbols or
 ;; executable expressions. Edges own business decisions, not MES side effects.
 (library (mes factory app-schema)
-  (export validate-app! app-fields app-initial final-state? app-number? test-expected usage-proof proof-sequences)
+  (export validate-app! app-fields app-initial final-state? app-number? test-expected usage-proof receipt-proof proof-sequences)
   (import (chezscheme) (mes factory data) (mes factory organization))
 
   (define (app-fields a scope)
@@ -11,11 +11,15 @@
   (define (app-number? f) (member (get f 'type) '("positive" "integer")))
   (define (test-expected a t)
     (define fact (get t 'fact)) (define field (get t 'field)) (define v (get t 'value))
-    (define f (ops-find (car (get a 'objects)) 'fields 'id field))
-    (require! (cond [(equal? fact "value") (and f (equal? (get f 'scope) "header"))]
+    (define f (if (equal? fact "entry")
+                  (find (lambda (x) (equal? field (get x 'id))) (apply append (map (lambda (task) (get task 'entries)) (get a 'tasks))))
+                  (ops-find (car (get a 'objects)) 'fields 'id field)))
+    (require! (cond [(equal? fact "entry") f]
+                    [(equal? fact "result") (ops-find a 'calculations 'id field)]
+                    [(equal? fact "value") (and f (equal? (get f 'scope) "header"))]
                     [(equal? fact "sum") (and f (equal? (get f 'scope) "line") (app-number? f))]
                     [else (equal? field "-")]) "条件需要表头字段、数值明细列或计数占位符" field)
-    (if (and (equal? fact "value") (not (app-number? f)))
+    (if (and (member fact '("entry" "value")) (not (app-number? f)))
         (begin (require! (member (get t 'compare) '("=" "!=")) "文本和引用只能比较相等或不等" field) v)
         (let ([n (string->number v)])
           (require! (and (fixnum? n) (<= (abs n) 9007199254740991) (equal? v (number->string n))) "条件须用十进制整数" v) n)))
@@ -41,6 +45,13 @@
          (for-all balance lines)
          (= (total (map (lambda (line) (cell line "positive")) lines)) (total (map (lambda (u) (get u 'qty)) actual)))
          (put link 'job (get doc 'job) 'receipts (map receipt (reverse actual)))))
+  ;; Gross finished-product receipts only. Never infer present release,
+  ;; shipment, or availability from these historical stock movements.
+  (define (receipt-proof doc link actual qty)
+    (define hits (filter (lambda (r) (and (equal? (get doc 'job) (get r 'job))
+                                          (equal? (get link 'source) (get r 'part)))) actual))
+    (and (pair? hits) (= qty (total (map (lambda (r) (get r 'qty)) hits)))
+         (put link 'job (get doc 'job) 'receipts (reverse hits))))
   (define (proof-sequences proofs)
     (apply append (map (lambda (p) (if (assq 'receipts p) (map (lambda (u) (get u 'seq)) (get p 'receipts))
                                        (list (get p 'seq)))) proofs)))

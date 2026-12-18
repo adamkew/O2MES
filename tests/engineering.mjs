@@ -26,7 +26,7 @@ try {
   const scenario=await readFile('examples/factory/return-normal.scm','utf8')
   const {id}=await api('',{name:'受控加工',source,selected:'T1',cases:[{id:'T1',title:'原机复用',scenario}]})
   const sample=await api('/'+id+'/workspace')
-  assert.equal(sample.schema.version,20)
+  assert.equal(sample.schema.version,21)
   assert.equal(sample.status.activity.units,8)
   assert.equal(sample.status.serial,4)
   assert.equal(sample.status.activity.closed,8)

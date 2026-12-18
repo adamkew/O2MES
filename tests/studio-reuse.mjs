@@ -53,8 +53,8 @@ try{
     await enter(id)
     const first=await api('/'+id+'/workspace')
     const {status,model,project,schema}=first
-    assert.equal(schema.version,20)
-    assert.equal(status.manifest.metamodel,20)
+    assert.equal(schema.version,21)
+    assert.equal(status.manifest.metamodel,21)
     assert.equal(status.serial,n)
     assert.equal(project.cases.length,count)
     await act('schema')

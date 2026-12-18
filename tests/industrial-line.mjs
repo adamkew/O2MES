@@ -165,7 +165,7 @@ try{
   assert.equal(active.model.attributes[0].entries[0].value,drawing)
   assert.equal(active.ir[0].cycle,108000)
   assert.ok(active.ir.filter(o=>o.device).every(o=>o.device.reconnect==='verified'))
-  assert.equal(active.manifest.metamodel,20)
+  assert.equal(active.manifest.metamodel,21)
   const snapshot=await live()
   assert.equal(snapshot.operations.jobs.length,0)
   await identity(runtime,2,digest,snapshot.seq)

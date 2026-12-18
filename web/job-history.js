@@ -83,7 +83,9 @@ export function jobHistory(run,live){
   const quality=(job.decisions||[]).filter(d=>d.rule).map(d=>'#'+d.token+' · '+d.rule+' v'+d.rule_revision+
     (d.expanded_by?' · 升级全检，触发凭据 '+d.expanded_by:' · 保持抽检')+' · '+d.reference)
   const documents=(job.documents||[]).flatMap(d=>d.history.map(h=>`${d.title} v${d.revision} / ${d.id} · #${h.seq} ${h.from} → ${h.to} · ${h.actor} / ${h.certificate} · ${h.label} · ${h.note} / ${h.reference}`+
-    h.proofs.map(p=>p.receipts?p.receipts.map(r=>` · ${p.step} / ${p.source} / ${r.lot} × ${r.qty} ${r.unit} #${r.seq} ${r.reference}`).join(''):` · ${p.source} / ${p.action} #${p.seq}`).join('')))
+    (h.previous==='-'?(d.related||[]).map(r=>` · ${r.source} v${r.revision} / ${r.document} ${r.origin} → ${r.terminal} #${r.seq} ${r.reference}`).join(''):'')+
+    [...(h.entries||[]),...(h.results||[])].map(c=>` · ${c.label}：${c.value}`).join('')+
+    h.proofs.map(p=>p.receipts?p.receipts.map(r=>` · ${p.kind==='receipt'?'成品入库':p.step} / ${p.source} / ${r.lot} × ${r.qty} ${r.unit} #${r.seq} ${r.reference||r.bin}`).join(''):` · ${p.source} / ${p.action} #${p.seq}`).join('')))
   const workflows=(job.workflows||[]).map(w=>w.workflow+' · '+w.reason+' → '+w.history.map(h=>h.id+' '+h.actor+' '+
     (h.action==='authorize'?(h.result==='hold'?'暂缓':'放行'):h.result)+' / '+h.reference).join(' → ')+
     (w.verification?' · 复检 '+w.verification:''))

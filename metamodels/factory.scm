@@ -1,5 +1,5 @@
 ;; One language for the factory, its operations and execution contracts.
-(metamodel factory 20
+(metamodel factory 21
   (entity factory "制造工厂"
     (field name "工厂" id)
     (field version "模型版本" (integer 1 2147483647))
@@ -29,7 +29,17 @@
   (entity business-app "制造业务应用"
     (field id "应用编码" id) (field revision "应用版次" (integer 1 999999)) (field title "应用名称" text)
     (contains objects app-object 1 1) (contains states app-state 2 24)
-    (contains tasks app-task 1 24) (contains edges app-edge 1 48) (contains pages app-page 1 24))
+    (contains tasks app-task 1 24) (contains edges app-edge 1 48) (contains pages app-page 1 24)
+    (contains relations app-relation 0 8) (contains calculations app-calc 0 24))
+  (entity app-relation "已结来源单"
+    (field id "单号引用字段" id) (field source "来源应用" (ref business-app))
+    (field revision "应用版次" (integer 1 999999)) (field origin "首次转换" text) (field terminal "办结转换" text))
+  (entity app-calc "数值规则"
+    (field id "规则编码" id) (field label "显示名" text) (field operator "运算" (ref "+" "-" "*" "min" "max"))
+    (contains operands app-operand 2 2))
+  (entity app-operand "数值操作数"
+    (field fact "取值" (ref "value" "sum" "lines" "jobQty" "literal" "entry" "result"))
+    (field field "字段、常数或 -" text) (field relation "来源单字段或 -" text))
   (entity app-object "工单业务单据"
     (field id "对象编码" id) (field label "单据名称" text)
     (contains fields app-field 1 24))
@@ -42,17 +52,20 @@
   (entity app-task "办理岗位"
     (field id "任务" id) (field role "岗位" (ref "operator" "inspector" "planner" "warehouse" "maintenance" "leader"))
     (field skill "资格" (ref pool)) (field actor "办理资源（- 按资质）" (ref asset "-"))
-    (field mode "独立性" (ref "assigned" "handoff" "independent")))
+    (field mode "独立性" (ref "assigned" "handoff" "independent"))
+    (contains entries app-entry 0 12))
+  (entity app-entry "岗位填写项"
+    (field id "填写项编码" id) (field label "填写项名称" text) (field type "值类型" (ref "text" "integer" "positive")))
   (entity app-edge "业务转换"
     (field id "动作编码" id) (field label "操作按钮" text)
     (field from "起点" (ref app-state)) (field to "终点" (ref app-state)) (field task "任务" (ref app-task))
     (field kind "路径" (ref "normal" "exception")) (field mode "条件" (ref "all" "any"))
     (contains tests app-test 0 12) (contains links app-link 0 8))
   (entity app-test "单据条件"
-    (field fact "来源" (ref "value" "sum" "lines" "jobQty")) (field field "字段或 -" text)
+    (field fact "来源" (ref "value" "sum" "lines" "jobQty" "result" "entry")) (field field "字段或 -" text)
     (field compare "比较" (ref "=" "!=" "<" "<=" ">" ">=")) (field value "比较值" text))
   (entity app-link "制造实绩依赖"
-    (field kind "来源" (ref "standard" "operation" "case" "consumption")) (field source "标准、应用或物料" text)
+    (field kind "来源" (ref "standard" "operation" "case" "consumption" "receipt")) (field source "标准、应用或物料" text)
     (field recipe "工艺" (ref recipe "-")) (field step "工序" text) (field action "动作或节点" text)
     (field revision "版次" (integer 1 999999)))
   (entity app-page "岗位页面"

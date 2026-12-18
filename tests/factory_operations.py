@@ -39,7 +39,7 @@ def check_reference(directory):
 def check_cli(directory):
     check_reference(directory)
     package = cli("factory-compile", CELL)
-    assert package["manifest"]["metamodel"] == 20
+    assert package["manifest"]["metamodel"] == 21
     assert package["ir"][1]["specifications"] == package["model"]["operations"][0]["specifications"]
     results = {}
     for name in CASES:
@@ -118,7 +118,7 @@ def check_http(directory):
         w = api("workspace")
         package = api("compile", dict(model=w["model"]))
         assert package == api("compile", dict(source=w["source"]))
-        assert package["schema"] == api("metamodel") and package["schema"]["version"] == 20
+        assert package["schema"] == api("metamodel") and package["schema"]["version"] == 21
         assert len(w["project"]["cases"]) == 4
         for case in w["project"]["cases"]:
             run = api("simulate", dict(source=w["source"], scenario=case["scenario"], selected=case["id"]))

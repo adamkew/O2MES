@@ -141,7 +141,7 @@ try {
   await act('fac-page','bom')
   await act('schema')
   await wait('.entity-grid:has-text("工艺版本")')
-  assert.equal(await el('.entity-grid section').count(),109)
+  assert.equal(await el('.entity-grid section').count(),113)
   await wait('[data-entity=bind]:has-text("10 项")')
   await wait('.entity-grid section:has-text("制造工序"):has-text("当前模型 · 25 项")')
   await page.screenshot({path:'test-results/factory-schema.png'})

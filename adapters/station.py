@@ -570,6 +570,9 @@ def document_tasks(card, execution, model, role, resource):
         return ' · '.join(f'{f["label"]}：{f["value"]}' for f in cells)
 
     def evidence(p):
+        if p['kind'] == 'receipt':
+            return '\n'.join(f'#{r["seq"]} {r["time_ms"]} ms · 累计入库 / {r["part"]} · '
+                             f'{r["lot"]} × {r["qty"]} {r["unit"]} → {r["bin"]}' for r in p['receipts'])
         if p['kind'] == 'consumption':
             return '\n'.join(f'#{r["seq"]} {r["time_ms"]} ms · {p["step"]} / {p["source"]} · '
                              f'{r["lot"]} × {r["qty"]} {r["unit"]} · {r["reference"]}' for r in p['receipts'])
@@ -583,12 +586,15 @@ def document_tasks(card, execution, model, role, resource):
         if doc:
             page = doc['page']
             ticket, prior = doc['id'], doc['prior']
-            data = {'form': describe(doc['header']), 'job': doc['job'],
+            related = [f'{r["source"]} v{r["revision"]} · {r["document"]} / {r["origin"]} → '
+                       f'{r["terminal"]} #{r["seq"]} / {r["actor"]} / {r["reference"]}' for r in doc['related']]
+            data = {'form': '\n'.join([describe(doc['header']), *related]), 'job': doc['job'],
                     'lines': '\n'.join(describe(line['cells']) for line in doc['lines']),
-                    'history': '\n'.join(f'{h["actor"]} / {h["reference"]} · {h["label"]} · {h["note"]}' for h in doc['history']),
+                    'history': '\n'.join(f'{h["actor"]} / {h["reference"]} · {h["label"]} · {h["note"]} '
+                                         + describe([*h['entries'], *h['results']]) for h in doc['history']),
                     'proofs': '\n'.join(evidence(p) for h in [*doc['history'], t] for p in h['proofs'])}
             details = [f'{b["label"]}：{data[b["kind"]]}' for b in page['blocks'] if data.get(b['kind'])]
-            extra = []
+            extra = [control(f) for f in t['entries']]
         else:
             ticket, prior = field('单据号'), '-'
             page = next(p for p in app['pages'] if p['id'] == next(n['page'] for n in app['states'] if n['id'] == t['from']))
@@ -596,7 +602,10 @@ def document_tasks(card, execution, model, role, resource):
             cols = [control(f) for f in fs if f['scope'] == 'line']
             extra = [field('工单号'), 1 if cols else 0, *[control(f) for f in fs if f['scope'] == 'header'], *cols]
             details = [f'{p["recipe"]} / {p["step"]} / {p["source"]} · ' +
-                       ('逐批实耗，核实来源和数量（' + units[p['source']] + '）' if p['kind'] == 'consumption' else p['action']) for p in edge['links']]
+                       ('逐批实耗，核实来源和数量（' + units[p['source']] + '）' if p['kind'] == 'consumption'
+                        else '成品累计入库' if p['kind'] == 'receipt' else p['action']) for p in edge['links']]
+            details.extend(f'{r["id"]} 须引用 {r["source"]} v{r["revision"]} · {r["origin"]} → {r["terminal"]}'
+                           for r in app['relations'])
         add = card('业务单据', app['title'] + ' · ' + (ticket if doc else page['title']),
                    '\n'.join([t['from'] + ' → ' + t['to'] + ' · ' + t['skill'], *details]))
         args = [app['id'], app['revision'], ticket, prior, t['id'], resource, role, PROOF, field('办理说明'), *extra]
