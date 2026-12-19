@@ -4,19 +4,19 @@
 
 ;; Production commands and activation share a single serialized writer.
 (define (main http-port tcp-port dir model-path scenario-path)
-  (let* ([writer (make-project-writer dir (read-model model-path)
-                   (call-with-input-file scenario-path get-string-all))]
+  (let* ([model (read-model model-path)]
+         [scenario (call-with-input-file scenario-path get-string-all)]
+         [writer (make-project-writer dir model scenario)]
          [parent self])
-    (define (serve actual control)
-      (serve-http! http-port "web/dist"
-        (make-studio-handler model-path scenario-path dir actual control)))
+    (define (serve control)
+      (serve-http! http-port "web/dist" (make-studio-handler model scenario dir control)))
     (cond
-      [production? (serve #f (production-control writer))]
+      [production? (serve (production-control writer))]
       [else
        (spawn&link
          (lambda () (serve-requests! writer tcp-port
-                      (lambda (port control) (send parent (vector 'ready port control))))))
-       (receive [#(ready ,actual ,control) (serve actual control)])])))
+                      (lambda (port control) (send parent (vector 'ready control))))))
+       (receive [#(ready ,control) (serve control)])])))
 
 (let ([args (cdr (command-line))])
   (main (string->number (car args)) (string->number (cadr args))

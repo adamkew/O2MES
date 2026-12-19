@@ -39,7 +39,7 @@ export async function runCell({cell,key,out,live,query,job,identity,runtime,dige
     if(!i){
       assert.equal(output[1].data.born,0)
       await shot('操作员接单','OP-01 已接单，虚拟工厂还没有生成工件。确认开工后才允许自动投料。')
-      const spoof=['device-frame-v1',t,machine,job,lot,'start','FAKE',1,'Executing','伪造','-',0,'-','BAD']
+      const spoof=['device-frame-v2',t,machine,job,lot,'start','FAKE',1,'Executing','伪造','-',0,'-','BAD','-','-']
       await reject(spoof,/适配器/,'wrong')
       await reject(spoof,/开工/,key)
       await reject(['ack',t],/./)
@@ -108,7 +108,7 @@ export function verifyCell(plant,s){
     assert.deepEqual(raw.filter(x=>x.action).map(x=>x.action),['dispatch','start'])
     assert.ok(raw.every(x=>x.job===j.id&&x.lot===c.lot&&x.digest===plant.digest&&x.revision===j.release&&x.machine===c.machine))
     const actual=raw.filter(x=>x.kind==='state'||x.kind==='complete')
-    const logged=events('device-frame-v1').filter(x=>x.event[1]===c.token).slice(2)
+    const logged=events('device-frame-v2').filter(x=>x.event[1]===c.token).slice(2)
     assert.deepEqual(actual.map(x=>[x.serial,x.elapsed_ms,x.state]),logged.map(x=>x.event.slice(6,9)))
     const at=k=>events(k).find(x=>x.event[1]===c.token).seq
     assert.ok(at('accepted')<at('started')&&at('started')<logged[0].seq&&logged.at(-1).seq<at('release-confirmed')&&at('release-confirmed')<at('reported'))

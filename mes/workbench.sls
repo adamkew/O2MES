@@ -6,7 +6,7 @@
   (import (chezscheme) (swish json) (mes metamodel) (mes representation)
           (mes protocol) (mes model) (mes analysis) (mes engine) (mes calendar) (mes journal)
           (only (mes factory model) factory? factory-schema compile-factory factory-datum get)
-          (only (mes factory mom states) machine-state)
+          (only (mes factory mom states) machine-state attempt-phase)
           (mes factory scene)
           (only (mes factory evolution) replay-versioned read-windows)
           (only (mes factory runtime) simulate-factory!)
@@ -59,7 +59,7 @@
       [offline (map car (get s 'offline))]
       [equipment (map (lambda (r) (list (get r 'token)
                         (machine-state r (assoc (get r 'machine) (get s 'offline))))) (get s 'runs))]
-      [attempts (map (lambda (r) (list (get r 'token) (get r 'state))) (get s 'runs))]
+      [attempts (map (lambda (r) (list (get r 'token) (attempt-phase r))) (get s 'runs))]
       [open_documents (map (lambda (d) (get d 'id)) (filter (lambda (d) (not (get d 'closed))) (get s 'documents)))]
       [open_cases (map (lambda (c) (get c 'id)) (filter (lambda (c) (not (get c 'closed))) (get s 'cases)))]
       [allocations (map (lambda (r) (get r 'assets)) (get s 'runs))]

@@ -1,5 +1,5 @@
 (library (mes factory mom states)
-  (export attempt-transition machine-state restore-allowed? gauge-current? repair-plan)
+  (export attempt-transition attempt-phase machine-state restore-allowed? gauge-current? repair-plan)
   (import (chezscheme) (mes factory model))
 
   ;; An attempt (procedure), a machine and a job have different lifetimes.
@@ -35,15 +35,21 @@
          (cadr edge)]
         [else (cadr edge)])))
 
+  ;; The command state authorizes the adapter. Only a matching first frame
+  ;; starts the physical clock. Keep both concepts in the same projection.
+  (define (attempt-phase run)
+    (if (and (equal? (get run 'state) "running") (get run 'awaiting_start))
+        "permitted" (get run 'state)))
+
   ;; PackML subset. Dispatched is not an observed start, and a lost ACK
   ;; cannot be interpreted as a stop. Hold retains the whole crew and kit.
   (define (machine-state run offline?)
-    (let ([phase (and run (get run 'state))])
+    (let ([phase (and run (attempt-phase run))])
       (cond [(equal? phase "unknown") "Unknown"]
             [(or offline? (equal? phase "pending")) "Stopped"]
             [(not run) "Idle"]
             [(equal? phase "dispatched") "Idle"]
-            [(equal? phase "accepted") "Starting"]
+            [(member phase '("accepted" "permitted")) "Starting"]
             [(equal? phase "running") "Execute"]
             [(equal? phase "paused") (if (equal? (get run 'cause) "external") "Suspended" "Held")]
             [(equal? phase "inspecting") "Complete"]

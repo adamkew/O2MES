@@ -65,11 +65,12 @@
     ((completed "2" 4 "inspect") (dispatched "1" 7 "inspect" "QA" 6))
     ((completed "1" 7 "inspect"))))
 
-(mat execute-source-and-plan (transform)
+(mat execute-compiled-plan (transform)
   (define model (compile-model source))
   (define plan (model->plan model))
   (check 'execution-plan (execute plan) expected)
-  (check 'model-api (execute model) expected))
+  (check 'reuse-plan (execute plan) expected)
+  (assert (guard (e [(domain-error? e) #t]) (execute model) #f)))
 
 (mat review-cycle-trace (transform)
   ;; Both explicit and inferred edges preserve the identity of the source.

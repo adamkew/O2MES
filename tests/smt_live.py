@@ -65,7 +65,7 @@ def exercise(folder):
         controls = {(r["recipe"], r["op"]): r["control"] for r in deployed["ir"]}
         command("plan", "schedule-job", "ERP", "PILOT", "CTRL-1", "台", 1, 10, 0, 4102444800000, "BOX-A")
         assert job()["phase"] == "scheduled"
-        command("stage", "move-stock", "WIRE-A", "RM", "WIP", "P07")
+        command("stage", "move-stock", "WIRE-A", "RM", "WIP", "P07", 20)
         scan = ("scan", "receive", "WIRE-23", "CABLE", 1)
         receipt = command(*scan)
         assert command(*scan, duplicate=True)["last"] == receipt["last"]

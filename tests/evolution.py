@@ -54,10 +54,9 @@ def run(directory):
         approve(2, check[1])
         mixed = api("live", dict(query="result"))
         assert [o["release"] for o in mixed["orders"]] == [1, 2]
-        # A document raised after switching still belongs to OLD's release.
-        record = api("application", dict(operation="create", expected=1, entity="偏差复核单",
-                     id="A1", actor="W", role="操作员", data={"工单":"OLD", "批次":"A", "来源":"巡检", "不合格数":1}))
-        assert record["records"][0]["production"] == record["history"][0]["production"] == 1
+        for job, revision in [('OLD', 1), ('NEW', 2)]:
+            response = api('live', dict(query='job-response', job=job, revision=2))
+            assert response['job']['release'] == revision
 
     with studio(directory, project) as api:
         assert api("live", dict(query="result")) == mixed

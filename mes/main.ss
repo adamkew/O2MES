@@ -60,7 +60,7 @@
        (factory-simulate (read-factory (cadr args)) (read-scenario (caddr args))
                          (if (= n 4) (cadddr args) ":memory:"))]
       [(and (equal? op "factory-study") (= n 3))
-       (factory-study (read-factory (cadr args)) (read-scenario (caddr args)))]
+       (factory-study (read-factory (cadr args)) (read-scenario (caddr args)) #f)]
       [(and (equal? op "factory-replay") (= n 4))
        (factory-replay (read-factory (cadr args)) (caddr args) (string->symbol (cadddr args)))]
       [(and (equal? op "factory-serve") (= n 4))

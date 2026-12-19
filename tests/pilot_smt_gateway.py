@@ -96,7 +96,7 @@ def exercise(call, link):
     order = dict(id="plan", revision=1, schedule="ERP", job="PILOT", sku="CTRL-1", unit="台",
                  quantity=1, priority=10, release_ms=0, due_ms=4102444800000, recipe="BOX-A")
     call("ERP", "/erp", order)
-    gw.command(call, "P07", "move-stock", "WIRE-A", "RM", "WIP", "P07")
+    gw.command(call, "P07", "move-stock", "WIRE-A", "RM", "WIP", "P07", 20)
     delivery = dict(id="wire", revision=1, barcode="RECEIVE|WIRE-23|CABLE|1")
     receipt = call("P07", "/scan", delivery)
     retry = call("P07", "/scan", delivery)

@@ -209,7 +209,7 @@ function workOrders(r,through,owner){
   return table(['建单事件','订单','产出物料','数量','工艺版本'],rows.map(({seq,event:[,order,sku,n,version]})=>
     ['#'+seq,order,r.model.parts.find(p=>p.id===sku)?.label??sku,n,version]))
 }
-const attemptState=(r,lot)=>r.runs.find(t=>t.members.includes(lot.id))?.state
+const attemptState=(r,lot)=>r.runs.find(t=>t.members.includes(lot.id))?.phase
 const lotStatus=(r,lot)=>runLabel[attemptState(r,lot)]||reason[lot.reason]||lot.reason
 function resultView(el,r){
   const label=sku=>r.model.parts.find(x=>x.id===sku)?.label||sku
@@ -361,7 +361,7 @@ export function factoryFrame(v,batch){
   if(page==='execution'){
     for(const row of document.querySelectorAll('[data-ex-token]'))row.classList.toggle('current',tokens.includes(+row.dataset.exToken))
   }
-  const states=new Map(final?r.runs.map(t=>[t.token,t.state]):batch?.attempts)
+  const states=new Map(final?r.runs.map(t=>[t.token,t.phase]):batch?.attempts)
   const equipment=new Map(final?r.runs.map(t=>[t.token,t.equipment_state]):batch?.equipment)
   const active=tokens.map(t=>lookup.get(t)).filter(Boolean)
   const released=new Set(index?.scene?.lots.filter(l=>l.released).map(l=>l.token))
@@ -386,7 +386,7 @@ export function factoryFrame(v,batch){
       const id=el.dataset.machine,d=active.find(d=>d[4]===id&&!released.has(d[2])),down=offline.includes(id)
       const haul=index?.scene?.lots.find(l=>l.state==='transit'&&l.move.vehicle===id)
       el.dataset.token=d?d[2]:''
-      el.classList.toggle('working',!!d||!!haul)
+      el.classList.toggle('working',!!d&&states.get(d[2])==='running'||!!haul)
       el.classList.toggle('down',down)
       const stage=d&&states.get(d[2])
       const paused=stage==='paused'&&equipment.get(d[2])
@@ -744,7 +744,7 @@ export function factoryAction(v,name,arg,{modal,command,apply,api,fail,seek,save
     const calc=async()=>{
       run.disabled=select.disabled=true
       const key=select.value
-      const asset=r.model.assets[key]?.id
+      const asset=key===''?false:r.model.assets[key].id
       el.textContent='正在增配并复跑…'
       const data=await api('/api/factory-study',{source:v.run.source,scenario:v.run.scenario,asset})
       if(!el.isConnected)return

@@ -133,7 +133,7 @@ export function shadowView(modal,sessions){
     if(!active||reset){
       // Read a fresh saved draft for this window only. Never overwrite the
       // editor's local work or rebase a pending experiment in the background.
-      const [a,list,saved]=await Promise.all([read('active'),read('releases'),factory?read('factory'):project])
+      const [a,list,{project:saved}]=await Promise.all([read('active'),read('releases'),read('workspace')])
       check(e)
       if(active&&a.revision!==active.revision){events=[];candidate=null}
       if(project.generation!==saved.generation){

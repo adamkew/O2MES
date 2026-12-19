@@ -18,11 +18,11 @@ def server(directory):
         tcp = sock.getsockname()
     with subprocess.Popen(["./bin/studio", "0", str(tcp[1]), directory], stdout=subprocess.PIPE) as proc:
         try:
-            origin = "http://127.0.0.1:%d/api/" % json.loads(proc.stdout.readline())["port"]
+            origin = "http://127.0.0.1:%d/api/projects/" % json.loads(proc.stdout.readline())["port"]
 
-            def api(endpoint, payload=None, ok=True):
+            def api(endpoint, payload=None, ok=True, project="default"):
                 body = None if payload is None else json.dumps(payload).encode()
-                req = urllib.request.Request(origin+endpoint, data=body, headers={"Content-Type":"application/json"})
+                req = urllib.request.Request(origin+project+"/"+endpoint, data=body, headers={"Content-Type":"application/json"})
                 client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
                 try:
                     with client.open(req, timeout=10) as res:
@@ -46,21 +46,22 @@ def server(directory):
 with tempfile.TemporaryDirectory() as tmp:
     with server(tmp) as (api, send):
         assert api("releases")["revision"] == 1
-        assert api("active")["model"] == api("project")["model"]
-        example = api("example/review")
+        assert api("active")["model"] == api("workspace")["model"]
+        example = api("workspace", project="review")
         assert api("compile", {"model":example["model"]})["source"] == example["source"]
         sample = {k:example[k] for k in ("source", "scenario")}
         preview = api("preview", sample)
-        report = api("validate", dict(sample, baseline=api("example/retest")["source"]))
+        report = api("validate", dict(sample, baseline=api("workspace", project="retest")["source"]))
         assert report["first_event"]["after"]["seq"] == 7
         assert not api("runs")["runs"]
         request = dict(sample, expected=1, note="新增复核")
         api("publish", dict(request, scenario="(scenario)"), False)
         api("publish", dict(request, scenario='(scenario (at 0 "a" (block "QA")))'), False)
         api("publish", dict(request, source=sample["source"].replace('"返修"', '"报废"')), False)
-        assert send(id="a", command=["block","CNC-01"])["ok"]
+        assert not send(id="a", command=["block","CNC-01"])["ok"]
+        assert send(id="a", revision=1, command=["block","CNC-01"])["ok"]
         api("publish", request, False)
-        assert send(id="b", command=["unblock","CNC-01"])["ok"]
+        assert send(id="b", revision=1, command=["unblock","CNC-01"])["ok"]
         with ThreadPoolExecutor(2) as pool:
             results=list(pool.map(lambda _:api("publish", request, None), range(2)))
             assert sum(r["ok"] for r in results) == 1
@@ -94,7 +95,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     with server(tmp) as (api, send):
         assert api("active")["revision"] == 3
-        assert api("active")["model"] == api("project")["model"]
+        assert api("active")["model"] == api("workspace")["model"]
         assert api("releases/2") == history
         assert api("releases")["releases"][0]["origin"] == 1
         assert send(query="status")["orders"] == []

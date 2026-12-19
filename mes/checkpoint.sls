@@ -32,7 +32,7 @@
                                 name op table when-clause)])
               (unless (equal? (execute "SELECT sql FROM sqlite_master WHERE type='trigger' AND name=?" name)
                               (list (vector sql)))
-                ;; First use, old database or a missing guard. Reaudit first.
+                ;; First use or a missing/changed guard requires a full audit.
                 (execute "DELETE FROM checkpoint")
                 (execute (format "DROP TRIGGER IF EXISTS ~a" name))
                 (execute sql))))

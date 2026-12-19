@@ -73,8 +73,10 @@ def design(site):
     bad['panels'][0]['guard'] = '限三件'
     rule = dict(id='限三件', mode='all', tests=[dict(fact='qty', compare='<=', value='3')], dependencies=[])
     site.api('standards', dict(preview, site=bad, localRules=[rule]), '未满足业务规则')
-    forged = dict(preview, application='齐套投料台', role='operator', action=site.model['actions'][0],
-                  transition=site.model['applications'][0]['transitions'][0])
+    edge = dict(action=site.model['actions'][0], transition=site.model['applications'][0]['transitions'][0])
+    target = dict(preview, application='齐套投料台', role='operator')
+    site.api('standards/compose', dict(target, **edge), 'missing field')
+    forged = dict(target, changes=[edge])
     site.api('standards/compose', forged, '不能覆盖标准')
     site.api('standards/compose', dict(forged, application='本地替代'), '不能覆盖标准')
     assert site.api('standards') == site.catalog and site.status()['seq'] == 0

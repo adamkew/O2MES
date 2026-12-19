@@ -17,7 +17,7 @@ from ledger import audit, connect, encode, enqueue, initialize, metrics, snapsho
 from policy import Refused, authenticate, authorize, identifier, load_accounts, permissions, require, translate, workspace_for
 from relay import Relay, Unavailable
 from station import work, dispatches
-from workflow import application, release
+from workflow import release
 
 
 def query(db, relay, actor, path, params):
@@ -42,8 +42,6 @@ def query(db, relay, actor, path, params):
         require(role in ("edge", "operator", "inspector") and person.get("resource"),
                 "assigned resource required", 403)
         return dispatches(relay, person)
-    if path == "/application":
-        return application(db, relay, actor)
     if path in ("/events", "/audit"):
         raw = params.get("after", ["0"])[0]
         require(re.fullmatch(r"[0-9]{1,18}", raw), "invalid cursor")
@@ -77,8 +75,6 @@ def query(db, relay, actor, path, params):
 
 
 def submit(db, relay, actor, path, body):
-    if path == "/application":
-        return 200, application(db, relay, actor, body)
     if path == "/qualify":
         return 200, release(db, relay, actor, path, body)
     if path in ("/publish", "/rollback"):

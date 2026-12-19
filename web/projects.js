@@ -2,7 +2,7 @@ import {startProject,derivationSummary} from './derivation.js'
 import {$,esc,svg} from './ui.js'
 
 const params=new URLSearchParams(location.search)
-const id=location.hash==='#factory'?'factory':params.get('project')||'factory'
+const id=params.get('project')||'factory'
 let project
 export const workspace=()=>project
 export const isFactory=()=>project?.family==='factory'
@@ -20,9 +20,7 @@ export async function api(path,body,projectKey=id) {
     const received=performance.now()
     const reply=await response.json()
     if(path==='/api/live'&&body?.query&&reply.ok){
-      // Local Studio builds predating the timing header share the browser host.
-      const local=location.hostname==='127.0.0.1'||location.hostname==='localhost'
-      const server=Number(response.headers.get('X-O2MES-Time-Ms'))||(local?performance.timeOrigin+received:0)
+      const server=Number(response.headers.get('X-O2MES-Time-Ms'))
       if(server>0)observations.set(reply,{server,received})
     }
     return reply
@@ -75,10 +73,10 @@ const basic=name=>({
     (route "主路线" (step "加工" "M-01" 10000)))`,
   selected:'main',cases:[{id:'main',title:'主场景',scenario:'(scenario (at 0 "start" (release "WO-001" "主路线")))'}]
 })
-const bundle=()=>({format:'o2mes-project/1',name:project.name,source:project.source,asset:project.template||undefined,
+const bundle=()=>({format:'o2mes-project/2',name:project.name,source:project.source,asset:project.asset||undefined,
                     selected:project.selected,cases:project.cases,derivation:project.derivation||undefined})
 export async function projects(modal,fail,run,startFactory=false) {
-  const {name,family,source,selected,cases}=project
+  const {name,family}=project
   const picker=$('dialog')
   const error=message=>{if(picker.open)$('problem').textContent=message}
   async function save(body,path='/api/projects'){
@@ -91,16 +89,14 @@ export async function projects(modal,fail,run,startFactory=false) {
   }
   const form=(title,body,ok,handler)=>modal(title,body+'<p>已有项目的生产数据和历史记录会保留。</p>',ok,
     data=>{const name=data.projectName.trim();if(name)handler(name,data);else error('请输入项目名称')})
-  async function create(){
-    const catalog=await api('/api/templates')
-    if(!catalog.ok)return error(catalog.error)
-    startProject({modal,nameField,project,projects:data.projects,templates:catalog.templates,api,save,error,basic})
+  function create(){
+    startProject({modal,nameField,project,projects:data.projects,api,save,error,basic})
     if(startFactory)picker.querySelector('[name=start][value=new-factory]').click()
   }
   function importFile(){
     form('导入制造项目',nameField()+`<label>项目包或模型文件<input name="file" type="file" accept=".json,.scm" required></label>
       <label id="scene-file" hidden>与模型配套的仿真场景<input name="script" type="file" accept=".scm"></label>
-      <p>项目包包含制造模型、应用模型与场景。导入参考工厂项目会重新绑定本机的验收标准。导入单独的 SCM 模型时请同时选择场景文件。</p>`,'校验并导入',
+      <p>项目包包含工厂或路线模型与场景。制造业务应用随工厂模型一起导入。导入参考工厂项目会重新绑定本机的验收标准。导入单独的 SCM 模型时请同时选择场景文件。</p>`,'校验并导入',
       async(name,d)=>{
         try{
           const text=await d.file.text()
@@ -108,9 +104,8 @@ export async function projects(modal,fail,run,startFactory=false) {
             return save({name,source:text,selected:'main',cases:[{id:'main',title:'导入场景',scenario:await d.script.text()}]})
           }
           const pkg=JSON.parse(text)
-          if(pkg.format!=='o2mes-project/1')return error('无法识别项目包格式')
-          return save({name,source:pkg.source,cases:pkg.cases,selected:pkg.selected,application:pkg.application,
-                       asset:pkg.asset,derivation:pkg.derivation})
+          if(pkg.format!=='o2mes-project/2'||!pkg.source)return error('无法识别项目包格式')
+          return save({...pkg,name})
         }catch{error('无法读取文件，请检查格式与编码')}
       })
     picker.querySelector('[name=file]').onchange=e=>{
@@ -156,11 +151,7 @@ export async function projects(modal,fail,run,startFactory=false) {
       case 'rename':return form('重命名项目',nameField(name)+'<p>只修改项目显示名称，模型名称保持不变。</p>',
         '保存名称',name=>save({name,expected:project.generation},'/api/rename'))
       case 'copy':return form('复制制造项目',nameField(name+' · 副本'),'复制并打开',name=>save({name,copy:id}))
-      case 'package':{
-        const application=await api('/api/application')
-        if(!application.ok)return error(application.error)
-        return download(name+'.o2mes.json',JSON.stringify({...bundle(),application:application.model},null,2))
-      }
+      case 'package':return download(name+'.o2mes.json',JSON.stringify(bundle(),null,2))
       case 'model':return download(family+'.scm',run.source)
       case 'scenario':return download('scenario.scm',run.scenario)
     }

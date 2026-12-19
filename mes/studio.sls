@@ -3,12 +3,12 @@
   (import (chezscheme) (swish db) (swish json)
           (only (swish erlang) erlang:now match)
           (only (swish io) path-combine)
-          (mes application) (mes derivation) (mes governance) (mes assets) (mes metamodel) (mes representation) (mes model) (mes protocol)
-          (mes journal) (only (mes shadow run) shadow-catalog) (mes analysis) (mes live) (mes calendar) (mes projects) (mes workbench) (mes production)
+          (mes derivation) (mes governance) (mes metamodel) (mes representation) (mes protocol)
+          (only (mes shadow run) shadow-catalog) (mes calendar) (mes projects) (mes workbench) (mes production)
           (mes shadow evidence) (mes shadow experiment)
-          (only (mes factory model) factory-schema compile-factory)
+          (only (mes factory model) factory-schema)
           (mes factory standard-work)
-          (only (mes factory service) factory-simulate factory-study))
+          (only (mes factory service) factory-study))
 
   ;; The canvas and text editor go through the same compiler. JSON is only
   ;; a representation of the model, never an alternate process definition.
@@ -109,13 +109,6 @@
          (json:extend-object (project-preview id path (project-model source) scenario #t) [scene scene]))]
       [,_ (error 'studio "simulation not found" id)]))
 
-  (define (live-request port body)
-    (when (> (bytevector-length (string->utf8 body)) 65536)
-      (error 'studio "live request exceeds 64 KiB"))
-    (parse-request body)
-    (guard (e [else (json-error "生产服务连接失败，请先核对现场状态")])
-      (send-request port body)))
-
   (define (failure e)
     (json-error
       (if (and (condition? e) (message-condition? e))
@@ -123,20 +116,7 @@
             (call-with-string-output-port (lambda (p) (display-condition e p))))
           "无法完成请求，请检查模型与仿真数据")))
 
-
-  (define (factory-preview obj study?)
-    (let* ([f (compile-factory (read-one (open-input-string (field obj 'source)) "factory"))]
-           [scenario (read-scenario-port (open-input-string (field obj 'scenario)) "scenario")])
-      (if study? (factory-study f scenario (json:ref obj 'asset #f)) (factory-simulate f scenario ":memory:"))))
-
-  (define (make-studio-handler model-path scenario-path data-dir live-port . controls)
-    (define m (read-model model-path))
-    (define scenario
-      (call-with-port
-        (open-file-input-port scenario-path (file-options) (buffer-mode block)
-                              (make-transcoder (utf-8-codec) 'none 'raise))
-        get-string-all))
-    (define preview (delay (run-scenario "" ":memory:" m scenario #f)))
+  (define (make-studio-handler m scenario data-dir writer)
     (define index (open-index data-dir))
     (define (handle method path body)
       (guard (e [else (failure e)])
@@ -144,8 +124,6 @@
           ;; Local lab sessions have no project ID. Never expose them on the production gateway.
           [(and (not production?) (eq? method 'GET) (equal? path "/api/shadow"))
            (shadow-catalog (or (getenv "O2MES_SHADOW_DIR") ".runtime/shadow"))]
-          ;; The original, unscoped example URL retains the first catalog entry.
-          [(and (eq? method 'GET) (equal? path "/api/factory")) (car templates)]
           [(equal? path "/api/projects")
            (case method
              [(GET) (list-projects index)]
@@ -162,13 +140,13 @@
                 (dispatch method (string-append "/api" (substring path i (string-length path)))
                           body (find-project index (substring path 14 i)))]
                [else (loop (+ i 1))]))]
-          [else (dispatch method path body (find-project index "default"))])))
+          [else (json-error "unknown API")])))
     (define (dispatch method path body project)
       (define id (field project 'id))
       (define family (field project 'family))
       (define (read-input obj key) (require-family project (project-model (field obj key))))
       (define (control msg)
-        ((car controls)
+        (writer
           (if (equal? id "default") msg
               (list 'project id (field project 'initial) (field project 'script) msg))))
       (define (deployment obj command)
@@ -207,27 +185,13 @@
              [(and (> (string-length path) 14) (equal? (substring path 0 14) "/api/releases/"))
               (control (list 'archive (string->number (substring path 14 (string-length path)))))]
              [(equal? path "/api/routes") (route-options project)]
-             [(equal? path "/api/factory")
-              (if (equal? family "factory") (json:extend-object project [ok #t])
-                  (json-error "当前项目是工艺路线"))]
-             [(equal? path "/api/application") (application! index id #f #f)]
              [(equal? path "/api/standards") (standard-index project)]
              [(equal? path "/api/standards/active")
               (unless (equal? family "factory") (error 'studio "工序标准只适用于工厂项目"))
               (let ([active (control '(active))])
                 (if (field active 'ok) (standard-index project active) active))]
-             [(equal? path "/api/templates") (template-list)]
              [(equal? path "/api/metamodel")
               (schema-info (if (equal? family "factory") factory-schema manufacturing))]
-             [(equal? path "/api/project")
-              (json:extend-object (project-compiled (project-model (field project 'initial)))
-                [scenario (field project 'script)])]
-             [(member path '("/api/example/review" "/api/example/retest"))
-              (json:extend-object
-                (compiled (read-model (if (equal? path "/api/example/review")
-                                          "examples/review.scm" "examples/retest.scm")))
-                [scenario (call-with-input-file "examples/review-shift.scm" get-string-all)])]
-             [(equal? path "/api/preview") (if (equal? id "default") (force preview) (workspace))]
              [(equal? path "/api/runs") (list-runs index id)]
              [(and (>= (string-length path) 10) (string=? "/api/runs/" (substring path 0 10)))
               (load-run data-dir index id (substring path 10 (string-length path)))]
@@ -245,8 +209,11 @@
                     [derivation trace] [cases cases])))]
              [(equal? path "/api/rename") (rename-project! index project (parse-json body))]
              [(equal? path "/api/draft") (save-draft! index project (parse-json body))]
-             [(equal? path "/api/factory") (factory-preview (parse-json body) #f)]
-             [(equal? path "/api/factory-study") (factory-preview (parse-json body) #t)]
+             [(equal? path "/api/factory-study")
+              (unless (equal? family "factory") (error 'studio "资源对比只适用于工厂项目"))
+              (let ([obj (parse-json body)])
+                (factory-study (read-input obj 'source)
+                  (read-scenario-port (open-input-string (field obj 'scenario)) "scenario") (field obj 'asset)))]
              [(equal? path "/api/compile") (compile-request project (parse-json body))]
              [(equal? path "/api/standards") (trial-standard project (parse-json body))]
              [(equal? path "/api/standards/upgrade") (trial-upgrade project (parse-json body))]
@@ -263,9 +230,6 @@
                             (and (hashtable-contains? obj 'baseline)
                                  (read-input obj 'baseline))))]
              [(equal? path "/api/simulate") (save-run data-dir index project (parse-json body))]
-             [(equal? path "/api/application")
-              (application! index id (parse-json body)
-                (lambda () (control (render-json (json:make-object [query "status"])))))]
              [(equal? path "/api/qualify")
               (let* ([obj (parse-json body)] [m (release-input obj)])
                 (qualify! index project obj m control))]
@@ -285,14 +249,12 @@
               (let ([reply (control (list 'forecast (parse-json body)))])
                 (if (procedure? reply) (reply) reply))]
              [(equal? path "/api/live")
-              (cond [(null? controls) (live-request live-port body)]
-                    [(> (bytevector-length (string->utf8 body)) 65536) (json-error "live request exceeds 64 KiB")]
-                    [else (control body)])]
+              (if (> (bytevector-length (string->utf8 body)) 65536)
+                  (json-error "live request exceeds 64 KiB") (control body))]
              [else (json-error "unknown API")])]
           [else (json-error "unsupported method")]))
     (init-projects! index m scenario)
     (init-gates! index)
-    (init-applications! index)
     (when production?
       (let ([rows (transaction index
                     (execute "CREATE TABLE IF NOT EXISTS commissions(
@@ -302,7 +264,7 @@
                     (execute "SELECT c.project,p.initial,p.script,c.revision,c.journal
                               FROM commissions c LEFT JOIN projects p ON c.project=p.id
                               WHERE c.revision=(SELECT MAX(revision) FROM commissions WHERE project=c.project)"))])
-        (unless (eq? 'ready ((car controls) (list 'bootstrap rows)))
+        (unless (eq? 'ready (writer (list 'bootstrap rows)))
           (error 'studio "生产项目核对失败，请恢复完整备份"))))
     (case-lambda
       [() (db:stop index)]

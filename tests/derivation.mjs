@@ -1,4 +1,4 @@
-// Walk from the Studio route designer to a v7 project, without writing to a
+// Walk from the Studio route designer to a factory, without writing to a
 // user database. The source selection must also work from a different tab.
 import assert from 'node:assert/strict'
 import {mkdtemp,mkdir,readFile,rm} from 'node:fs/promises'
@@ -35,10 +35,10 @@ try{
   await el('.station').first().waitFor()
   await create()
   assert.equal(await field('route').locator('option').count(),3)
-  await el('[name=start][value=factory]').check()
-  assert.equal(await field('template').locator('option').count(),2)
+  await el('[name=start][value=copy]').check()
+  assert.deepEqual(await field('copy').locator('option').evaluateAll(xs=>xs.map(x=>x.value)),['default','review','retest','factory','smt'])
   await el('[name=start][value=route]').check()
-  assert.equal(await field('template').locator('option').count(),3)
+  assert.equal(await field('copy').count(),0)
   await el('[name=start][value=derive]').check()
   await el('#try-route').waitFor()
   await field('projectName').fill('传动轴试制车间')
@@ -82,7 +82,8 @@ try{
   const file=join(dir,'trial.o2mes.json')
   await (await exported).saveAs(file)
   const pkg=JSON.parse(await readFile(file,'utf8'))
-  assert.equal(pkg.format,'o2mes-project/1')
+  assert.equal(pkg.format,'o2mes-project/2')
+  assert.ok(!('application' in pkg))
   assert.equal(pkg.source,before.source)
   assert.deepEqual(pkg.derivation,trace)
   assert.match(pkg.derivation.routeSource,/传动轴加工/)
@@ -147,7 +148,7 @@ try{
   await el('#trial-mapping summary').click()
   await el('#trial-mapping:has-text("现场绑定确认单号")').waitFor()
   assert.deepEqual(errors,[])
-  console.log('Studio route selection, scoped templates, explicit branch mapping, trial, trace, playback and 3-scene package round-trip passed')
+  console.log('Studio route selection, project reuse, explicit branch mapping, trial, trace, playback and 3-scene package round-trip passed')
 }finally{
   await browser?.close()
   lines.close()

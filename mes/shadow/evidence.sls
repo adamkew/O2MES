@@ -179,7 +179,7 @@
       (with-db [db file SQLITE_OPEN_READONLY]
         (define (sql query . args) (apply execute-sql db query args))
         (sql "BEGIN")
-        (let* ([stored (scalar (sql "SELECT model FROM stream WHERE id=1 AND mode='shadow' AND schema_version=1"))]
+        (let* ([stored (scalar (sql "SELECT model FROM stream WHERE id=1 AND mode='shadow' AND schema_version=3 AND manifest=''"))]
                [frozen (call-with-input-file model get-string-all)])
           (require! (or (equal? (string-append stored "\n") frozen)
                         (equal? (read-payload stored) (read-payload frozen))) "会话与冻结模型不匹配")

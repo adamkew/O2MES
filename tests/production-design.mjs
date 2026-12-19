@@ -25,7 +25,6 @@ try {
   const wait=s=>el(s).first().waitFor()
   const click=s=>el(s).click()
   const act=s=>click(`[data-act="${s}"]:visible`)
-  const app=s=>click(`[data-app="${s}"]`)
   const submit=()=>click('#modal-form button[type=submit]')
   const close=()=>click('dialog .tool[data-act=close]')
   const shot=name=>page.screenshot({path:'test-results/'+name+'.png'})

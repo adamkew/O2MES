@@ -1,5 +1,5 @@
 (library (mes engine)
-  (export replay-kernel replay-shadow-batches replay-journal restore-kernel restore-engine engine-state engine-recovered-seq checkpoint! submit! receipt-duplicate? receipt-first
+  (export replay-kernel replay-live-prefix replay-shadow-batches replay-journal restore-kernel restore-engine engine-state engine-recovered-seq checkpoint! submit! receipt-duplicate? receipt-first
           receipt-last receipt-time receipt-dispatches)
   (import (chezscheme) (mes model) (mes plan) (mes domain) (mes journal))
 
@@ -35,6 +35,11 @@
     (check-journal! db datum mode)
     ((if (eq? mode 'shadow) replay-shadow-batches recover-batches)
      initial sequence advance observe (journal-history db)))
+
+  (define (replay-live-prefix datum initial sequence advance db through)
+    (check-journal! db datum 'live)
+    (let ([batches (journal-prefix db through)])
+      (values (recover-batches initial sequence advance (lambda args (void)) batches) batches)))
 
   (define (replay-shadow-batches initial sequence advance observe batches)
     (recover-batches initial sequence advance

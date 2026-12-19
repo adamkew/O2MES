@@ -70,8 +70,12 @@ def trial(studio, folder, key):
         live("device-frame-v2", *holder, phase, "-", 0, "Waiting", phase, "-", 0, "-", phase, *route)
     live("ack", token)
     live("begin-work", token)
+    queued, = live()['runs']
+    assert queued['device_controlled'] and queued['phase'] == 'permitted' and queued['equipment_state'] == 'Starting'
     live("device-frame-v2", *holder, "start", "P01", 1, "Executing", "移载", "-", 0, "-", "START", *route)
+    live('suspend', token, 'internal')
     live("lost", token)
+    assert live()['runs'][0]['previous'] == 'paused'
     epoch = live()["runs"][0]["epoch"]
     live("device-discrepancy", token, epoch, "conflict", "P02", "EXC")
     people = {name: dict(role=role, resource=who, token_sha256=sha256(SECRETS[name].encode()).hexdigest())

@@ -1,8 +1,8 @@
 (scenario
   (at 0 "inventory" (count-stock "L" "原料" 11 "件" "E4"))
   (at 1 "correct" (reconcile "L" "E4" "复点确认短少一件"))
-  (at 2 "out" (move-stock "L" "原料" "周转" "E4"))
-  (at 3 "back" (move-stock "L" "周转" "原料" "E4"))
+  (at 2 "out" (move-stock "L" "原料" "周转" "E4" 11))
+  (at 3 "back" (move-stock "L" "周转" "原料" "E4" 11))
   (at 10 "release" (release-job "J1"))
   (at 15 "fault" (open-repair "R1" "PM" 50 "振动异常"))
   (at 16 "tech" (start-repair "R1" "E3"))

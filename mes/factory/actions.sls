@@ -69,12 +69,12 @@
         ;; action requirements; the remaining names are transition guards.
         (let* ([roots (get (get a 'predicate) 'roots)]
                [lot (lot-of s (car (get r 'members)))]
-               [observed (if (null? (factory-apps f)) next
-                   (put next 'app_observations
+               ;; A future release may be the first one to consume this fact.
+               [observed (put next 'app_observations
                      (cons (row 'seq (+ 1 (get next 'seq)) 'time_ms (get s 'time) 'job (get lot 'order)
                                 'wip (get lot 'id) 'actor actor 'token token
                                 'link (component-ref (get r 'control) (get lot 'recipe) (operation-name (op-of f lot)) a))
-                           (get next 'app_observations))))])
+                           (get next 'app_observations)))])
           (apply emit observed 'operation-applied (car (get r 'members)) token (get app 'id) id (get a 'revision)
                  (get r 'state) to actor (get a 'event) (length roots)
                  (append roots (get (get a 'guard) 'roots)))))))

@@ -67,7 +67,7 @@ def audit(result, compiled):
 def scenarios(api, workspace, compiled):
     cases = workspace["project"]["cases"]
     catalog = json.loads((EXAMPLES.parent / "catalog.json").read_text())
-    expected = next(t["expectations"] for t in catalog["templates"] if t["id"] == "factory")
+    expected = next(t["expectations"] for t in catalog["factories"] if t["id"] == "factory")
     assert [c["id"] for c in cases] == [e[0] for e in expected]
     # A controlled operation cannot silently fall back to pool eligibility.
     unbound = deepcopy(compiled["model"])

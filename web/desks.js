@@ -75,7 +75,8 @@ const build=(run)=>{
     ${card('01　产品与工艺',factory?'核对产品、物料清单和制造路线。':'按路线编辑工序和资源需求。',factory?task('fac-page','物料与工艺','bom',true):task('back','工艺建模','',true))}
     ${card('02　资源与空间','配置设备、工位、能力及项目字段。',(factory?task('fac-page','制造空间','layout',true):'')+task('schema','元模型与对象'))}
     ${card('03　工序与质量','检查节拍、合格去向、等待约束和返工。',task('behavior','编辑工序规则')+(factory?task('fac-page','语义验证','semantics',true):''))}
-    ${card('04　岗位与应用',factory?'设计工单单据、状态图、岗位与页面；用本站工序和实绩做全应用试制。':'配置独立表单和条件动作。',(factory?task('business-designer','制造业务应用设计器')+task('standard-work','标准库与作业设计')+task('compose-action','组合制造动作')+task('case-board','质量审理应用'):'')+task('designer',factory?'独立表单应用':'设计应用'))}
+    ${factory?card('04　岗位与应用','设计工单单据、状态图、岗位与页面；用本站工序和实绩做全应用试制。',task('business-designer','制造业务应用设计器')+task('standard-work','标准库与作业设计')+task('compose-action','组合制造动作')+task('case-board','质量审理应用'))
+      :card('04　从路线建厂','建立工厂项目并配置岗位后，再设计制造业务应用。',task('project','新建或选择项目'))}
     ${card('05　验证实验','选择对照输入，定位交付和事件差异。',task('validation','设计实验')+(factory?task('study','增配对比'):'')+task('scenario','编辑场景'))}
     ${card('06　发布前复核','核对草稿事件，再用页面顶部的发布入口检查版本和在制影响。',task('desk','核对草稿事件','draft'))}
     </div>`
@@ -92,7 +93,7 @@ function floor(view){
     const unit=(r.visits||[]).filter(v=>v.required>v.done)
     const specs=s.operations&&!s.execution?run.model.operations[0].specifications.filter(x=>x.recipe===lot?.recipe&&x.step===r.step):[]
     const inspection=specs.length?(specs.some(x=>!s.operations.measurements.some(m=>m.token===r.token&&m.spec===x.id))?'登记实测':'提交处置'):''
-    const linked=s.device_bindings?.some(x=>x.machine===r.machine)
+    const linked=r.device_controlled
     const cycle=s.device_cycles?.find(x=>x.token===r.token)
     const running=r.state==='running'
     const missing=running&&(unit.length>0||(r.awaiting_release&&!r.independent))
@@ -115,6 +116,7 @@ function floor(view){
       if(cycle?.phase==='complete')reasons.push('设备已释放，请报工')
       if(r.state==='accepted'&&cycle?.phase!=='queued')
         return card(r.step+' × '+r.qty+'　·　'+lot.order,reasons.join('　·　'),'设备确认排队后可开工')
+      if(r.phase==='permitted')return card(r.step+' × '+r.qty+'　·　'+lot.order,reasons.join('　·　'),runLabel.permitted)
       if(running&&missing)return card(r.step+' × '+r.qty+'　·　'+lot.order,reasons.join('　·　'),
         cycle?.phase==='fault'?'设备异常，已阻止报工':'等待设备完成，回执自动更新')
     }
@@ -173,7 +175,7 @@ function engine({run,mode}){
   })
   const manifest=s.manifest||run.manifest
   const attempts=(s.runs||[]).map(t=>['#'+t.token,t.members.join('、'),t.step,t.machine||'—',t.worker||'—',
-    live&&expired(run,t)?'已到期，待核对':runLabel[t.state]||t.state,t.deadline?time(t.deadline,live):'—'])
+    live&&expired(run,t)?'已到期，待核对':runLabel[t.phase]||t.phase,t.deadline?time(t.deadline,live):'—'])
   const log=run.events.slice(-20).reverse().map(({seq,time_ms,event:[verb,...args]})=>
     ['#'+seq,time(time_ms,live),executionEvents[verb]||verb,args.filter(x=>typeof x==='string'||typeof x==='number').slice(0,5).join(' · ')])
   return `<div class="desk-stats">${stat('执行事件',s.seq)}${stat(live?'当前在制':'期末在制',s.wip?.length??s.orders.length)}${stat('超期 / 按期开工',count('wait-expired')+' / '+count('wait-met'))}${stat('核实原机开工',count('machine-match'))}</div>

@@ -12,9 +12,9 @@
          [s (advance s '(schedule-job "O2MES" "J" "SGH-450" "件" 1 1 0 1200000 "壳体-A"))])
     (advance s '(release-job "J"))))
 (define (frame s machine phase piece ms ref)
-  (send s 'device-frame-v1 machine "J" "@B1" phase piece ms
+  (send s 'device-frame-v2 machine "J" "@B1" phase piece ms
         (cond [(equal? phase "complete") "Idle"] [(equal? phase "fault") "Stopped"]
-              [(zero? ms) "Waiting"] [else "Executing"]) "sample" "-" 0 "-" ref))
+              [(zero? ms) "Waiting"] [else "Executing"]) "sample" "-" 0 "-" ref "-" "-"))
 (define (queue s machine a b)
   (frame (frame s machine "claim" "-" 0 a) machine "queued" "-" 0 b))
 (define (begin! s) (send (send s 'ack) 'begin-work))
@@ -41,7 +41,8 @@
   (define failed (frame y "CNC1" "fault" "P1" 11 "5"))
   (define done (frame y "CNC1" "complete" "P1" 11 "5"))
   (define second (begin! (queue (send done 'finish-work) "DEB1" "6" "7")))
-  (rejected (send y 'device-frame-v1 "CNC1" "J" "@B1" "complete" "P1" 12 "Executing" "busy" "-" 0 "-" "5"))
+  (rejected (send y 'device-frame-v2 "CNC1" "J" "@B1" "complete" "P1" 12 "Executing" "busy" "-" 0 "-" "5" "-" "-"))
+  (rejected (send y 'device-frame-v2 "CNC1" "J" "@B1" "complete" "P1" 12 "Idle" "done" "-" 0 "-" "5" "X" "Y"))
   (rejected (frame y "CNC1" "sample" "P1" 9 "5"))
   (rejected (frame y "CNC1" "complete" "P2" 12 "5"))
   (rejected (frame y "CNC1" "complete" "P1" 12 "4"))

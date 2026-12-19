@@ -26,6 +26,9 @@
       (with-journals ([writer (open-live)] [other (open-live)])
         (require-file-journal! writer)
         (assert (null? (journal-history writer)))
+        (assert (not (journal-manifest writer)))
+        (assert (equal? '(#(3 "")) (transaction writer (execute "SELECT schema_version,manifest FROM stream"))))
+        (must-fail (transaction writer (execute "UPDATE stream SET manifest='{}'")))
         (assert (equal? (transaction writer (execute "PRAGMA journal_mode")) '(#("wal"))))
         ;; Fail the second insert in SQLite. Neither the first row nor the
         ;; request ID or sequence number should survive the failed transaction.

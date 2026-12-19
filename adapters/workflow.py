@@ -1,23 +1,8 @@
-"""Online-only application actions and independent model release approval."""
+"""Independent approval of a specific model release."""
 from hashlib import sha256
 
 from ledger import audit, encode
 from policy import identifier, require
-
-
-def application(db, relay, actor, body=None):
-    person = relay.people[actor]
-    roles = person.get("application_roles", [])
-    require(roles or person["role"] == "auditor", "application role required", 403)
-    if body is not None:
-        require(body.get("operation") in ("act", "create"), "unsupported application operation", 403)
-        require(body.get("actor") == actor and body.get("role") in roles, "identity or role mismatch", 403)
-    result = relay.studio("/application").request(body)
-    if body is not None:
-        with db:
-            audit(db, actor, body.get("id") if identifier(body.get("id")) else None,
-                  "/application", "applied", encode(body))
-    return result
 
 
 def release(db, relay, actor, path, body):

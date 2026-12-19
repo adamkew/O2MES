@@ -25,7 +25,7 @@ TOKEN_ACTIONS = {"ack", "begin-work", "suspend", "continue-work", "lost", "repor
                  "record-unit", "release-resource"}
 ASSIGNED = TOKEN_ACTIONS | {"invoke-operation", "consume-input", "scan-material", "bind-unit", "fit-input", "prove-program", "divert"}
 # Workspaces describe human roles only. Authentication, token ownership
-# and the release/application grants are independent of the navigation.
+# and release grants are independent of the navigation.
 OPERATIONS = json.loads(Path(__file__).with_name("operations.json").read_text(encoding="utf-8"))
 ORDER_CHANGES = set(OPERATIONS["orderChanges"])
 PERMISSIONS = {key: set(role["commands"]) for key, role in OPERATIONS["roles"].items()}
@@ -83,8 +83,7 @@ def load_accounts(path):
         require(isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest)
                 and digest not in hashes, "invalid or duplicate token digest")
         hashes.add(digest)
-        roles, grants = person.get("application_roles", []), person.get("release", [])
-        require(isinstance(roles, list) and all(identifier(x) for x in roles), "invalid application roles")
+        grants = person.get("release", [])
         require(isinstance(grants, list) and all(x in ("qualify", "publish", "rollback") for x in grants),
                 "invalid release grants")
         if "resource" in person or role in {"edge", "operator"}:

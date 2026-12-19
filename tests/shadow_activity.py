@@ -1,12 +1,11 @@
 """Reconstruct physical intervals from Docker exports independently of Scheme."""
 from collections import Counter
 import json
-from pathlib import Path
 import shlex
 import sqlite3
 
 
-def check_activity(source, output, report):
+def check_activity(source, output, report, journal):
     file = output / ("simulation" if source == "synthetic" else "")
     rows = [json.loads(line) for path in file.glob("*.jsonl") for line in path.open()]
     rows.sort(key=lambda e: e["event_sequence"])
@@ -136,9 +135,8 @@ def check_activity(source, output, report):
     assert not report["issues"], report["samples"]
     assert Counter(report["activity"]) == totals, (totals, report["activity"])
     assert totals["closed"] == report["counts"].get("native", 0)
-    path = Path(".runtime/shadow") / report["session"] / "journal.db"
     actual = []
-    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as db:
+    with sqlite3.connect(journal.resolve().as_uri() + "?mode=ro", uri=True) as db:
         for kind, raw in db.execute("""SELECT kind,payload FROM events WHERE kind IN
             ('resource-claimed','resource-released','visit-opened','visit-closed',
              'visit-unit','transfer-loaded','transfer-unloaded','transfer-handoff','dispatched') ORDER BY seq"""):

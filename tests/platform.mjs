@@ -1,5 +1,6 @@
 // Studio integration from a clean data directory. Chrome drives the same
-// controller that serves both factories, including the generated task form.
+// controller that serves both reference factories. The platform also drives
+// business-app.mjs for generated task forms on controlled production lines.
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
@@ -25,7 +26,6 @@ try {
   const wait=s=>el(s).first().waitFor()
   const click=s=>el(s).click()
   const act=s=>click(`[data-act="${s}"]:visible`)
-  const app=s=>click(`[data-app="${s}"]`)
   const submit=()=>click('#modal-form button[type=submit]')
   const close=()=>click('dialog .tool[data-act=close]')
   const shot=name=>page.screenshot({path:'test-results/'+name+'.png'})
@@ -55,14 +55,6 @@ try {
   await wait('#fac-kpi strong:has-text("隔离 2 台")')
   await selectScene('E01')
   await wait('#fac-kpi strong:has-text("12 / 12")')
-  await act('designer')
-  await wait('#app-version')
-  await el('[data-field="1"] [name=name]').fill('来料批号')
-  await el('[data-action="1"] [name=name]').fill('提交隔离复核')
-  await shot('application-model')
-  await app('publish')
-  await wait('#app-version:has-text("v2")')
-  await close()
   await act('releases')
   const draft=page.waitForResponse(r=>r.url().endsWith('/smt/draft'))
   await act('bump')
@@ -83,28 +75,6 @@ try {
   await close()
   await click('[data-act=mode][data-arg=live]')
   await wait('#studio.live')
-  await act('designer')
-  await wait('#app-role')
-  assert.equal(await el('[data-app=design]').count(),0)
-  await el('#app-role').selectOption('操作员')
-  await el('#app-actor').fill('操作甲')
-  await el('#app-id').fill('NC-1')
-  await el('[data-input=来料批号]').fill('WIRE-23')
-  await el('[data-input=不合格数]').fill('1')
-  await el('[data-input=来源]').selectOption('巡检')
-  await app('create')
-  await wait('.ad-notice:has-text("NC-1")')
-  await el('#app-role').selectOption('质检员')
-  await el('#app-actor').fill('质检乙')
-  await wait('[data-record="NC-1"]')
-  assert.equal(await el('[data-task]').count(),1)
-  await el('[data-record="NC-1"] [name=reason]').fill('待查来料批号')
-  await shot('application-task')
-  await click('[data-task="提交隔离复核"]')
-  await wait('.ad-notice:has-text("待处置")')
-  await app('audit')
-  await wait('[data-audit="NC-1"]:has-text("质检乙")')
-  await close()
   await act('forecast')
   await submit()
   await wait('#forecast-report:has-text("两个方案耗时相同")')
@@ -121,7 +91,7 @@ try {
   const status=await (await page.request.post(origin+'/api/projects/smt/live',{data:{query:'status'}})).json()
   assert.equal(status.seq,0)
   assert.deepEqual(issues,[])
-  console.log('Chrome • precision → SMT • generated forms, roles, independent review, 13-case release, isolated live forecast passed')
+  console.log('Chrome • precision → SMT • independent review, 13-case release, isolated live forecast passed')
 } catch(e){
   if(page){
     console.error(issues, (await page.locator('dialog').innerText().catch(()=>'' )).slice(-360))

@@ -1,10 +1,14 @@
 (import (swish imports) (swish mat) (tests support) (mes journal)
-        (only (mes factory model) read-factory factory-datum)
+        (only (mes factory model) read-factory factory-datum factory-ir factory-apps)
         (only (mes factory manifest) factory-package))
 
 ;; Optional device declarations change the IR, never the factory language.
 (mat factory-single-schema-with-and-without-devices (factory manifest)
-  (define (package path) (factory-package (read-factory path)))
+  (define (package path)
+    (let* ([f (read-factory path)] [p (factory-package f)])
+      (assert (equal? (read (open-input-string (json:ref p 'ir "")))
+                      (list 'factory-ir (factory-ir f) (factory-apps f))))
+      p))
   (define line (package "examples/factory/electronics-line.scm"))
   (define current (json:ref line 'manifest #f))
   (assert (= 21 (json:ref current 'metamodel #f)))
@@ -16,14 +20,14 @@
           (lambda (key) (assert (equal? (json:ref current key #f) (json:ref manifest key #f))))
           '(metamodel compiler rules runtime))
         (assert (not (equal? (json:ref current 'digest #f) (json:ref manifest 'digest #f))))))
-    '("examples/factory/precision.scm" "examples/smt/electronics.scm")))
+    '("examples/factory/precision.scm" "examples/smt/electronics.scm" "examples/business/variance.scm")))
 
 ;; A fresh factory journal must bind the executable artifacts, even with
 ;; no events whose replay could expose a substituted interpreter or IR.
 (mat factory-empty-stream-has-immutable-artifacts (factory manifest)
   (define model (factory-datum (read-factory "examples/factory/precision.scm")))
   (with-journals ([db (open-journal ":memory:" model 'simulation)])
-    (assert (equal? '(#(2)) (transaction db (execute "SELECT schema_version FROM stream"))))
+    (assert (equal? '(#(3)) (transaction db (execute "SELECT schema_version FROM stream"))))
     (let* ([text (vector-ref (car (transaction db (execute "SELECT manifest FROM stream"))) 0)]
            [package (json:string->object text)]
            [manifest (json:ref package 'manifest #f)])
@@ -39,11 +43,10 @@
         (execute "DROP TRIGGER immutable_stream")
         (execute "UPDATE stream SET manifest=?" (json:object->string package)))
       (assert (guard (e [else #t]) (check-journal! db model 'simulation) #f))
-      ;; Removing all manifest metadata must not let semantic extensions
-      ;; pass for an older journal, even when its source is byte-identical.
-      (transaction db
-        (execute "UPDATE stream SET schema_version=1")
-        (execute "ALTER TABLE stream DROP COLUMN manifest"))
+      ;; A factory cannot masquerade as a route with an empty package.
+      (transaction db (execute "UPDATE stream SET manifest=''"))
+      (assert (guard (e [else #t]) (check-journal! db model 'simulation) #f))
+      (transaction db (execute "UPDATE stream SET schema_version=2,manifest=?" text))
       (assert (guard (e [else #t]) (check-journal! db model 'simulation) #f)))))
 
 (mat ontology-revision-is-bound-independently (factory manifest)

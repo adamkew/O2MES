@@ -51,7 +51,7 @@ make studio
 | `electronics/feeder-v2` | 一个需扫描的安装位，核对站位、来源和实物 UID；转机后需重新核验程序，原装配不重复投料 | 不用 FIFO 分配冒充装配扫码，不把旧设备参数带到新设备。不是任意多站位供料器 |
 | `quality/sampling-v1` | 抽检出现不合格件时锁定全检，测齐后处置。重检继承覆盖要求，不继承旧读数 | 抽样通过不代表逐件实测。两厂正常场景未触发升级；[法兰异常场景](../examples/business/escalation.scm)才演示 9 件放行、1 件返工 |
 
-旧的 `production/identity-v1`、`electronics/feeder-v1` 保留原来的一次开工语义，仅供 `use-library` 导入。新增续作转换使用 v2，旧源码重新编译时不会自动得到新的作业权限。两个版本有同名定义，不能混在同一项目内导入。
+单件身份和电子上料统一使用 v2，分别覆盖首次开工和原件续作。扫码投料仍有两版可选：v2 额外要求在制条码和点数凭据，工厂须显式批准升级。
 
 ## 组合本站动作
 
@@ -221,7 +221,7 @@ make test-standards   # 标准契约、SMT 返工换机、Studio / 网关、Chro
 make test-business    # 连同通用 DSL、实绩、检验和设备凭据回归
 ```
 
-项目接口前缀 `/api/projects/<id>`：`GET /standards` 返回草稿和目录，`GET /standards/active` 返回当前发布绑定；`POST /standards` 接收 `expected`、`recipe`、`step`、`site`、可选 `localRules` 和 `scenario`，从服务端取标准并在内存日志试制。`GET /standards` 还返回 `capabilities`、`supersedes`、`protocols`、`protocolBindings`。`POST /standards/protocol` 接收 `expected`、`recipe`、`step`、`id`、`scenario`，配送另需 `point`、`exchange`；必须覆盖该工序的配送实耗或首件放行并履约。`POST /standards/compose` 接收工序、应用名、授权、`changes: [{action, transition, guard?}, ...]` 和试制输入，兼容原单动作格式。`POST /standards/upgrade` 接收 `expected`、`from` 和 `to`（均含 `id`、`digest`）及 `scenario`，从服务端目录生成升级候选。以上试制接口仅返回候选模型，**不会保存草稿或发布**。生产数据迁移边界见 [DSL 版本说明](business-dsl.md#库模型版本与发布)。
+项目接口前缀 `/api/projects/<id>`：`GET /standards` 返回草稿和目录，`GET /standards/active` 返回当前发布绑定；`POST /standards` 接收 `expected`、`recipe`、`step`、`site`、可选 `localRules` 和 `scenario`，从服务端取标准并在内存日志试制。`GET /standards` 还返回 `capabilities`、`supersedes`、`protocols`、`protocolBindings`。`POST /standards/protocol` 接收 `expected`、`recipe`、`step`、`id`、`scenario`，配送另需 `point`、`exchange`；必须覆盖该工序的配送实耗或首件放行并履约。`POST /standards/compose` 接收工序、应用名、授权、`changes: [{action, transition, guard?}, ...]` 和试制输入。即使只新增一个动作，也必须使用 `changes` 数组。`POST /standards/upgrade` 接收 `expected`、`from` 和 `to`（均含 `id`、`digest`）及 `scenario`，从服务端目录生成升级候选。以上试制接口仅返回候选模型，**不会保存草稿或发布**。生产数据迁移边界见 [DSL 版本说明](business-dsl.md#库模型版本与发布)。
 
 审理应用使用同一项目作用域。`GET /standards` 和 `GET /standards/active` 另返回 `caseGraph` 与 `caseStandard`；`POST /standards/review` 接收草稿代次 `expected`、`policy` 与 `scenario`。服务端只替换本站审理配置，不接受自定义图或放行脚本。必须履约、全部结案，且实际办理过调查、实测、提议、复核、结案以及所有修改的节点，才返回可保存候选和 `coverage`。节点覆盖不等于所有处置分支均经过测试。见[审理内核](../mes/factory/nonconformance.sls)、[应用设计器](../web/case-designer.js)、[岗位页面](../web/case-board.js)及[专项验收](../tests/factory-review.ms)。
 

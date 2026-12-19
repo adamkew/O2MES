@@ -23,7 +23,7 @@ TABLES = {
                  "failed pass supersedes time_ms"),
     "decisions": (("token",), "lot reference action actor time_ms"),
     "components": (("serial", "slot"), "finished_lot sku lot ordinal sources reference held scrapped"),
-    "erp": (("key",), "seq good held_qty scrapped_qty deliverable_qty shortage_qty makeup_qty uncovered_qty"),
+    "erp": (("key",), "seq good held_qty scrapped_qty deliverable_qty shortage_qty makeup_qty makeup_available_qty uncovered_qty"),
 }
 
 

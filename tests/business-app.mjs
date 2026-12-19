@@ -71,7 +71,14 @@ try{
   await btn('tab:5');await btn('add:calculations');await prop('id',1).fill('delta');await prop('label').fill('刀具差额')
   await prop('operator').selectOption('-');await prop('fact').selectOption('sum');await prop('fact',1).selectOption('entry')
   assert.equal(await prop('field').inputValue(),'字段2');assert.equal(await prop('field',1).inputValue(),'received')
-  await btn('tab:1');await btn('edge:1');await btn('add:tests');await prop('fact',1).selectOption('result')
+  // A temporary duplicate while editing the tool code must not move the
+  // quantity guard or its calculation to that code.
+  await btn('tab:0');const toolCode=prop('id',3)
+  assert.equal(await toolCode.inputValue(),'字段1')
+  await toolCode.fill('字段2');assert.ok(await el('#ba-try').isDisabled());await toolCode.fill('tool')
+  await btn('tab:5');assert.equal(await prop('field').inputValue(),'字段2')
+  await btn('tab:1');await btn('edge:1');assert.equal(await prop('field').inputValue(),'字段2')
+  await btn('add:tests');await prop('fact',1).selectOption('result')
   await prop('compare',1).selectOption('=');await prop('value',1).fill('0')
   await btn('tab:3');await prop('layout').selectOption('stack');await prop('title',1).fill('核对刀具清单')
   await el('#ba-preview').selectOption('待签收');assert.equal(await el('.ba-page [name=answer0]').count(),1)

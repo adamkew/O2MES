@@ -28,7 +28,7 @@
     (check-resources! f s run)
     ;; On a bound station this is permission to start, not an observation
     ;; of physical processing. Only the first authenticated start consumes.
-    (update-run (if (assoc (get run 'machine) (get s 'devices)) s
+    (update-run (if (get run 'device_controlled) s
                     (begin-materials f (admit-visits f s run) (get run 'members))) run 'cause ""
                 'state "running" 'deadline #f 'finish finish 'epoch (+ 1 (get run 'epoch))
                 'boundary (car boundary) 'boundary-reason (cdr boundary)))
@@ -37,7 +37,7 @@
   ;; device evidence within this same transition.
   (define (reconnect-run f s token epoch outcome ref actor)
     (define r (execution-run s token 'verify-running))
-    (require! (and (equal? (get r 'cause) "lost") (equal? (get r 'previous) "running")
+    (require! (and (equal? (get r 'cause) "lost") (member (get r 'previous) '("running" "paused"))
                    (get r 'signal) (eqv? (get r 'epoch) epoch))
               "失联状态或中断序号已变化")
     (emit (running f s r) 'reconciled token outcome actor ref))
@@ -58,7 +58,7 @@
         [(begin-work continue-work)
          (emit (running f s r) 'started token (get r 'remaining))]
         [(suspend)
-         (let ([left (max 1 (- (get r 'finish) (get s 'time)))])
+         (let ([left (remaining-ms s r)])
            (apply emit (update-run s r 'state target 'cause (if (null? cause) "internal" (car cause))
                                    'remaining left 'boundary #f)
                   'suspended token left cause))]

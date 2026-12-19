@@ -1,6 +1,6 @@
 ;; Paths and acceptance criteria come only from the installed local catalog.
 (library (mes assets)
-  (export templates asset template-list check-facts)
+  (export reference-factories asset check-facts)
   (import (chezscheme) (swish json) (only (swish erlang) match) (mes protocol))
   ;; A correct finished count can hide a wrong BOM, skipped measurement
   ;; or missing recovery. Check the frozen case against committed facts.
@@ -23,7 +23,7 @@
          (json:ref c 'checks '())))
   (define (source relative)
     (call-with-input-file (string-append "examples/" relative) get-string-all))
-  (define (load-template t)
+  (define (load-reference t)
     (define (entry row)
       (let* ([id (car row)] [path (string-append (json:ref t 'suite #f) "/" id ".scm")]
              [script (source path)]
@@ -35,11 +35,7 @@
       (json:make-object [ok #t] [id (json:ref t 'id #f)] [name (json:ref t 'name #f)]
         [focus (json:ref t 'focus #f)] [approval (json:ref t 'approval #f)] [source (source (json:ref t 'model #f))]
         [selected (json:ref (car cases) 'id #f)] [cases cases])))
-  (define templates (map load-template (json:ref (parse-json (source "catalog.json")) 'templates #f)))
+  (define reference-factories (map load-reference (json:ref (parse-json (source "catalog.json")) 'factories #f)))
   (define (asset id)
-    (or (find (lambda (x) (equal? (json:ref x 'id #f) id)) templates)
-        (error 'studio "找不到模型资产" id)))
-  (define (template-list)
-    (json:make-object [ok #t] [templates (map (lambda (t)
-      (json:make-object [id (json:ref t 'id #f)] [name (json:ref t 'name #f)]
-        [count (length (json:ref t 'cases #f))])) templates)])))
+    (or (find (lambda (x) (equal? (json:ref x 'id #f) id)) reference-factories)
+        (error 'studio "找不到模型资产" id))))

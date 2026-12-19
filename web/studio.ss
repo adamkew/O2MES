@@ -89,12 +89,11 @@
           (button (@ (data-act "schema")) ,(icon "Component") "元模型")
           (button (@ (data-act "behavior")) ,(icon "GitBranch") "行为建模")
           (button (@ (data-act "validation")) ,(icon "Activity") "验证实验")
-          (button (@ (data-act "designer")) ,(icon "LayoutGrid") "应用设计")
+          (button (@ (class "factory-only") (data-act "business-designer")) ,(icon "LayoutGrid") "业务应用")
           (button (@ (data-act "releases")) ,(icon "Database") "版本发布")
           (button (@ (class "factory-only") (data-act "study")) ,(icon "ChartColumn") "增配对比")
           (button (@ (class "plant-only") (data-act "examples")) ,(icon "Boxes") "载入示例"))
         (div (@ (class "floor-tools"))
-          (button (@ (data-act "designer")) ,(icon "ClipboardList") "扩展单据")
           (button (@ (class "factory-only") (data-act "forecast")) ,(icon "ChartColumn") "在线推演"))
         (button (@ (class "scenario-link editable") (data-act "scenario"))
           ,(icon "SlidersHorizontal") "编辑场景" ,(icon "ChevronRight")))
@@ -400,16 +399,6 @@
          (let ((data (inputs (signal-ref draft))))
            (unless (equal? "" (js->string arg)) (js-set! data "baseline" arg))
            (request "/api/validate" data (lambda (report) (ui "validation" report)))))
-        ((and (is-mode? "model") (equal? a "baseline"))
-         (request (if (equal? (js->string arg) "active") "/api/active"
-                      (string-append "/api/example/" (js->string arg))) #f
-           (lambda (sample) (ui "baseline" sample))))
-        ((and (is-mode? "model") (equal? a "example"))
-         (request (if (equal? (js->string arg) "base") "/api/project"
-                       (string-append "/api/example/" (js->string arg))) #f
-           (lambda (sample)
-             (apply-edit! (object "input" (object "source" (js-get sample "source"))
-                             "scenario" (js-get sample "scenario") "route" 0 "step" 0)))))
         ((and (or (is-mode? "model") (is-mode? "sim")) (equal? a "apply")) (apply-edit! arg))
         ((and (is-mode? "model") (equal? a "undo")) (move-edit! undo-stack redo-stack))
         ((and (is-mode? "model") (equal? a "redo")) (move-edit! redo-stack undo-stack))

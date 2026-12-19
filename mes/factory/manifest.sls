@@ -1,5 +1,5 @@
 (library (mes factory manifest)
-  (export factory-manifest factory-package)
+  (export factory-manifest factory-package factory-package-text)
   (import (chezscheme) (swish json) (only (swish digest) bytevector->hex-string)
           (mes metamodel)
           (only (mes factory model) factory-schema factory-ontology factory-datum factory-ir factory-apps))
@@ -7,8 +7,8 @@
   ;; These are behavior identifiers, independent of the author's model and
   ;; ontology versions. Bump the affected contract when its semantics change.
   (define rules "factory-rules/22")
-  (define compiler "factory-compiler/21")
-  (define runtime "factory-runtime/24")
+  (define compiler "factory-compiler/22")
+  (define runtime "factory-runtime/26")
 
   (define (encode datum)
     (parameterize ([print-length #f] [print-level #f] [print-graph #f] [print-unicode #t])
@@ -28,8 +28,7 @@
   (define (factory-package f)
     (let* ([schema-text (schema-source factory-schema)]
            [kb (factory-ontology f)] [model (factory-datum f)]
-           [ir (encode (if (null? (factory-apps f)) (factory-ir f)
-                           (list 'factory-ir (factory-ir f) (factory-apps f))))]
+           [ir (encode (list 'factory-ir (factory-ir f) (factory-apps f)))]
            [key (encode (list rules compiler runtime schema-text model ir))]
            [fingerprint (string-append "sha1:" (bytevector->hex-string (string->utf8 key) 'sha1))]
            [summary (json:make-object [ontology (if kb (cadr kb) "")]
@@ -38,5 +37,8 @@
                       [digest fingerprint])])
       (json:make-object [manifest summary] [schema schema-text] [ir ir]
         [ontology (and kb (encode kb))])))
+  ;; Journal identity and release windows compare the same complete package.
+  (define (factory-package-text f)
+    (json:object->string (factory-package f) #f (json:write-options [json5? #f])))
   (define (factory-manifest f)
     (json:ref (factory-package f) 'manifest #f)))

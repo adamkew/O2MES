@@ -1,6 +1,6 @@
 (library (mes factory evolution)
   (export timing-compatible? read-windows seal-windows! window-key window-info
-          restore-versioned restore-branch replay-versioned audit-structural-change! audit-business-change!)
+          restore-versioned restore-branch replay-versioned replay-factory-prefix audit-structural-change! audit-business-change!)
   (import (chezscheme) (swish db) (swish json)
           (only (mes metamodel) read-one)
           (mes engine) (mes factory model) (mes factory manifest) (only (mes factory business) approved-standard? standard-successor?)
@@ -23,8 +23,6 @@
   (define (encode x)
     (parameterize ([print-length #f] [print-level #f] [print-graph #f] [print-unicode #t])
       (format "~s" x)))
-  (define (package f)
-    (json:object->string (factory-package f) #f (json:write-options [json5? #f])))
   (define (window-info windows)
     (map (lambda (w)
            (let ([f (caddr w)])
@@ -48,7 +46,7 @@
       (for-each
         (lambda (w)
           (execute "INSERT INTO release_windows VALUES(?,?,?,?)"
-                   (car w) (cadr w) (encode (factory-datum (caddr w))) (package (caddr w))))
+                   (car w) (cadr w) (encode (factory-datum (caddr w))) (factory-package-text (caddr w))))
         windows)
       (for-each
         (lambda (op)
@@ -79,7 +77,7 @@
                              (if (null? acc) (zero? after)
                                  (and (= revision (+ 1 (caar acc))) (>= after (cadar acc))))
                              (equal? (vector-ref r 2) (encode (factory-datum model)))
-                             (equal? (vector-ref r 3) (package model)))
+                             (equal? (vector-ref r 3) (factory-package-text model)))
                         "历史发布模型、执行语义或切版边界不一致")
               (loop (cdr rows) (cons (list revision after model) acc)))))))
 
@@ -99,6 +97,11 @@
   (define (restore-branch f windows db clock device)
     (restore-kernel (factory-datum f) (fresh f) sequence (advance f windows)
                     db 'simulation clock device))
+  (define (replay-factory-prefix f db at)
+    (let* ([windows (read-windows db f)]
+           [prefix (and windows (filter (lambda (w) (< (cadr w) at)) windows))])
+      (let-values ([(s batches) (replay-live-prefix (factory-datum f) (fresh f) sequence (advance f prefix) db at)])
+        (values (if prefix (caddar prefix) f) s prefix batches))))
   (define (replay-versioned f db mode observe)
     (define windows (and (eq? mode 'live) (read-windows db f)))
     (replay-kernel (factory-datum f) (fresh f) sequence (advance f windows) db mode observe))

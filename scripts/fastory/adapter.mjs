@@ -57,7 +57,7 @@ export async function connectFastory({origin,id,key,out,drill=false}){
   async function disconnect(){
     assert.ok(!disconnected&&!held.size)
     const s=await status()
-    const active=s.runs.filter(r=>r.awaiting_release)
+    const active=s.runs.filter(r=>r.device_controlled&&r.awaiting_release)
     assert.ok(active.length&&active.length===started.size&&active.length===pending.size)
     assert.ok(active.every(r=>started.has(r.token)&&r.state==='running'&&
       s.device_cycles.some(c=>c.token===r.token&&['start','sample','ready'].includes(c.phase))))
@@ -137,7 +137,7 @@ export async function connectFastory({origin,id,key,out,drill=false}){
     if(before.runs.some(r=>r.state==='unknown'&&
         !before.device_cycles.some(c=>c.token===r.token&&['fault','ready'].includes(c.phase))))return before
     const dispatch=[],start=[],resume=[]
-    for(const r of before.runs.filter(r=>r.awaiting_release)){
+    for(const r of before.runs.filter(r=>r.device_controlled&&r.awaiting_release)){
       const {token,machine,step}=r
       const w=before.wip.find(w=>w.id===r.members[0])
       const op=ops.get(JSON.stringify([machine,w.recipe,step]))

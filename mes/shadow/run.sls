@@ -24,7 +24,8 @@
                (and (not (file-symbolic-link? dir)) (file-regular? path)
                     (not (file-symbolic-link? path))
                     (let ([obj (read-json path)])
-                      (and (equal? (ref obj 'mode) "shadow")
+                      (and (eqv? (ref obj 'projection) projection-version)
+                           (equal? (ref obj 'mode) "shadow")
                            (equal? (ref obj 'session) name) obj)))))))
     (json:make-object [ok #t]
       [sessions (if (file-directory? root)

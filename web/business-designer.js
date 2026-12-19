@@ -59,8 +59,8 @@ export async function businessDesigner(run,modal,fail,apply,open){
   const skills=[...new Set(org.certificates.map(c=>c.skill))]
   const val=k=>$('ba-'+k).value.trim()
   const handles=[]
-  function edit(obj,k,label,xs,change,disabled=false){
-    const i=handles.push({obj,k,change})-1,attr=`data-edit="${i}" data-prop="${k}" ${disabled?'disabled':''}`
+  function edit(obj,k,label,xs,change,disabled=false,peers=null){
+    const i=handles.push({obj,k,change,peers})-1,attr=`data-edit="${i}" data-prop="${k}" ${disabled?'disabled':''}`
     const missing=xs&&!(Array.isArray(xs)?xs:Object.keys(xs)).includes(obj[k])
     return `<label>${label}${xs?`<select ${attr}>${missing?option(obj[k],'待重选 · '+obj[k],obj[k]):''}${choices(xs,obj[k])}</select>`:`<input ${attr} maxlength="100" value="${esc(obj[k])}">`}</label>`
   }
@@ -104,7 +104,10 @@ export async function businessDesigner(run,modal,fail,apply,open){
     }
   }
   function refers(kind,fact){return kind==='fields'&&['value','sum'].includes(fact)||kind==='entries'&&fact==='entry'||kind==='calculations'&&fact==='result'}
-  const code=(o,k,title='编码')=>edit(o,'id',title,null,(before,after)=>rename(k,before,after))
+  function code(o,k,title='编码'){
+    const peers=k==='fields'?app.objects[0].fields:k==='entries'?entries():app[k]
+    return edit(o,'id',title,null,(before,after)=>rename(k,before,after),false,peers)
+  }
   function objects(){
     const o=app.objects[0]
     return `<h3>工单 1 → N ${esc(o.label)} → 明细</h3>${row(code(o,'objects','对象编码')+edit(o,'label','单据名称')+btn('add:fields','＋ 字段'))}
@@ -292,10 +295,21 @@ export async function businessDesigner(run,modal,fail,apply,open){
     $('ba-open').onchange=()=>{if(resetOK())load(+val('open'));else $('ba-open').value=apps.indexOf(base)}
     if($('ba-preview'))$('ba-preview').onchange=()=>{previewState=val('preview');draw()}
     for(const el of root.querySelectorAll('[data-edit]')){
-      const {obj,k,change}=handles[+el.dataset.edit]
-      el.onchange=()=>{if(el.tagName==='SELECT')draw()}
+      const {obj,k,change,peers}=handles[+el.dataset.edit]
+      el.onchange=()=>{
+        if(el.tagName==='SELECT')draw()
+        else if(!el.validity.valid){el.value=obj[k];el.setCustomValidity('');$('ba-try').disabled=false}
+      }
       el.oninput=()=>{
-        const before=obj[k];obj[k]=el.value;change?.(before,el.value);invalidate();syncVersion()
+        // A partial code may match another field while typing. Never rename
+        // that field's guards, rule operands or trial inputs on the next key.
+        invalidate()
+        if(peers){
+          const duplicate=peers.some(x=>x!==obj&&x.id===el.value)
+          el.setCustomValidity(duplicate?'编码重复':'')
+          if(duplicate){$('ba-try').disabled=true;$('ba-result').textContent='编码重复，未更改引用。';return}
+        }
+        const before=obj[k];obj[k]=el.value;change?.(before,el.value);syncVersion()
         if(el.tagName!=='INPUT')return
         if(tab===1){
           root.querySelector('.ba-map').outerHTML=graph()

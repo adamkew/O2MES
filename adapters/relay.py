@@ -143,30 +143,27 @@ class Relay:
             if not last:
                 continue  # ERP only owns jobs routed through this adapter.
             original = f"{self.project}/{job}"
+            changes = summary['corrections']
             if last["state"] == "watching":
                 limit -= 1
                 try:
-                    result = self.live.post({"query": "job-response", "job": job})
+                    # Pin the entire response, including reviews, documents and
+                    # serials, to the first terminal commit even on a late poll.
+                    require(bool(changes), 'missing completion snapshot', 409)
+                    seq = changes[0]['seq']
+                    result = self.live.post({'query': 'job-response', 'job': job, 'at': seq})
+                    facts = result['job']
+                    require(result['seq'] == seq and facts['id'] == job and facts['corrections'] == changes[:1],
+                            'inconsistent completion snapshot', 409)
                 except (Refused, Unavailable) as exc:
                     with db:
                         db.execute("UPDATE outbox SET error=? WHERE job=? AND seq=0", (str(exc), job))
                     continue
-                facts = result["job"]
-                changes = facts.get("corrections", [])
-                seq = changes[0]["seq"] if changes else result["seq"]
-                if len(changes) > 1:
-                    # A long outage can span completion AND one or more recalls.
-                    # Reconstruct the original quantities and original materials.
-                    facts.update({k: v for k, v in changes[0].items() if k not in ("seq", "time_ms")})
-                    facts["corrections"] = changes[:1]
-                    facts["material_actuals"] = [m for m in facts["material_actuals"] if m["seq"] <= seq]
-                payload = dict(kind="actual", key=original, project=self.project, revision=result["revision"],
+                payload = dict(kind="actual", key=original, project=self.project, revision=changes[0]['revision'],
                                site=result["site"], seq=seq, job=facts)
                 with db:
                     db.execute("UPDATE outbox SET payload=?,state='queued',created=?,error=NULL "
                                "WHERE job=? AND seq=0", (encode(payload), now(), job))
-            else:
-                changes = summary.get("corrections", [])
             for before, after in zip(changes, changes[1:]):
                 seq = after["seq"]
                 if seq <= last["seq"]:
@@ -180,7 +177,7 @@ class Relay:
                          ("good", "held_qty", "scrapped_qty", "deliverable_qty", "shortage_qty",
                           "makeup_qty", "makeup_available_qty", "uncovered_qty")}
                 payload = dict(kind="adjustment", key=key, original_key=original, project=self.project,
-                               site=operations["site"], revision=status["revision"], seq=seq, delta=delta,
+                               site=operations["site"], revision=after['revision'], seq=seq, delta=delta,
                                previous_seq=before["seq"], job=dict(id=job, **after))
                 with db:
                     db.execute("INSERT OR IGNORE INTO outbox(job,seq,payload,state,created) VALUES(?,?,?,'queued',?)",

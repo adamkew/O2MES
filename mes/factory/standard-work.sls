@@ -187,7 +187,7 @@
     (define (item xs id) (find (lambda (x) (equal? (field x 'id) id)) xs))
     (define route (item (field m 'recipes) (field request 'recipe)))
     (define step (and route (item (field route 'steps) (field request 'step))))
-    (define changes (json:ref request 'changes (list request)))
+    (define changes (field request 'changes))
     (define name (field request 'application))
     (define role (field request 'role))
     (define existing (item (field m 'applications) name))

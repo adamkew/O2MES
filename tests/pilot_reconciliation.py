@@ -123,6 +123,11 @@ class Offline(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.compare(-1)
 
+    def test_unrecorded_makeup_allocation(self):
+        self.data['job']['corrections'][-1]['makeup_available_qty'] = 1
+        with self.assertRaisesRegex(ValueError, '末次调整'):
+            self.compare()
+
     def test_late_hold_must_reach_erp(self):
         j = self.data["job"]
         self.data["seq"] = 45

@@ -2,13 +2,15 @@
   (export operations-command supply-command immediate-order control-specs checked-disposition location-of active-repairs
           count-discrepancies operations-settled? pause-repairs
           capture-job-adjustments job-delivery job-adjustments settleable?)
-  (import (chezscheme) (mes factory model)
+  (import (chezscheme) (mes factory model) (only (mes factory resources) pending-releases)
           (mes factory mom production) (mes factory mom quality)
           (mes factory mom warehouse) (mes factory mom maintenance))
 
   ;; The four operation libraries share one state transition and journal.
-  (define (operations-settled? s)
-    (and (null? (get s 'lots)) (null? (get s 'runs))
+  (define (operations-settled? s . pin)
+    ;; Never erase active owners before distinguishing them from late releases.
+    (and (or (and (pair? pin) (car pin)) (and (null? (get s 'lots)) (null? (get s 'runs))))
+         (null? (pending-releases s))
          (null? (get s 'offline)) (null? (get s 'recalls))
          (for-all (lambda (d) (get d 'closed)) (get s 'documents))
          (for-all (lambda (c) (get c 'closed)) (get s 'cases))
@@ -28,7 +30,7 @@
       [(withdraw-dispatch) (invoke withdraw-dispatch 3)] [(scan-material) (invoke scan-material 6)]
       [(hold-job) (invoke hold-job 2)] [(resume-job) (invoke resume-job 1)]
       [(measure) (invoke measure 5)]
-      [(move-stock) (invoke move-stock (if (= (length cmd) 6) 5 4))] [(count-stock) (invoke count-stock 5)]
+      [(move-stock) (invoke move-stock 5)] [(count-stock) (invoke count-stock 5)]
       [(reconcile) (invoke reconcile 3)]
       [(open-repair) (invoke open-repair 4)] [(start-repair) (invoke start-repair 2)]
       [(finish-repair) (invoke finish-repair 3)] [(verify-repair) (invoke verify-repair 4)]

@@ -12,7 +12,7 @@ from relay import Endpoint, Unavailable
 
 def submit(args):
     package = json.loads(args.package.read_text(encoding="utf-8"))
-    require(isinstance(package, dict) and package.get("format") == "o2mes-project/1",
+    require(isinstance(package, dict) and package.get("format") == "o2mes-project/2",
             "export a project package from Studio")
     require(not any(key in package for key in ("copy", "derive")) and "source" in package,
             "expected the saved source and scenes")
@@ -25,7 +25,7 @@ def submit(args):
         return Endpoint(f"http://127.0.0.1:{port}" + path, secret).request(data, timeout=120)
 
     if importing:
-        require(endpoint("/api/releases").get("production"), "expected production Studio")
+        require(endpoint("/api/projects/default/releases").get("production"), "expected production Studio")
         return endpoint("/api/projects", package)
 
     session = endpoint("/session")

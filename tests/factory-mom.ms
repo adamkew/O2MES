@@ -52,7 +52,8 @@
 (mat receive-ready-versus-real-work (factory mom)
   (exercise smt
     (lambda (state send deny result)
-      (send '(move-stock "PCB-A" "RM" "WIP" "P07"))
+      (deny '(move-stock "PCB-A" "RM" "WIP" "P07"))
+      (send '(move-stock "PCB-A" "RM" "WIP" "P07" 20))
       (send '(order "WAIT" "PCBA" 1 10 500000))
       (assert (null? (get (state) 'runs)))
       (send '(receive "NEW" "PCB" 1))

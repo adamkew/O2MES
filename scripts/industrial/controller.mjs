@@ -90,7 +90,7 @@ export function validateHandoff(before,packet,pending,started,s,events){
   assert.equal(h[1],before.registers[1])
   assert.equal(h[0],before.registers[0]+1)
   assert.deepEqual(new Set(previous.map(x=>x.token)),started)
-  assert.deepEqual(new Set(s.runs.filter(r=>r.awaiting_release).map(r=>r.token)),new Set(pending.keys()))
+  assert.deepEqual(new Set(s.runs.filter(r=>r.device_controlled&&r.awaiting_release).map(r=>r.token)),new Set(pending.keys()))
   const all=[...u.retained,...u.frames]
   for(const k of ['piece','lot','machine'])assert.equal(new Set(all.map(f=>f[k])).size,started.size)
   assert.equal(all.length,started.size)
@@ -121,7 +121,7 @@ export function validateHandoff(before,packet,pending,started,s,events){
     const r=s.runs.find(x=>x.token===f.token)
     const old=previous.find(x=>x.token===f.token)
     const done=f.phase==='complete'
-    assert.ok(r.state==='unknown'&&r.cause==='lost'&&r.previous==='running')
+    assert.ok(r.device_controlled&&r.state==='unknown'&&r.cause==='lost'&&['running','paused'].includes(r.previous))
     assert.deepEqual([r.machine,r.members],[d.machine,[d.lot]])
     assert.ok(c.elapsed_ms<=old.elapsed&&f.elapsed>=old.elapsed)
     for(const k of ['machine','lot','job','piece']){
@@ -207,7 +207,7 @@ export async function connectLine({origin,id,key,out,drill=false,rejoin=false,pl
     if(s.runs.some(r=>r.state==='unknown'&&started.has(r.token)&&
        !s.device_cycles.some(x=>x.token===r.token&&x.phase==='fault')))return s
     const dispatch=[],start=[]
-    for(const r of s.runs.filter(x=>x.awaiting_release)){
+    for(const r of s.runs.filter(x=>x.device_controlled&&x.awaiting_release)){
       const w=s.wip.find(x=>x.id===r.members[0])
       const op=ops.find(o=>o.recipe===w.recipe&&o.op===r.step)
       if(!op)continue
@@ -340,7 +340,7 @@ export async function connectLine({origin,id,key,out,drill=false,rejoin=false,pl
   async function markLost(only){
     const current=await status()
     for(const r of current.runs){
-      if((only===undefined||r.token===only)&&r.state==='running'&&r.awaiting_release&&current.device_cycles.some(c=>
+      if((only===undefined||r.token===only)&&r.device_controlled&&r.state==='running'&&r.awaiting_release&&current.device_cycles.some(c=>
           c.token===r.token&&['start','sample','ready'].includes(c.phase))){
         await live({id:wire.info.session+'-lost-'+r.token+'-'+r.epoch,command:['lost',r.token]})
       }

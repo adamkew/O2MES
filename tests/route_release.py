@@ -24,7 +24,7 @@ def main():
         source = api("compile", {"model": candidate})["source"]
         request = dict(source=source, scenario=active["scenario"], note="复核切版", expected=1)
         for command in [["release", "A", "轴件"], ["complete", "A", 2], ["complete", "A", 4]]:
-            api("live", dict(id=str(command[-1]), command=command))
+            api("live", dict(id=str(command[-1]), revision=1, command=command))
         original = api("releases/1")
         assert original["status"]["settled"] and original["status"]["seq"] == 5
         rename_order(path, "A", "B")

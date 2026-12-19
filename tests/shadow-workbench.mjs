@@ -108,7 +108,7 @@ try{
   assert.deepEqual((await api('runs')).runs,[])
   // A concurrent save must invalidate this experiment. Explicit refresh
   // should pick up the saved generation without changing the live release.
-  const old=await api('factory')
+  const {project:old}=await api('workspace')
   const updated=old.source.replace('"钻孔" "run" 10000 20000','"钻孔" "run" 10000 40000')
   assert.notEqual(updated,old.source)
   const saved=await api('draft',{source:updated,scenario:old.cases.find(x=>x.id==='S01').scenario,selected:'S01',expected:old.generation})

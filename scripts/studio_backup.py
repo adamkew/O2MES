@@ -87,7 +87,7 @@ def reconcile(studio_dir, gateway_path, project, erp_keys=None):
                 db.execute("BEGIN")
                 check(db.execute("SELECT journal,revision FROM commission").fetchall() == [(journal, rev)],
                       "journal identity mismatch")
-                head, = db.execute("SELECT last_seq FROM stream WHERE id=1 AND mode='live'").fetchone()
+                head, = db.execute("SELECT last_seq FROM stream WHERE id=1 AND mode='live' AND schema_version=3").fetchone()
                 windows = (db.execute("SELECT revision,after_seq FROM release_windows ORDER BY revision DESC")
                            .fetchall() if row[0] == "factory" else [(rev, 0)])
                 check(windows and windows[0][0] == rev and windows[-1][1] == 0, "invalid release windows")
@@ -190,16 +190,10 @@ def verify(root):
                     check(index.execute("SELECT 1 FROM gates WHERE id=? AND project=?", (gate, project)).fetchone(),
                           "missing approval for commissioned project")
                     commissioned_logs[prefix + journal] = revision
-        check(not index.execute("""SELECT 1 FROM app_events e LEFT JOIN app_models m
-              ON m.project=e.project AND m.version=e.version WHERE m.project IS NULL LIMIT 1""").fetchone(),
-              "missing application model for audit event")
-        tables = ["app_models", "gates", "acceptance"]
-        if index.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='derivations'").fetchone():
-            tables.append("derivations")
-            check(not index.execute("""SELECT 1 FROM derivations d LEFT JOIN acceptance a ON a.project=d.project
-                  WHERE a.approval IS NOT 1 OR a.template <> '' LIMIT 1""").fetchone(),
-                  "missing acceptance for a derived factory")
-        for table in tables:
+        check(not index.execute("""SELECT 1 FROM derivations d LEFT JOIN acceptance a ON a.project=d.project
+              WHERE a.approval IS NOT 1 OR a.asset <> '' LIMIT 1""").fetchone(),
+              "missing acceptance for a derived factory")
+        for table in ("gates", "acceptance", "derivations", "drills"):
             check(all(row[0] in projects for row in index.execute(f"SELECT DISTINCT project FROM {table}")),
                   "unknown project in " + table)
     logs = {}
@@ -233,10 +227,10 @@ def verify(root):
                       == [(Path(name).name, commissioned_logs[name])], "wrong commissioned journal")
             row = db.execute("""SELECT mode,last_seq,(SELECT COUNT(*) FROM events),
                 (SELECT COALESCE(MAX(seq),0) FROM events),
-                (SELECT COALESCE(SUM(event_count),0) FROM requests) FROM stream WHERE id=1""").fetchone()
+                (SELECT COALESCE(SUM(event_count),0) FROM requests) FROM stream WHERE id=1 AND schema_version=3""").fetchone()
             check(row and row[0] == mode and len(set(row[1:])) == 1
                   and (seq is None or row[1] == seq), "journal mismatch: " + name)
-    return {"format": "o2mes-studio/1", "projects": sorted(projects), "runs": len(runs),
+    return {"format": "o2mes-studio/2", "projects": sorted(projects), "runs": len(runs),
             "files": {name: digest(root / name) for name in sorted(names)}}
 
 
@@ -262,7 +256,7 @@ def restore(source, dest, temp):
         check(archive.getinfo("manifest.json").file_size <= 16 * 1024 * 1024, "oversize manifest")
         manifest = json.loads(archive.read("manifest.json"))
         check(isinstance(manifest, dict) and isinstance(manifest.get("files"), dict)
-              and manifest.get("format") == "o2mes-studio/1", "invalid manifest")
+              and manifest.get("format") == "o2mes-studio/2", "invalid manifest")
         files = manifest["files"]
         check(set(names) == set(files) | {"manifest.json"} and all(DB_NAME.fullmatch(n) for n in files),
               "invalid entry name")

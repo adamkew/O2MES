@@ -1,9 +1,11 @@
-(import (chezscheme) (swish mat) (mes model) (mes domain))
+(import (chezscheme) (swish mat) (mes model) (mes plan) (mes domain))
 
 (define m (compile-model
   '(plant "test" 1 (resource "M" 1) (resource "Q" 2)
      (route "A" (step "cut" "M" 10) (step "test" "Q" 5))
      (route "B" (step "check" "Q" 3)))))
+
+(define plan (model->plan m))
 
 (define (check actual expected)
   (unless (equal? actual expected) (error 'domain "mismatch" actual expected)))
@@ -11,7 +13,7 @@
 (define (with-domain test)
   (define s initial-state)
   (define (run t cmd)
-    (let-values ([(next events) (transition m s t cmd)])
+    (let-values ([(next events) (transition plan s t cmd)])
       (set! s next)
       events))
   (define (reject t cmd)

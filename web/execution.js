@@ -3,7 +3,7 @@ import {$,esc,clock,svg,seconds} from './ui.js'
 import {caseAction,casePage,canRepair,repairCase} from './case-board.js'
 
 export const executionEvents={
-  'devices-bound-v1':'绑定设备','device-frame-v1':'设备回执','device-frame-v2':'设备回执','device-takeover':'失联自动接管',
+  'devices-bound-v1':'绑定设备','devices-rebound':'变更设备绑定','device-frame-v2':'设备回执','device-takeover':'失联自动接管',
   'device-discrepancy':'锁定证据异常','device-survey':'设备独立复读','wip-confirmed':'现场核实在制',
   'cargo-loaded':'装载工件','cargo-delivered':'到站交付','putaway-confirmed':'上架确认',
   accepted:'接单',started:'开工',suspended:'暂停',uncertain:'待核实',reconciled:'已核实',
@@ -15,7 +15,7 @@ export const executionEvents={
   'inputs-consumed':'工序实耗','scrap-scope':'报废范围','workflow-opened':'启动流程','workflow-advanced':'节点完成',
   'workflow-returned':'返回路线','workflow-verified':'流程复检'
 }
-export const runLabel={dispatched:'待接单',accepted:'待开工',running:'加工中',paused:'暂停',
+export const runLabel={dispatched:'待接单',accepted:'待开工',permitted:'已许可，待设备开工',running:'加工中',paused:'暂停',
   unknown:'待核实',pending:'待审批',inspecting:'待检验'}
 const actions={settle:'停机耗料核销',withdraw:'撤回派工',accept:'放行',reject:'首件拒收',rework:'返工',scrap:'报废',transfer:'转机续作',
   resume:'原机续作',restart:'重新加工',reinspect:'交接重检',delay:'最早交接',cost:'最低成本',disruption:'最小扰动'}
@@ -63,9 +63,9 @@ function attempts(r,mode){
   }
   return [...list.values()].map(({e,steps,last})=>{
     const active=r.runs.find(x=>x.token===e[2])
-    const status=active?active.state==='paused'?machineLabel(active.equipment_state):runLabel[active.state]:labels[last]
+    const status=active?active.state==='paused'?machineLabel(active.equipment_state):runLabel[active.phase]:labels[last]
     return `<div data-ex-token="${e[2]}">${section('#'+e[2]+'　'+e[3]+' · '+e[4],
-      active&&mode==='live'?btn(status,'attempt:'+e[2]):flag(status,!active||active.state==='running'),
+      active&&mode==='live'?btn(status,'attempt:'+e[2]):flag(status,!active||active.phase==='running'),
       note(e[10]+' / '+e[1]+' × '+e[6]+'　人员 '+e[7]+'　计划时长 '+span(e[5])+
         (active?.deadline?'　回执截止 '+format(active.deadline):''))+
         `<div class="ex-line">${steps.join('')}</div>`)}</div>`
@@ -273,7 +273,7 @@ export function executionAction(arg,r,{modal,command,choose,number}){
     const lot=r.wip.find(w=>w.id===t.members[0])
     const o=r.ir.find(o=>o.recipe===lot.recipe&&o.op===t.step)
     const {standard:s,planner}=o.control, inspector=t.worker
-    const title=(t.state==='paused'?machineLabel(t.equipment_state):runLabel[t.state])+' · #'+token
+    const title=(t.state==='paused'?machineLabel(t.equipment_state):runLabel[t.phase])+' · #'+token
     const detail=note(t.members.join('、')+' · '+t.step+' × '+t.qty+' · '+t.machine+' / '+t.worker+
       (t.deadline?' · 截止 '+format(t.deadline):''))+
       (t.application?.blocked||[]).map(a=>note(a.label+' · 未满足：'+a.blocked_by.join('、'))).join('')
@@ -290,7 +290,7 @@ export function executionAction(arg,r,{modal,command,choose,number}){
           note('调度员 '+planner+' · '+outcome)+input('serial','扫描设备实物序号')+input('piece','扫描在制工件号')+
           input('ref','现场核实记录编号'),d=>['confirm-wip',token,t.epoch,planner,d.serial.trim(),d.piece.trim(),c.survey_ref,d.ref.trim()])
       }
-      if(r.device_bindings?.some(x=>x.machine===t.machine)){
+      if(t.device_controlled){
         const done=c?.phase==='complete'
         if(!done&&!(c?.phase==='ready'&&c.witness_epoch===t.epoch))
           return modal('等待本次设备复核',detail+note('须由设备确认未装载、原件在位或已完成，不能手动推断。'))
@@ -396,15 +396,15 @@ export function executionAction(arg,r,{modal,command,choose,number}){
     const pending=t.visits?.filter(v=>v.done<v.required)||[]
     if(owns({dispatched:'ack',accepted:'begin-work',running:'finish-work'}[t.state]))
       return modal(t.application.id,detail+note('当前没有满足业务规则的操作，请核对工位条件。')+lost)
-    const bound=r.device_bindings?.some(x=>x.machine===t.machine)
+    const bound=t.device_controlled
     const cycle=r.device_cycles?.find(x=>x.token===token)
     if(bound&&t.state==='accepted'&&cycle?.phase!=='queued')return modal('等待设备排队回执',detail+lost)
-    if(bound&&t.state==='running'&&cycle?.phase==='queued')return modal('已许可，等待设备实际开工',detail+lost)
+    if(t.phase==='permitted')return modal('已许可，等待设备实际开工',detail+lost)
     const manual=r.operations?.staged.find(m=>m.token===token&&m.policy==='manual')
     if(t.state==='running'&&manual)return send('登记实际消耗',detail+note(manual.lot+' · '+manual.sku+' · 待耗 '+manual.qty)+
       input('source','扫描来源批号')+number('qty','实际数量','',1,manual.qty)+proof+lost,
       d=>['consume-input',token,manual.lot,d.source,+d.qty,t.worker,d.ref])
-    if(t.state==='running'&&r.device_bindings?.some(x=>x.machine===t.machine)){
+    if(t.state==='running'&&bound){
       const proof=r.device_cycles.find(x=>x.token===token)
       const facts=detail+note(proof?.detail||'等待设备回执')
       if(proof?.phase!=='complete')return modal('设备尚未完工',facts)

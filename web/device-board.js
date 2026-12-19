@@ -13,15 +13,16 @@ export function deviceBoard({status:s,model}){
     if(!groups.has(name))groups.set(name,[])
     groups.get(name).push(machine)
   }
-  const state={claim:'待确认',queued:'已排队',start:'执行中',sample:'执行中',fault:'故障保留',ready:'待复核',complete:'已释放'}
+  const state={claim:'待确认',queued:'已排队',permitted:'已许可，待设备开工',paused:'已暂停',start:'执行中',sample:'执行中',fault:'故障保留',ready:'待复核',complete:'已释放',cancelled:'已撤销'}
   const panel=machine=>{
     const c=latest.get(machine)
     const current=s.runs.find(r=>r.token===c?.token)
     const held=current?.state==='unknown'
     const resumed=c?.phase==='ready'&&current?.state==='running'
-    const phase=resumed?'sample':held&&c?.phase!=='ready'?'fault':c?.phase||'none'
+    const phase=['paused','permitted'].includes(current?.phase)?current.phase:
+      resumed?'sample':held&&c?.phase!=='ready'?'fault':c?.phase||'none'
     const label=held&&c.phase!=='fault'?(phase==='ready'?'待确认续作':'失联待复核'):state[phase]
-    const active=phase==='start'||phase==='sample'
+    const active=current?.equipment_state==='Execute'&&(phase==='start'||phase==='sample')
     return `<div class="asset-state" data-phase="${phase}" data-busy="${active}">
       <div><b>${esc(machine)}</b><span>${label||'待派工'}</span></div>
       <small>${c?esc(c.job)+' · '+esc(c.piece==='-'?c.lot:c.piece)+' · #'+c.token:'暂无回执'}</small>

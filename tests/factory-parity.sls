@@ -76,15 +76,15 @@
             [dispatches (length sent)] [serial (get expected 'serial)] [fulfilled (ref s 'fulfilled)]
             [manifest (journal-manifest live)])))))
 
-  (define (register-parity! template required)
-    (define t (asset template))
+  (define (register-parity! reference required)
+    (define t (asset reference))
     (define f (project-model (ref t 'source)))
     (define cases (ref t 'cases))
     ;; A deleted reference input or catalog entry is a test failure, not
     ;; 37 passing tests. Additional registered scenes run automatically.
     (unless (and (factory-operations f) (factory-execution f)
                  (for-all (lambda (id) (member id (map (lambda (c) (ref c 'id)) cases))) required))
-      (error 'parity "reference contract incomplete" template))
+      (error 'parity "reference contract incomplete" reference))
     (for-each (lambda (c)
                 (let ([id (ref c 'id)])
                   (add-mat (string->symbol id) '(factory parity replay)

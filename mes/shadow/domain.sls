@@ -1,7 +1,7 @@
 (library (mes shadow domain)
   (export initial-shadow shadow-sequence shadow-advance shadow-summary)
   (import (mes factory activity) (mes shadow activities) (chezscheme) (swish json) (mes shadow model) (mes shadow visits) (mes factory model)
-          (mes factory domain) (mes factory flow) (only (mes metamodel) valid-id?))
+          (only (mes metamodel) valid-id?))
 
   (define initial-shadow
     (row 'activity empty-activity 'tracks '() 'seq 0 'n 0 'run "" 'us 0 'lots '() 'groups '() 'cohorts '() 'moves '() 'arrivals '()
@@ -13,41 +13,19 @@
     (let* ([prior (assoc k xs)] [rest (if prior (remq prior xs) xs)])
       (if v (cons (cons k v) rest) rest)))
   (define (increment xs k) (replace xs k (+ 1 (or (lookup xs k) 0))))
-  (define (family tool)
-    (let loop ([i 0])
-      (if (or (= i (string-length tool)) (char=? #\: (string-ref tool i)))
-          (substring tool 0 i) (loop (+ 1 i)))))
 
-  ;; Frozen v1 sessions retain the original one-LOT projection for audit.
-  ;; No dispatch from this counterfactual run enters the observation journal.
-  (define (transition f s ms cmd)
-    (let-values ([(s events) (factory-transition f s ms cmd)]) s))
-  (define (expected f local)
-    (and local (pair? (get local 'runs))
-         (let* ([run (car (get local 'runs))] [lot (lot-of local (car (get run 'members)))])
-           (operation-name (op-of f lot)))))
   (define (shadow-advance compiled)
     (define f (caddr compiled))
     (define source (cadar compiled))
-    (define v2? (>= (list-ref compiled 4) 2))
-    (define v3? (>= (list-ref compiled 4) 3))
-    (define unit-steps
-      (if v3? (map (lambda (r)
-                      (cons (recipe-part r) (map operation-name
-                        (filter (lambda (op) (equal? "unit" (operation-visit op))) (recipe-ops r)))))
-                    (recipes f)) '()))
+    (define routes (if f (recipes f) '()))
     (define (initial r)
-      (let ([sku (recipe-part r)])
-        (cons sku (cons (map (lambda (op) (cons (operation-name op) (car (operation-needs op))))
-                             (recipe-ops r))
-                        (if v2? r (transition f (fresh f) 0 (list 'order "Probe" sku 1 1 0)))))))
-    (define plans (if f (map initial (recipes f)) '()))
-    ;; Only classify a jump as a sampling candidate when *every* omitted
-    ;; step is optional. The observer never invents a skip or a report.
-    (define (optional-gap? route want observed)
-      (let loop ([xs (memp (lambda (x) (equal? (car x) want)) route)])
-        (and (pair? xs) (memq 'sampling (cadddr (car xs))) (pair? (cdr xs))
-             (or (equal? observed (caadr xs)) (loop (cdr xs))))))
+      (cons (recipe-part r)
+            (cons (map (lambda (op) (cons (operation-name op) (car (operation-needs op)))) (recipe-ops r)) r)))
+    (define plans (map initial routes))
+    (define unit-steps
+      (map (lambda (r)
+             (cons (recipe-part r) (map operation-name
+               (filter (lambda (op) (equal? "unit" (operation-visit op))) (recipe-ops r))))) routes))
     (lambda (prior ms command)
       (require! (and (list? command) (= 3 (length command)) (eq? (car command) 'observe))
                 "shadow accepts observations only")
@@ -77,43 +55,12 @@
                        (set! s prior) (set! events out) (set! accepted? #f)
                        (issue! 'activity-rejected (format "~a ~a ~a" type (condition-message e)
                                                        (condition-irritants e)))])
-              (let ([next (observe-activity! source f (list-ref compiled 4) o (get s 'activity) at save! count! emit!)])
+              (let ([next (observe-activity! source f o (get s 'activity) at save! count! emit!)])
                 (set! s (put s 'activity next))))))
         (define (job! lot)
           (let ([j (at 'lots lot)])
             (unless j (issue! 'missing-admission lot))
             j))
-        (define (visit)
-          (list (v 'id) (v 'source_step_id) (v 'tool_id) (v 'execution_id)))
-        (define (start! lot j)
-          (let* ([step (v 'source_step_id)] [tool (v 'tool_id)]
-                 [pool (lookup (get j 'route) step)] [local (get j 'native)]
-                 [want (expected f local)] [busy (get j 'active)]
-                 [ok (and pool (string-ci=? pool (family tool)))])
-            (when busy (issue! 'overlap lot))
-            (if ok (count! 'route-match) (issue! 'tool-or-step (format "~a ~a ~a" lot step tool)))
-            (when (and local (not (equal? step want)))
-              (issue! (cond [(and (get j 'wip) (not (get j 'visited))) 'initial-wip]
-                            [(and want (optional-gap? (get j 'steps) want step))
-                             (if (equal? (get j 'skip) want) 'explicit-skip 'possible-sampling)]
-                            [else 'route-gap])
-                      (format "~a ~a → ~a" lot want step)))
-            (save! 'lots lot (put j 'active (visit) 'visited #t 'skip #f
-                                  'native (and ok (not busy) (equal? step want) local)))))
-        (define (finish! lot j)
-          (let ([local (get j 'native)])
-            (cond
-              [(not (equal? (visit) (get j 'active)))
-               (issue! 'unpaired-finish lot)
-               (save! 'lots lot (put j 'native #f))]
-              [else
-               (count! 'paired)
-               (when local
-                 (let ([token (get (car (get local 'runs)) 'token)])
-                   (set! local (transition f local ms (list 'report token 1 0 0)))
-                   (emit! 'probe-completed lot (v 'source_step_id) token (or (expected f local) ""))
-                   (count! 'native)))
-               (save! 'lots lot (put j 'native local 'active #f))])))
         (define (movement!)
           ;; In fab-events-v3 transfer_delivered precedes the OHT unload
           ;; at the same timestamp. Match the entire chain, including port.
@@ -150,44 +97,28 @@
                        (= n (+ 1 (get prior 'n))) (>= us (get prior 'us)))
                   "source, sequence or clock mismatch" run n (get prior 'n))
         (count! fact)
-        (when v3? (physical!))
+        (physical!)
         (case fact
           [(admit)
            (let* ([lot (v 'lot_id)] [sku (v 'product_id)] [plan (lookup plans sku)])
              (require! (not (at 'lots lot)) "duplicate lot admission" lot)
              (unless plan (issue! 'unknown-product sku))
-             (if v2? (begin
-                       (observe-admission! f ms o plan save! count! emit! issue!)
-                       (when v3? (save! 'lots lot (put (at 'lots lot) 'sku sku 'qty (get o 'quantity)
-                                                        'unit-steps (or (lookup unit-steps sku) '())))))
-                 (let ([size-ok? (eqv? (get o 'quantity) 25)])
-                   (unless size-ok? (issue! 'lot-size lot))
-                   (save! 'lots lot
-                     (row 'route (if plan (car plan) '()) 'active #f 'visited #f
-                          'steps (lookup (cadddr compiled) sku) 'skip #f
-                          'wip (or (< (json:ref p 'release_at 0) 0)
-                                   (> (json:ref p 'initial_step 1) 1))
-                          'native (and plan size-ok? (cdr plan)))))))]
+             (observe-admission! f ms o plan save! count! emit! issue!)
+             (save! 'lots lot (put (at 'lots lot) 'sku sku 'qty (get o 'quantity)
+                                   'unit-steps (or (lookup unit-steps sku) '()))))]
           [(skip start finish exit)
            (let* ([lot (v 'lot_id)] [j (job! lot)])
              (when j
                (unless accepted?
                  (set! j (put j 'native #f))
                  (save! 'lots lot j))
-               (if v2? (observe-visit! f ms o lot j at save! count! emit! issue!)
-                   (case fact
-                     [(skip) (save! 'lots lot (put j 'skip (v 'source_step_id)))]
-                     [(start) (start! lot j)]
-                     [(finish) (finish! lot j)]
-                     [(exit)
-                      (when (or (get j 'active) (expected f (get j 'native))) (issue! 'early-exit lot))
-                      (save! 'lots lot #f) (save! 'arrivals lot #f)]))))]
+               (observe-visit! f ms o lot j at save! count! emit! issue!)))]
           [(load deliver unload) (when accepted? (movement!))]
           [(batch)
            (let ([members (map member-key (ref p 'members))] [id (v 'id)])
              (require! (pair? members) "empty batch" id)
              (emit! 'grouped id (length members))
-             (when v2? (observe-batch! id members (v 'tool_id) at save!))
+             (observe-batch! id members (v 'tool_id) at save!)
              (when (equal? source "synthetic")
                (require! (not (at 'groups id)) "batch already active" id)
                (save! 'groups id (list n members))))]
@@ -221,7 +152,8 @@
         obj))
     (define routes (list-ref model 4))
     (define steps (apply append (map cdr routes)))
-    (define report (json:make-object
+    (json:make-object
+      [activity (stats (activity-stats (get s 'activity)))]
       [projection (cadr model)] [open_groups (length (get s 'cohorts))]
       [session session] [source (cadr (caddr model))] [mode "shadow"] [run (get s 'run)]
       [observations (get s 'n)] [sequence (get s 'seq)] [time_us (get s 'us)] [last (get s 'last)]
@@ -231,7 +163,4 @@
       [routes (map (lambda (r) (list (car r) (length (cdr r)))) routes)]
       [features (stats (fold-left increment '() (apply append (map cadddr steps))))]
       [issues (stats (get s 'issues))] [samples (reverse (get s 'samples))]))
-    (when (>= (cadr model) 3)
-      (json:set! report 'activity (stats (activity-stats (get s 'activity)))))
-    report)
 )

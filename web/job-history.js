@@ -5,7 +5,7 @@ import {caseHistory} from './case-board.js'
 
 // Read only the job-scoped actuals produced by operations-result. In particular,
 // two jobs in one batch may share a token, but never a measurement or serial.
-const outcomes={permitted:'已许可，待设备开工',active:'加工中',reported:'已报工',uncertain:'待核实',suspended:'已暂停',interrupted:'已中断',rejected:'已拒绝'}
+const outcomes={active:'加工中',reported:'已报工',uncertain:'待核实',suspended:'已暂停',interrupted:'已中断',rejected:'已拒绝'}
 const unit=x=>x==='um'?'μm':x
 const at=(ms,live)=>!Number.isFinite(ms)?'—':live&&ms>1e11?
   new Date(ms).toLocaleTimeString('zh-CN',{hour12:false}):seconds(ms)+' 秒'
@@ -18,12 +18,12 @@ export function jobHistory(run,live){
   const recent=jobs.reduce((a,b)=>(b.end_ms||0)>(a.end_ms||0)?b:a)
   const job=jobs.find(j=>j.id===selected)||jobs.find(j=>j.phase==='running')||recent
   const work=job.resource_actuals||[]
-  const active=new Map(s.runs.map(r=>[r.token,r.state]))
+  const active=new Map(s.runs.map(r=>[r.token,r.phase]))
   const tokens=new Set(work.map(a=>a.token))
   const trace=s.trace.filter(t=>t.order===job.id)
   const serials=trace.flatMap(t=>t.serials)
   const result=work.map(a=>{
-    const state=a.outcome==='permitted'?a.outcome:active.get(a.token)||a.outcome
+    const state=active.get(a.token)||a.outcome
     const direct=!a.inspection_only&&s.ir?.find(o=>o.recipe===a.recipe&&o.op===a.step)?.control?.strategy.mode==='direct'
     const worker=a.crew?.find(c=>c.kind==='skill')?.resource
     return ['#'+a.token,a.step,a.machine||'—',worker||a.employee||'—',at(a.dispatch_ms,live),
@@ -40,7 +40,7 @@ export function jobHistory(run,live){
       checks.map(m=>(m.unit==='nm'?(m.value/1e6).toFixed(4)+' mm':m.value+' '+m.unit)+(m.pass?' 合格':' 超差')).join(' → ')]
   })
   const states={Waiting:'等待开工',Executing:'加工中',Idle:'空闲',Stopped:'停机',Setup:'准备',Moving:'行驶',Loading:'装载',Unloading:'卸载'}
-  const samples=events.filter(({event:e})=>['device-frame-v1','device-frame-v2'].includes(e[0])&&e[3]===job.id&&tokens.has(e[1])&&['start','sample','fault','ready'].includes(e[5]))
+  const samples=events.filter(({event:e})=>e[0]==='device-frame-v2'&&e[3]===job.id&&tokens.has(e[1])&&['start','sample','fault','ready'].includes(e[5]))
   const deviceTable=cycles.length?`<div class="device-history">
     <b>设备回执</b><small>同一工件按派工号流转　·　设备用时来自仿真时钟</small>
     ${table(['派工号','设备','工件号','设备状态','设备用时','加工与检测数据'],cycles.map(c=>

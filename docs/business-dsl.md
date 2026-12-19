@@ -119,13 +119,13 @@ make test-business
 
 [标准库](../metamodels/business.scm)提供八个作业或检验规则包：`quality/sampling-v1`、`material/scan-start-v1`、`material/scan-start-v2`、`material/manual-dose-v1`、`production/identity-v2`、`electronics/feeder-v2`、`production/handoff-v1`、`quality/diversion-v1`。多厂复用优先在工序上写 `(apply-standard "electronics/feeder-v2")`，或使用 [Studio 标准库与作业设计](standard-work.md)。该标准要求已有单件身份、核验程序和一个需扫描的安装位；不能直接当作任意多站位送料器。见 [SMT 返工与换机验收](../tests/factory-standards.ms)。
 
-需要自行组合时，仍可用 `(use-library "electronics/feeder-v1")` 导入原来不含转机续作的模块，再用 `(use-application "上料工位")` 绑定。仅导入定义不等于采用受保护的工序标准。导入不是路径加载，也不允许同名覆盖。编译后保存展开的定义，因此库更新不会改写历史发布。
+需要自行组合时，用 `(use-library "electronics/feeder-v2")` 导入上料和原装配续作定义，再用 `(use-application "上料工位")` 绑定。仅导入定义不等于采用受保护的工序标准。导入不是路径加载，也不允许同名覆盖。编译后保存展开的定义，因此库更新不会改写历史发布。
 
 另有两个[跨派工标准](standard-work.md#无锡配送退换批与首件放行)：`material/line-kit-v1` 和 `quality/first-article-v1`。前者以在制批、工序、来源和最新凭据约束派工前的库存移动；后者以拒收令牌和整改凭据衔接独立复检。它们不伪造派工令牌，也不把多次独立提交封装为一次 `transaction`。规范化模型保留协议编号和站点参数，内核语义由运行制品锁定。
 
 [成品审理](standard-work.md#常州成品不合格品审理)是执行级协议，不绑定某个工序。`execution` 下的 `(apply-standard "quality/nonconformance-v1" "OP" "色差" 50 ...)` 规范化为 `case-standard`。`case-panel` 只描述六种受信任务的标题、指导语、查询区块顺序和版式。案件来自既有 `isolate` 或 `recall`；可以隔离一个来源涉及的多张工单，同时不把别的工单读数计入本单实绩。主特性必须是每条成品路线必经的检验规范，次要特性不能是另一项工序放行规范。已发布后不得移除审理、改变主次特性、放宽规范或让步偏差，收紧规范本身需要更新该特性的版次。
 
-`case-step` 不接受客户端指定下一节点。提交时由 [审理内核](../mes/factory/nonconformance.sls) 依据案件、单件、最新凭据、装配版本、返工记录、双特性实测和当前岗位资质决定是否可办。提交后产生 `case-reviewed`，并保留主特性 `rechecked`、次要特性 `secondary-measured`、批准报废时的 `unit-scrapped` 和真正结案的 `case-closed`。让步不回写测量结果。旧厂仍可用普通召回命令；采用协议后不允许并行使用旧处置路径。
+`case-step` 不接受客户端指定下一节点。提交时由 [审理内核](../mes/factory/nonconformance.sls) 依据案件、单件、最新凭据、装配版本、返工记录、双特性实测和当前岗位资质决定是否可办。提交后产生 `case-reviewed`，并保留主特性 `rechecked`、次要特性 `secondary-measured`、批准报废时的 `unit-scrapped` 和真正结案的 `case-closed`。让步不回写测量结果。未采用三岗审理协议的工厂可使用普通召回处置；采用协议后不能绕过独立复核。
 
 [多动作设计](standard-work.md#一次设计并试制多个分支)把一个站点应用的多个 `define-transition` 与 `define-operation` 一起编译。每个转换有自己的守卫；不以声明顺序决定执行哪个动作。试制时逐一核对新增动作的实绩。
 
@@ -133,7 +133,7 @@ make test-business
 
 只有服务端目录显式声明的 `supersedes` 才能授权标准前向升级。当前为扫码投料 v1 → v2；不是按名字推断。升级验收要求每个目标工序的实际动作、点数凭据、完工和工单履约，并把结果绑定到本次版本、场景、申请与独立复核。以上标准版本切换发生在同一套运行语义内，**不是**数据库格式升级。
 
-当前制品锁定 `factory` 元模型 21（113 类实体）、编译器 21、规则 22、运行时 24。可在[制造业务应用](business-apps.md)中用 `app-relation` 约束同工单已结来源单，用 `app-entry` 声明岗位填写项，用 `app-calc` / `app-operand` 声明可复用数值规则。**旧版生产日志应保留对应运行环境和发布制品**，不要手改版本号绕过检查。部署前在副本上验证历史兼容性；本次未提供跨语义版本的生产数据库自动迁移。
+当前制品锁定 `factory` 元模型 21（113 类实体）、编译器 22、规则 22、运行时 26。可在[制造业务应用](business-apps.md)中用 `app-relation` 约束同工单已结来源单，用 `app-entry` 声明岗位填写项，用 `app-calc` / `app-operand` 声明可复用数值规则。**开发期仅支持当前格式。** 使用新的数据目录；不迁移旧库，也不要改写日志版本号。历史回放核对当时的发布制品与事件。
 
 ## 为什么采用这种 Scheme DSL
 

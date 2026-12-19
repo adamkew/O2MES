@@ -1,5 +1,5 @@
 {
-  "templates": [
+  "factories": [
     {"id":"factory","name":"精密传动组件工厂","model":"factory/precision.scm","focus":["法兰-A","钻孔"],"suite":"factory","approval":false,
      "checks":{
        "S01":[["consumed","STEEL",100],["consumed","TUBE",200],["consumed","PLATE",100],["consumed","BRG",200],["consumed","BOLT",800]],

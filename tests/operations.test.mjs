@@ -1,6 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {operationsAction,operationsView} from '../web/operations.js'
+import {deviceBoard} from '../web/device-board.js'
+
+test('controller permission and suspended work never animate an executing machine',()=>{
+  const cycle={token:7,machine:'M',job:'J',piece:'P'}
+  const run={token:7}
+  const model={assets:[{id:'M',pool:'线'}]}
+  const status={ir:[{device:true}],device_bindings:[{machine:'M'}],device_cycles:[cycle],runs:[run],
+    operations:{jobs:[]},activity:{in_transit:0}}
+  for(const [frame,phase,equipment_state,busy,label] of [
+    ['queued','permitted','Starting',false,'已许可，待设备开工'],['start','running','Execute',true,'执行中'],
+    ['start','paused','Held',false,'已暂停'],['start','unknown','Unknown',false,'失联待复核']]){
+    cycle.phase=frame
+    Object.assign(run,{phase,equipment_state,state:phase==='permitted'?'running':phase})
+    const html=deviceBoard({model,status})
+    assert.ok(html.includes(`data-busy="${busy}"`)&&html.includes(label),html)
+  }
+})
 
 function fixture(){
   const job={id:'MO-1',recipe:'R1',part:'RING',priority:40,phase:'running',qty:2,good:0,

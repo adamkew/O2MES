@@ -6,11 +6,12 @@
           (only (swish erlang) match erlang:now)
           (mes metamodel) (mes model) (mes domain) (mes engine) (mes journal)
           (mes protocol) (mes representation) (mes analysis) (mes workbench) (mes production)
-          (only (mes factory model) factory? get put stocks parts part-id part-bin part-unit
+          (only (mes factory model) factory? get stocks parts part-id part-bin part-unit
                 factory-operations factory-execution factory-apps place-path)
           (mes forecast) (mes factory evolution) (mes factory rollout) (mes factory manifest) (only (mes factory operations) operations-settled? location-of)
           (only (mes factory runtime) restore-factory)
           (only (mes factory resources) watchdog-boundary)
+          (only (mes factory equipment) devices-covered?)
           (only (mes factory service) factory-request))
 
   ;; Replaying dispatch tokens alone cannot detect a replacement serial
@@ -330,14 +331,18 @@
                     (error 'studio "标准升级必须完成逐工序验收和独立复核"))))
               ;; Only waive ordinary WIP. A hold, investigation, unresolved
               ;; execution, offline resource or open stock count still blocks.
-              (unless (and (operations-settled?
-                             (if pin? (put state 'lots '() 'runs '()) state))
+              (unless (and (operations-settled? state pin?)
                            (for-all (lambda (lot) (not (eq? 'held (get lot 'phase)))) (get state 'lots))
                            (for-all (lambda (r) (member (get r 'state)
                                                 '("running" "accepted" "dispatched" "inspecting")))
                                     (get state 'runs)))
-                (error 'studio "存在未锁版在制批、异常作业、离线资源、隔离、未结单据或未结盘点，无法切版"))
+                (error 'studio "存在未锁版在制批、异常作业、离线资源、待释放设备、隔离、未结单据或未结盘点，无法切版"))
               (unless (equal? state audited) (error 'studio "生产日志已变化，请重新核对"))
+              ;; An empty plant can still perform initial commissioning.
+              ;; Otherwise the candidate must be executable with the observed bindings.
+              (when (and (or (pair? (get state 'devices)) (pair? (get state 'jobs)))
+                         (not (devices-covered? model (get state 'devices))))
+                (error 'studio "候选工艺缺少设备绑定，请先登记备用设备并完成现场绑定"))
               (when (positive? (get state 'seq))
                 (unless (same-ledger? prior model state)
                   (error 'studio "已有工厂流水，无法替换期初库存、物料、单位、库位、历史运营身份或已使用的检验规范"))))
@@ -389,11 +394,10 @@
           (let ([id (json:ref obj 'id #f)])
             (unless (and (string? id) (> (string-length id) 3) (equal? "gw/" (substring id 0 3)))
               (error 'studio "生产命令须由现场网关提交"))))
-        (let ([rev (json:ref obj 'revision #f)])
-          (when (or (hashtable-contains? obj 'revision)
-                    (and (or production? (> (current) 1)) (hashtable-contains? obj 'command)))
-            (unless (eqv? rev (current)) (error 'studio "生产版本不匹配，请查询最新 revision"))
-            (json:delete! obj 'revision)))
+        (when (or (hashtable-contains? obj 'command) (hashtable-contains? obj 'revision))
+          (unless (eqv? (json:ref obj 'revision #f) (current))
+            (error 'studio "生产版本不匹配，请查询最新 revision"))
+          (json:delete! obj 'revision))
         (json:extend-object
           (project-live (deployment-model active) (deployment-db active)
                           (deployment-engine active) (render-json obj))

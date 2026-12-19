@@ -108,12 +108,16 @@ with TemporaryDirectory() as directory:
         api("factory/runs/"+run["id"], reject=True)
         assert not api("factory/runs")["runs"]
         assert api(new+"/runs/"+run["id"])["events"] == run["events"]
-        imported = api("", {**w["project"], "name": "导入测试", "cases": [short], "selected": short["id"]})["id"]
+        package = dict(format="o2mes-project/2", source=w["source"], asset=w["project"]["asset"],
+                       name="导入测试", cases=[short], selected=short["id"])
+        imported = api("", package)["id"]
         imported_view = api(imported+"/workspace")
         assert imported_view["model"] == w["model"]
         assert imported_view["project"]["cases"] == [short] and imported_view["status"]["serial"] == 99
-        api("", {**w["project"], "name": "重复标题", "cases": [short,dict(short,id="x")],
-                 "selected":short["id"]}, reject=True)
+        api("", dict(package, name="重复标题", cases=[short, dict(short, id="x")]), reject=True)
+        api('', dict(name='旧入口', template='smt'), reject=True)
+        for patch in (dict(application={}), dict(format="o2mes-project/1"), dict(copy="factory")):
+            api("", dict(package, name="无效导入", **patch), reject=True)
         active = api(new+"/active")
         assert active["revision"] == 1
         assert active.get("manifest"), "factory releases must expose the bound manifest"
@@ -160,7 +164,7 @@ with TemporaryDirectory() as directory:
         assert api(new+"/live", dict(id="o", revision=3, command=["order","A","FLANGE",1,5,4102444800000]))["dispatches"]
         api(new+"/publish", dict(publish,expected=3,source=api(new+"/compile", {"model": dict(model, version=model["version"] + 1)})["source"]), reject=True)
         assert api("factory/active")["revision"] == 1
-        assert api("review/live", dict(id="o", command=["release","A","轴件"]))["dispatches"]
+        assert api("review/live", dict(id="o", revision=1, command=["release","A","轴件"]))["dispatches"]
         assert api("retest/live", {"query":"status"})["seq"] == 0
     with studio(directory) as api:
         assert api(new+"/workspace")["status"]["serial"] == 99

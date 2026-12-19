@@ -1,2 +1,2 @@
-job,key,seq,good,held_qty,scrapped_qty,deliverable_qty,shortage_qty,makeup_qty,uncovered_qty,source
-MO-OP,factory/MO-OP,39,10,0,0,10,0,0,0,DEMO-ERP-1
+job,key,seq,good,held_qty,scrapped_qty,deliverable_qty,shortage_qty,makeup_qty,makeup_available_qty,uncovered_qty,source
+MO-OP,factory/MO-OP,39,10,0,0,10,0,0,0,0,DEMO-ERP-1

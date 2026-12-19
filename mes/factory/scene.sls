@@ -3,7 +3,7 @@
   (import (chezscheme) (swish json) (mes factory model) (mes factory flow)
           (only (mes factory operations) location-of)
           (only (mes factory resources) working-ms)
-          (only (mes factory mom states) machine-state))
+          (only (mes factory mom states) machine-state attempt-phase))
 
   ;; Single read model for a committed command in either clock domain.
   ;; Empty machine means "not assigned", never the first idle machine.
@@ -24,7 +24,7 @@
         [order (get l 'order)] [step (operation-name op)] [recipe (get l 'recipe)]
         [pool (operation-machine-pool op)] [reason (get l 'reason)]
         [detail (if (equal? (get l 'reason) "") "" (get l 'detail))]
-        [state (if r (get r 'state) (symbol->string (get l 'phase)))]
+        [state (if r (attempt-phase r) (symbol->string (get l 'phase)))]
         [move (and (assq 'transport l)
                    (let* ([m (get l 'transport)]
                           [lane (find (lambda (x) (equal? (get m 'lane) (get x 'id))) (factory-lanes f))])

@@ -20,7 +20,7 @@ def dispatches(relay, person):
                 if r["state"] in ("dispatched", "accepted", "running", "paused")])
 
 
-PHASES = {"processed": "待转序", "dispatched": "待接单", "accepted": "待开工", "running": "执行中", "paused": "已暂停",
+PHASES = {"processed": "待转序", "dispatched": "待接单", "accepted": "待开工", "permitted": "已许可，待设备开工", "running": "执行中", "paused": "已暂停",
           "inspecting": "待检", "unknown": "待核实", "pending": "待审批", "held": "已冻结",
           "scheduled": "待投放", "completed": "已完成", "cancelled": "已撤销", "waiting": "等待",
           "short_closed": "已短结", "open": "待维修", "working": "维修中", "review": "待验收",
@@ -179,7 +179,6 @@ def work(relay, actor):
 
     if role in ("operator", "inspector", "edge", "planner", "auditor", "leader"):
         cycles = {x["token"]: x for x in status.get("device_cycles", [])}
-        bound = {b["machine"] for b in status.get("device_bindings", [])}
         for release in status.get("pending_releases", []):
             if role == "edge" and release["machine"] == resource:
                 card("派工", f'#{release["token"]}  等待设备释放', resource + " · 已报工")(
@@ -210,7 +209,7 @@ def work(relay, actor):
             if r["equipment_state"]:
                 detail += " · " + r["equipment_state"]
             device = cycles.get(token, {})
-            automatic = r["machine"] in bound
+            automatic = r["device_controlled"]
             cycle = device if state == "unknown" and device.get("review") else None
             if cycle:
                 problem = ("设备读数缺失" if cycle["review"] == "missing"
@@ -246,7 +245,7 @@ def work(relay, actor):
                     detail += "\n" + action["instruction"]
                 for action in app.get("blocked", ()):
                     detail += "\n" + action["label"] + ' · 未满足：' + '、'.join(action['blocked_by'])
-            offer = card("派工", f'#{token}  {r["step"]} · {PHASES[state]}', detail)
+            offer = card("派工", f'#{token}  {r["step"]} · {PHASES[r["phase"]]}', detail)
 
             def add(label, verb, *args):
                 if verb not in owned:
@@ -298,7 +297,7 @@ def work(relay, actor):
                 if not automatic and r.get("awaiting_release"):
                     add("确认设备释放", "release-resource", token, r["machine"], PROOF)
                 manual = [m for m in ops.get("staged", []) if m["token"] == token and m["policy"] == "manual"]
-                if automatic and device.get("phase") in ("claim", "queued"):
+                if r["phase"] == "permitted":
                     cards[-1]["detail"] += "\n已许可，等待设备实际开工"
                     continue
                 for m in manual:

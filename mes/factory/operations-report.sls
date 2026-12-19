@@ -297,7 +297,7 @@
                (json:make-object [source (get p 'source)] [code (get p 'code)] [revision (get p 'revision)]
                  [reference (get p 'reference)] [digest (get p 'digest)] [verified_ms t]
                  [settings (map object (get p 'settings))] [start_ref #f] [completion_ref #f])))]
-          [(device-frame-v1 device-frame-v2)
+          [(device-frame-v2)
            (let* ([a (hashtable-ref by-token id #f)] [phase (list-ref e 5)] [p (json:ref a 'program #f)])
              (json:set! a 'device_phase phase)
              (when (member phase '("start" "complete"))
@@ -320,7 +320,7 @@
              (json:set! a 'outcome (if (eq? (car e) 'started) "active" (symbol->string (car e))))
              (when (eq? (car e) 'accepted) (json:set! a 'accepted_ms t))
              (when (and (eq? (car e) 'started) (not (json:ref a 'start_ms #f)))
-               (if (assoc (json:ref a 'machine #f) (get s 'devices))
+               (if (equal? "queued" (json:ref a 'device_phase #f))
                    (begin (json:set! a 'permitted_ms t) (json:set! a 'outcome "permitted"))
                    (json:set! a 'start_ms t))))]
           [(loaded)

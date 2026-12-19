@@ -2,7 +2,7 @@
   (export factory-request factory-simulate factory-replay factory-serve factory-study)
   (import (chezscheme) (swish json) (only (swish erlang) erlang:now)
           (mes journal) (mes engine) (mes live) (mes protocol)
-          (mes factory model) (only (mes factory equipment) device-resources) (mes factory runtime) (mes factory analysis))
+          (mes factory model) (only (mes factory equipment) devices-covered?) (mes factory runtime) (mes factory analysis))
 
   (define (with-db opener f path mode fn)
     (let ([db (opener path (factory-datum f) mode)])
@@ -16,8 +16,8 @@
         (factory-result f (engine-state (restore-factory f db mode #f #f)) mode db))))
 
   ;; Capacity sensitivity is not the queue ranking. Run fresh experiments
-  ;; with one additional asset in each of the five busiest waiting pools.
-  (define (factory-study f scenario . requested)
+  ;; for the selected asset, or (#f) the five busiest waiting pools.
+  (define (factory-study f scenario selected)
     (define base (factory-simulate f scenario ":memory:"))
     (define (finish r)
       (apply max (map (lambda (o) (json:ref o 'closed #f)) (json:ref r 'orders '()))))
@@ -68,8 +68,7 @@
       (json:make-object [pool pool] [copy_of (cadr source)] [finish_ms completed]
         [gain_ms (and completed (- (finish base) completed))]))
     (require! (json:ref base 'fulfilled #f) "study needs a completed baseline")
-    (let* ([selected (and (pair? requested) (car requested))]
-           [sources (if selected
+    (let* ([sources (if selected
                         (let ([a (find (lambda (a) (equal? (cadr a) selected)) candidates)])
                           (require! a "找不到指定的增配资源" selected)
                           (list a))
@@ -83,7 +82,7 @@
   (define (factory-request f db engine line . windows)
     (define (result) (apply factory-result f (engine-state engine) 'live db windows))
     (define (adapter? op)
-      (member op '("bind-devices-v1" "device-frame-v1" "device-frame-v2" "device-takeover"
+      (member op '("bind-devices-v1" "rebind-devices" "device-frame-v2" "device-takeover"
                    "device-discrepancy" "device-survey" "device-idle" "device-program")))
     (guard (e [else (json-error (if (message-condition? e) (condition-message e) "invalid request"))])
       (let* ([obj (parse-json line)] [q (json:ref obj 'query #f)]
@@ -91,9 +90,11 @@
         (cond
           [(and (equal? q "status") (= (json:size obj) 1)) (factory-status f (engine-state engine) 'live)]
           [(and (equal? q "result") (= (json:size obj) 1)) (result)]
-          [(and (factory-operations f) (equal? q "job-response") (= (json:size obj) 2)
+          [(and (factory-operations f) (equal? q "job-response")
+                (= (json:size obj) (if (hashtable-contains? obj 'at) 3 2))
                 (string? (json:ref obj 'job #f)))
-           (let* ([full (result)]
+           (let* ([full (if (hashtable-contains? obj 'at)
+                            (factory-result-at f db (json:ref obj 'at #f)) (result))]
                   [info (json:ref full 'operations #f)]
                   [execution (json:ref full 'execution #f)]
                   [job (find (lambda (j) (equal? (json:ref obj 'job #f) (json:ref j 'id #f)))
@@ -119,11 +120,8 @@
                          "需要设备适配器身份")))
            ;; Scenario callbacks are internal to the simulation calendar.
            ;; A live contract must never fall back to manual evidence.
-           (when (and (member (car cmd) '("order" "schedule-job" "release-job" "record-unit" "release-resource" "adopt-wip"))
-                      (pair? (device-resources f)))
-             (let ([links (get (engine-state engine) 'devices)])
-               (require! (for-all (lambda (asset) (assoc asset links)) (device-resources f))
-                         "请先绑定工艺要求的执行设备")))
+           (when (member (car cmd) '("order" "schedule-job" "release-job" "makeup-job" "record-unit" "release-resource" "adopt-wip"))
+             (require! (devices-covered? f (get (engine-state engine) 'devices)) "请先绑定工艺要求的执行设备"))
            (let ([r (submit! engine id (cons (string->symbol (car cmd)) (cdr cmd)))])
              (json:make-object [ok #t] [duplicate (receipt-duplicate? r)] [first (receipt-first r)]
                [last (receipt-last r)] [time_ms (receipt-time r)]

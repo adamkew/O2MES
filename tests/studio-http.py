@@ -8,7 +8,7 @@ import urllib.request
 with TemporaryDirectory() as tmp:
     with subprocess.Popen(["./bin/studio", "0", "0", tmp], stdout=subprocess.PIPE) as proc:
         try:
-            origin = "http://127.0.0.1:%d/api/" % json.loads(proc.stdout.readline())["port"]
+            origin = "http://127.0.0.1:%d/api/projects/default/" % json.loads(proc.stdout.readline())["port"]
             client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
             def call(path, body=None):
                 req = urllib.request.Request(origin + path, data=None if body is None else json.dumps(body).encode(),
@@ -18,12 +18,12 @@ with TemporaryDirectory() as tmp:
                 assert data["ok"], data
                 return data
 
-            model = call("project")
-            preview = call("preview")
+            model = call("workspace")
+            preview = call("preview", {k: model[k] for k in ("source", "scenario")})
             assert preview["model"] == model["model"]
             assert not call("runs")["runs"]
             route = model["model"]["routes"][0]
-            request = {"id": "r1", "command": ["release", "ABC", route["id"]]}
+            request = {"id": "r1", "revision": 1, "command": ["release", "ABC", route["id"]]}
             assert call("live", request)["dispatches"][0]["token"] == 2
             assert call("live", request)["duplicate"]
             job = call("simulate", {k: model[k] for k in ("source", "scenario")})

@@ -1,6 +1,6 @@
 (library (mes shadow model)
   (export definition check-definition decode read-form read-json ref strict-json
-          synthetic-routes pyscfab-routes factory-projection)
+          synthetic-routes pyscfab-routes projection-version)
   (import (chezscheme) (swish json) (mes metamodel) (mes factory model))
 
   (define (read-form path)
@@ -19,9 +19,7 @@
     (read-schema (path-build root (string-append "metamodels/" name ".scm"))))
   (define observation (schema "observation"))
   (define mapping (schema "mapping"))
-  (define (route-version routes)
-    (if (null? routes) 1 (case (length (cadar routes)) [(4) 1] [(5) 2] [(6) 4]
-                              [else (error 'shadow "invalid route record")])))
+  (define projection-version 6)
   ;; A confirmed operation can be checked without fabricating an upstream
   ;; BOM, production order or downstream route for a partial event stream.
   (define (station-model source)
@@ -34,40 +32,31 @@
               (part "piece" "piece" "piece" "make" "buffer" 1 (need "input" 1))
               (recipe "observed" "piece" (op "machine" "run" 0 1 1 "-" 0 (require "work")
                 (occupancy "report") (visit-policy "lot") (wip-entry "observation"))))))
-  (define (projection source routes version)
-    (cond [(pair? routes) (factory-projection routes version source)]
-          [(= version 3) (station-model source)]
-          [else #f]))
+  (define (projection source routes)
+    (define (step? x) (and (list? x) (= 6 (length x)) (list? (list-ref x 4)) (list? (list-ref x 5))))
+    (define (route? r) (and (list? r) (pair? r) (pair? (cdr r)) (for-all step? (cdr r))))
+    (cond [(member source '("synthetic" "pyscfab"))
+           (require! (and (list? routes) (pair? routes) (for-all route? routes)) "invalid route record")
+           (factory-projection routes source)]
+          [else
+           (require! (and (member source '("industrial" "machining")) (null? routes)) "invalid station source or routes")
+           (station-model source)]))
   (define (definition source routes)
-    (define version (cond [(= 4 (route-version routes)) (if (equal? source "pyscfab") 5 4)]
-                          [(or (= 2 (route-version routes)) (equal? source "machining")) 3]
-                          [else 1]))
     (define (load-model name)
       (read-form (path-build root (string-append "examples/shadow/" source "." name ".scm"))))
-    (define rules (load-model "mapping"))
-    (list 'shadow version (load-model "observation")
-          (if (< version 3)
-              (cons* 'mapping source
-                (filter (lambda (r) (not (member (cadr r) '("transport_loaded" "transport_unloaded" "machine_released"))))
-                        (cddr rules)))
-              rules)
-          routes (projection source routes version)))
+    (let ([factory (projection source routes)])
+      (list 'shadow projection-version (load-model "observation") (load-model "mapping") routes factory)))
   (define (check-definition model)
     (require! (and (list? model) (= 6 (length model)) (eq? (car model) 'shadow)
-                   (let ([v (route-version (list-ref model 4))])
-                     (or (eqv? (cadr model) v)
-                         (and (= v 4) (eqv? (cadr model) 5) (equal? "pyscfab" (cadr (caddr model))))
-                         (and (eqv? (cadr model) 3)
-                              (or (= v 2) (and (null? (list-ref model 4))
-                                               (equal? (cadr (caddr model)) "machining"))))))) "unknown shadow model version")
+                   (eqv? (cadr model) projection-version)) "unknown shadow model version")
     (let ([obs (validate-instance observation (caddr model))]
           [rules (validate-instance mapping (cadddr model))])
       (require! (equal? (cadr obs) (cadr rules)) "different observation and mapping sources")
       (require! (= 6 (length (delete-duplicates (cdddr obs)))) "overlapping observation fields")
       (require! (equal? (list-ref model 5)
-                        (projection (cadr obs) (list-ref model 4) (cadr model)))
+                        (projection (cadr obs) (list-ref model 4)))
                 "mismatched factory projection")
-      (list obs rules (and (list-ref model 5) (compile-factory (list-ref model 5))) (list-ref model 4) (cadr model))))
+      (list obs rules (and (list-ref model 5) (compile-factory (list-ref model 5))))))
   (define (delete-duplicates xs)
     (fold-right (lambda (x r) (if (member x r) r (cons x r))) '() xs))
   ;; The envelope is data. Mapping targets are a closed enum, never evaluated.
@@ -176,27 +165,22 @@
           (require! (= 1 (length quantities)) "expected one transfer quantity per product" sku)
           (cons sku (table file (lambda (c) (step c (car quantities)))))))))
 
-  (define (factory-projection routes . version)
+  (define (factory-projection routes source)
     (define pools (delete-duplicates (map cadr (apply append (map cdr routes)))))
-    ;; Old journals retain their frozen single-unit projection exactly.
-    (define legacy? (= 1 (route-version routes)))
+    (define independent? (equal? source "pyscfab"))
     (define (details step) (list-ref step 4))
     (define (operation s)
-      (if legacy? `(op ,(car s) "run" 0 ,(caddr s) 1 "-" 0 (require ,(cadr s)))
-          (let* ([d (details s)] [min (get d 'minimum)] [back (get d 'back)]
-                 [cycle (if min (caddr s) (max 1 (div (caddr s) (get d 'qty))))])
-            `(op ,(car s) ,(if back "inspect" "run") 0 ,cycle ,(get d 'capacity)
-                 ,(or back "-") ,(if back 1 0) (require ,(cadr s))
-                 ,@(if min `((batch ,(cadr s) ,min)) '())
-                 ,@(if (memq 'sampling (cadddr s))
-                       `((optional-step ,(string-append "sampling/" (get d 'rate)))) '())
-                 ,@(if (= 6 (length s)) (list-ref s 5) '())
-                 ,@(if (and (pair? version) (>= (car version) 3))
-                       (let ([signal? (equal? (cadr version) "pyscfab")])
-                         `((occupancy ,(if signal? (if (>= (car version) 5) "independent" "signal") "report"))
-                           (visit-policy ,(if (and (not signal?) (memq 'cascade (cadddr s))) "unit" "lot"))))
-                       '())
-                 (wip-entry "admission")))))
+      (let* ([d (details s)] [min (get d 'minimum)] [back (get d 'back)]
+             [cycle (if min (caddr s) (max 1 (div (caddr s) (get d 'qty))))])
+        `(op ,(car s) ,(if back "inspect" "run") 0 ,cycle ,(get d 'capacity)
+             ,(or back "-") ,(if back 1 0) (require ,(cadr s))
+             ,@(if min `((batch ,(cadr s) ,min)) '())
+             ,@(if (memq 'sampling (cadddr s))
+                   `((optional-step ,(string-append "sampling/" (get d 'rate)))) '())
+             ,@(list-ref s 5)
+             (occupancy ,(if independent? "independent" "report"))
+             (visit-policy ,(if (and (not independent?) (memq 'cascade (cadddr s))) "unit" "lot"))
+             (wip-entry "admission"))))
     (define (recipe r)
       `(recipe ,(string-append "R-" (car r)) ,(car r) ,@(map operation (cdr r))))
     `(factory "Shadow Fab" 1
@@ -206,8 +190,7 @@
        ,@(map (lambda (p) `(pool ,p "machine")) pools)
        ,@(map (lambda (p) `(asset ,(string-append "M-" p) ,p "Line" "Always")) pools)
        (part "RAW" "Wafers" "LOT" "buy" "Bin" 1)
-       ,@(map (lambda (r) `(part ,(car r) ,(car r) ,(if legacy? "LOT" "piece") "make" "Bin"
-                                ,(if legacy? 1 (get (details (cadr r)) 'qty)) (need "RAW" 1))) routes)
-       ,@(map recipe routes)
-       ,@(if legacy? '((stock "Opening" "RAW" 1)) '())))
+       ,@(map (lambda (r) `(part ,(car r) ,(car r) "piece" "make" "Bin"
+                                ,(get (details (cadr r)) 'qty) (need "RAW" 1))) routes)
+       ,@(map recipe routes)))
 )

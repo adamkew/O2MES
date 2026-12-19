@@ -2,8 +2,8 @@
         (mes protocol) (mes studio) (mes model) (mes journal))
 
 (define (start dir)
-  ;; No live server in this test. Invalid envelopes must fail before connection.
-  (make-studio-handler "examples/plant.scm" "examples/shift.scm" dir 0))
+  (make-studio-handler (read-model "examples/plant.scm") (call-with-input-file "examples/shift.scm" get-string-all)
+                       dir (lambda (msg) (parse-request msg) (json:make-object [ok #t]))))
 (define (field obj key)
   (unless (hashtable-contains? obj key) (error 'studio-test "missing key" key))
   (json:ref obj key #f))
@@ -19,11 +19,12 @@
   (assert (positive? (string-length (field obj 'error)))))
 (define (get studio path) (accept (call studio 'GET path "")))
 (define (post studio path payload) (accept (call studio 'POST path payload)))
-(define (runs studio) (field (get studio "/api/runs") 'runs))
-(define (compile-draft studio obj) (post studio "/api/compile" obj))
+(define (workspace studio) (get studio "/api/projects/default/workspace"))
+(define (runs studio) (field (get studio "/api/projects/default/runs") 'runs))
+(define (compile-draft studio obj) (post studio "/api/projects/default/compile" obj))
 (define (simulate studio model-source script)
-  (post studio "/api/simulate" (json:make-object [source model-source] [scenario script])))
-(define (url id) (string-append "/api/runs/" id))
+  (post studio "/api/projects/default/simulate" (json:make-object [source model-source] [scenario script])))
+(define (url id) (string-append "/api/projects/default/runs/" id))
 (define (column rows key) (map (lambda (row) (field row key)) rows))
 
 (define (with-handler dir proc)
@@ -43,24 +44,33 @@
 (mat factory-simulation (studio)
   (with-studio
     (lambda (studio dir)
-      (let* ([inputs (get studio "/api/factory")] [cases (field inputs 'cases)]
-             [body (json:make-object [source (field inputs 'source)]
-                     [scenario (field (car cases) 'scenario)])]
-             [result (post studio "/api/factory" body)])
+      (let* ([inputs (get studio "/api/projects/factory/workspace")] [cases (field (field inputs 'project) 'cases)]
+             [body (json:make-object [source (field inputs 'source)] [scenario (field (car cases) 'scenario)])]
+             [result (field (post studio "/api/projects/factory/preview" body) 'status)])
         (assert (equal? (column cases 'id)
                   (append (map (lambda (i) (format "S~2,'0d" (+ 1 i))) (iota 20))
                           '("P19" "P20" "P21" "P22" "O01"))))
         (assert (= 100 (field result 'serial)))
         (assert (field result 'fulfilled))
+        (reject (call studio 'POST "/api/projects/default/preview" body))
+        (let ([study "/api/projects/factory/factory-study"])
+          (reject (call studio 'POST study body))
+          (json:set! body 'asset #f)
+          (reject (call studio 'POST "/api/projects/default/factory-study" body))
+          (let* ([ranked (field (post studio study body) 'trials)]
+                 [asset (field (car ranked) 'copy_of)])
+            (assert (<= 1 (length ranked) 5))
+            (json:set! body 'asset asset)
+            (assert (equal? (list asset) (column (field (post studio study body) 'trials) 'copy_of)))))
         (json:set! body 'source "(factory bad)")
-        (reject (call studio 'POST "/api/factory" body))))))
+        (reject (call studio 'POST "/api/projects/factory/preview" body))))))
 
 (mat preview-frames (studio)
   (with-studio
     (lambda (studio dir)
-      (define project (get studio "/api/project"))
+      (define project (workspace studio))
       (define source (field project 'source))
-      (let ([sample (get studio "/api/preview")])
+      (let ([sample project])
         (assert (equal? "" (field sample 'id)))
         (assert (= 17 (length (field sample 'events))))
         (let ([frames (field sample 'frames)])
@@ -87,7 +97,7 @@
                                  (at 1 \"b\" (block \"CNC\"))
                                  (at 1 \"f\" (fail \"CNC\" 2 \"bad\"))
                                  (at 1 \"u\" (retry \"CNC\")))"]
-             [preview (post studio "/api/preview" (json:make-object [source source] [scenario script]))]
+             [preview (post studio "/api/projects/default/preview" (json:make-object [source source] [scenario script]))]
              [frames (field preview 'frames)])
         (assert (equal? (column frames 'seq) '(2 3 4 5)))
         (assert (equal? (column frames 'time_ms) '(0 1 1 1)))
@@ -101,7 +111,7 @@
 (mat draft-round-trip (studio)
   (with-studio
     (lambda (studio dir)
-      (define project (get studio "/api/project"))
+      (define project (workspace studio))
       (define source (field project 'source))
       (define model (field project 'model))
       (assert (equal? "精密加工单元" (field model 'name)))
@@ -116,32 +126,32 @@
           (assert (not (equal? source (field edited 'source))))
           (let* ([draft (json:make-object [source (field edited 'source)]
                           [scenario "(scenario (at 0 \"r\" (release \"one\" \"shaft\")))"])]
-                 [preview (post studio "/api/preview" draft)])
+                 [preview (post studio "/api/projects/default/preview" draft)])
             (assert (equal? "" (field preview 'id)))
             (assert (equal? (column (field preview 'frames) 'seq) '(2 4 5)))
             (assert (equal? (column (field (cadr (field preview 'frames)) 'orders) 'step) '("inspect")))
             (assert (= 18000 (field (field preview 'status) 'time_ms)))
             (assert (equal? (field edited 'source) (field preview 'source)))
             (assert (equal? (field draft 'scenario) (field preview 'scenario)))
-            (assert (= 30000 (field (field (get studio "/api/preview") 'status) 'time_ms)))
+            (assert (= 30000 (field (field (workspace studio) 'status) 'time_ms)))
             (assert (null? (runs studio))))
-          (assert (equal? source (field (get studio "/api/project") 'source))))))))
+          (assert (equal? source (field (workspace studio) 'source))))))))
 
 (mat reject-invalid-requests (studio)
   (with-studio
     (lambda (studio dir)
-      (define project (get studio "/api/project"))
+      (define project (workspace studio))
       (define source (field project 'source))
       (define model (field project 'model))
       (for-each
-        (lambda (payload) (reject (call studio 'POST "/api/compile" payload)))
+        (lambda (payload) (reject (call studio 'POST "/api/projects/default/compile" payload)))
         (list "" "{}" "[]" "{bad}" (json:make-object [model 1])
               (json:make-object [source (string-append source "(plant)")])
               (json:make-object [source source] [model model])
               (json:make-object [source "(plant \"a\" 1 (resource \"M\" 1) (route \"R\" (step \"s\" \"BAD\" 1)))"])))
       (for-each
         (lambda (script)
-          (reject (call studio 'POST "/api/simulate"
+          (reject (call studio 'POST "/api/projects/default/simulate"
                         (json:make-object [source source] [scenario script]))))
         '("(scenario) (scenario)" "(scenario (at 0 \"t\" (release \"A\" \"bad\")))"
           "(scenario (at 0 \"t\" (release \"A\" \"shaft\")) (at 1 \"t\" (block \"CNC\")))"))
@@ -149,13 +159,16 @@
       (for-each
         (lambda (suffix) (reject (call studio 'GET (url suffix) "")))
         '("not-found" "" "../live" "%2Fetc%2Fpasswd" "studio-index"))
-      (reject (call studio 'GET "/api/live" ""))
-      (reject (call studio 'POST "/api/live" "{\"command\":[\"hack\"],\"id\":\"x\"}")))))
+      (for-each (lambda (path) (reject (call studio 'GET path "")))
+                '("/api/workspace" "/api/factory" "/api/templates" "/api/projects/smt/application"
+                  "/api/projects/default/preview" "/api/projects/default/live"))
+      (reject (call studio 'POST "/api/live" "{\"query\":\"status\"}"))
+      (reject (call studio 'POST "/api/projects/default/live" "{\"command\":[\"hack\"],\"id\":\"x\"}")))))
 
 (mat history-replay-and-audit (studio)
   (with-studio
     (lambda (studio dir)
-      (define project (get studio "/api/project"))
+      (define project (workspace studio))
       (define source (field project 'source))
       (define scenario (field project 'scenario))
       (let* ([run (simulate studio source scenario)] [id (field run 'id)]
@@ -164,7 +177,7 @@
         (assert (= 30000 (field status 'time_ms)))
         (assert (= 17 (length events)))
         (assert (equal? (render-json (field run 'frames))
-                        (render-json (field (get studio "/api/preview") 'frames))))
+                        (render-json (field (workspace studio) 'frames))))
         (assert (equal? (field (cadr events) 'event)
                         '("dispatched" "WO-1" 2 "turn" "CNC" 10000)))
         (with-handler dir
@@ -200,11 +213,11 @@
 (mat concurrent-saves (studio)
   (with-studio
     (lambda (studio dir)
-      (let* ([project (get studio "/api/project")]
+      (let* ([project (workspace studio)]
              [req (json:make-object [source (field project 'source)] [scenario (field project 'scenario)])]
              [parent self])
         (do ([i 0 (add1 i)]) [(= i 4)]
-          (spawn (lambda () (send parent (call studio 'POST "/api/simulate" req)))))
+          (spawn (lambda () (send parent (call studio 'POST "/api/projects/default/simulate" req)))))
         (do ([i 0 (add1 i)]) [(= i 4)]
           (receive (after 5000 (error 'studio-test "timeout")) [,response (accept response)]))
         (assert (= 4 (length (runs studio))))))))

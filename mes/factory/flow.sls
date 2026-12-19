@@ -243,7 +243,7 @@
       (movement (change (put s 'stock (restore-kit (get s 'stock) kit)) 'lots
                         (put lot 'picked #f)) 'returned id kit)))
   ;; A direct dispatch can issue before its token is allocated. Resolve that
-  ;; reference in the same transition, without changing the legacy wire event.
+  ;; reference in the same transition before committing the usage record.
   (define (bind-usage s token)
     (let ([pending (get s 'unbound-usage)])
       (if (null? pending) s
@@ -358,7 +358,7 @@
                       stock)]
            [s (if (factory-controlled? f) (register-origin s lot) s)]
            [s (emit (put (drop-lot s lot) 'stock stock) 'received id sku n (part-bin p) owner)]
-           [s (if (and (equal? "finish" (part-kind p)) (pair? (factory-apps f)))
+           [s (if (equal? "finish" (part-kind p))
                   (put s 'app_receipts (cons (row 'seq (get s 'seq) 'time_ms (get s 'time) 'job owner
                         'lot id 'part sku 'qty n 'bin (part-bin p) 'unit (part-unit p)) (get s 'app_receipts))) s)]
            [s (if (equal? "finish" (part-kind p))

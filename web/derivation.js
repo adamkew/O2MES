@@ -29,12 +29,12 @@ export function derivationSummary(t){
 
 // The server owns the conversion and chooses the saved generation. Do not
 // transplant a preview or a production release from the active canvas.
-export function startProject({modal,nameField,project,projects,templates,api,save,error,basic}) {
+export function startProject({modal,nameField,project,projects,api,save,error,basic}) {
   const sources=projects.filter(p=>p.family==='plant')
   const cards=choice('route','Workflow','工艺路线','设计工序、资源与分支')+
     choice('new-factory','Database','自主建厂','填写物料、设备、人员与首件工艺')+
     choice('derive','GitBranch','从路线建厂','复用路线，补齐物料和检验')+
-    choice('factory','Boxes','参考工厂','从完整工厂模板起步')
+    choice('copy','Boxes','复制已有项目','复用已保存的模型和验收场景')
   let source, revision=0
   const body=`${nameField()}<div class="start-choices" role="radiogroup" aria-label="起始模型">${cards}</div>
     <div id="start-options"></div>
@@ -50,11 +50,8 @@ export function startProject({modal,nameField,project,projects,templates,api,sav
       if(!source||source.project!==d.parent)return error('请先载入来源路线')
       return save({name,derive:spec(d)})
     }
-    if(d.start==='factory')return save({name,template:d.template})
-    if(d.template==='blank')return save({...basic(name),name})
-    const data=await api('/api/example/'+d.template)
-    if(!data.ok)return error(data.error)
-    return save({name,source:data.source,selected:'main',cases:[{id:'main',title:'主场景',scenario:data.scenario}]})
+    if(d.start==='copy')return save({name,copy:d.copy})
+    return save({...basic(name),name})
   }
   modal('新建制造项目',body,'创建并打开',submit,true)
   const form=$('modal-form'), options=$('start-options'), confirm=form.querySelector('[type=submit]')
@@ -148,14 +145,10 @@ export function startProject({modal,nameField,project,projects,templates,api,sav
       get('route').onchange=route
       return load()
     }
-    options.innerHTML=start==='factory'
-      ? `<label>工厂模板<select name="template">${templates.map(t=>opt(t.id,t.name+' · '+t.count+' 个场景',t.id===project.template)).join('')}</select></label>
-         <p>使用内置的工厂模型、完整验收集和岗位应用。要沿用现有草稿，请选择“复制当前项目”。</p>`
-      : `<label>路线模板<select name="template">
-          <option value="blank">单设备起步</option>
-          <option value="review">轴件复核 · 返修回车削</option>
-          <option value="retest">轴件复核 · 直接复检</option></select></label>
-         <p>先在画布编排工序并运行仿真。保存后可从项目菜单选择“从路线建厂”，补齐物料、岗位、终检与入库。</p>`
+    options.innerHTML=start==='copy'
+      ? `<label>来源项目<select name="copy">${projects.map(p=>opt(p.id,p.name,p.id===project.id)).join('')}</select></label>
+         <p>复制已保存的草稿、场景与验收要求。不复制生产数据、发布记录或仿真日志。</p>`
+      : '<p>从一台设备开始编排工序并运行仿真。保存后可选择“从路线建厂”，补齐物料、岗位、终检与入库。</p>'
   }
   form.oninput=clear
   for(const input of form.querySelectorAll('[name=start]'))input.onchange=choose

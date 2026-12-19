@@ -1,7 +1,7 @@
 ;; One interpreter for durable manufacturing documents. It can observe a
 ;; station transaction or a completed case, never fabricate either of them.
 (library (mes factory documents)
-  (export document-step document-status document-starts)
+  (export document-step document-status document-starts check-job-documents!)
   (import (chezscheme) (mes factory model) (mes factory app-schema) (mes factory app-rules) (mes factory flow)
           (mes factory resources) (mes factory evidence) (only (mes metamodel) valid-id?))
 
@@ -52,6 +52,17 @@
   ;; At each reachable state forget values that a future task can rewrite.
   ;; Merge by union to bound even cyclic routes by states × input count.
   (define (can-finish? s a doc state)
+    (define order (order-of s (get doc 'job)))
+    ;; Closing the order seals operations, consumption and receipts. A quality
+    ;; case, unlike manufacturing, may still be reviewed after completion.
+    (define (possible? link)
+      (let ([kind (get link 'kind)])
+        (cond [(equal? kind "case")
+               (let ([c (find-row (get s 'cases) (get (ops-find doc 'header 'type "case") 'value))])
+                 (or (not (get c 'closed)) (proof s doc link)))]
+              [(get order 'closed) (proof s doc link)]
+              [(equal? kind "receipt") (equal? (get order 'sku) (get link 'source))]
+              [else #t])))
     (define seen (make-hashtable string-hash string=?))
     (define (add xs ys) (fold-left (lambda (xs y) (if (member y xs) xs (cons y xs))) xs ys))
     (let loop ([queue (list (list state))])
@@ -62,8 +73,18 @@
                 [else (hashtable-set! seen n unknown)
                       (loop (fold-left (lambda (q e)
                               (let ([fields (add unknown (pending (ops-item a 'tasks (get e 'task))))])
-                                (if (conditions-pass? a doc e (context s a doc fields) #t)
+                                (if (and (conditions-pass? a doc e (context s a doc fields) #t)
+                                         (for-all possible? (get e 'links)))
                                     (cons (cons (get e 'to) fields) q) q))) (cdr queue) (edges-from a n)))])))))
+  ;; Evaluate the candidate state before committing a withdrawal or resize.
+  ;; Only the model's own paths (including explicit exceptions) can close it.
+  (define (check-job-documents! f s id)
+    (for-each (lambda (doc)
+      (when (and (not (get doc 'closed)) (equal? id (get doc 'job)))
+        (let ([a (find-row (factory-apps f) (get doc 'application))])
+          (require! (can-finish? s a doc (get doc 'state))
+                    (string-append "工单变更将导致未结单据无法到达终态：" (get doc 'id))))))
+      (get s 'documents)))
   (define (proof s doc link)
     (cond [(equal? "receipt" (get link 'kind))
            (and (equal? (get (order-of s (get doc 'job)) 'sku) (get link 'source))

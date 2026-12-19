@@ -20,19 +20,19 @@ def run(name):
     return [sys.executable, "-B", f"tests/{name}.py"]
 
 
-# P19–21 share a single evolving model and retained instances. P24 and P25
-# also share one service lifetime, including receipt loss and reconnection.
+# P19–21 exercise work-order documents across releases and authenticated
+# role changes. Their design and Operations UI run after the Studio build.
 GATES = [
     ("P15", [mat("checkpoint", "journal", "engine", "engine-integrity"), run("checkpoint")]),
     ("P16", [mat("behavior", "shared-flow", "factory-operations")]),
     ("P17", [run("evolution")]),
     ("P18", [run("gates")]),
-    ("P19-P21", [run("application")]),
+    ("P19-P21", [mat("factory-apps"), run("deviation_review"), run("business_app")]),
     ("P22", [mat("factory-engine", "smt-parity", "factory-integrity"), run("derivation"), run("smt")]),
     ("P23", [run("smt_live")]),
     ("P24-P25", [[*run("gateway"), "--browser"], run("studio_backup"), run("production_lifecycle"), run("material_control")]),
     ("P26", [mat("forecast", "factory-simulation"), run("forecast")]),
-    ("Studio", [["npm", "run", "build"], ["node", "tests/platform.mjs"],
+    ("Studio", [["npm", "run", "build"], ["node", "tests/platform.mjs"], ["node", "tests/business-app.mjs"],
                 ["node", "tests/studio-reuse.mjs"], ["node", "tests/derivation.mjs"], ["node", "tests/production-design.mjs"]]),
 ]
 

@@ -96,7 +96,7 @@ def run(base):
     scene = (SMT / "E01.scm").read_text()
     model = (SMT / "electronics.scm").read_text().replace('"confirmed" 5000)', '"confirmed" 500)')
     package = base / "project.json"
-    package.write_text(json.dumps(dict(format="o2mes-project/1", source=model, name="现场首发",
+    package.write_text(json.dumps(dict(format="o2mes-project/2", source=model, name="现场首发",
                                        selected="first", cases=[dict(id="first", title="首发", scenario=scene)])))
 
     def commission(action, user, port, *args):

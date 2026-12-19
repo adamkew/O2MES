@@ -1,6 +1,6 @@
 #!chezscheme
 (library (mes journal)
-  (export open-journal open-existing-journal close-journal! journal-history journal-append! journal-page
+  (export open-journal open-existing-journal close-journal! journal-history journal-prefix journal-append! journal-page
           checked-batches
           journal-recovery journal-request journal-checkpoint! journal-append/checkpoint!
           check-journal! journal-manifest require-file-journal! with-simulation-transaction with-shadow-transaction)
@@ -40,7 +40,7 @@
       [,value value]))
 
   (define (encode datum)
-    (parameterize ([print-level #f] [print-length #f] [print-unicode #t])
+    (parameterize ([print-level #f] [print-length #f] [print-unicode #t] [print-graph #f])
       (format "~s" datum)))
 
   (define (sql-natural? n)
@@ -58,10 +58,13 @@
         (error 'journal-history "invalid journal payload"))
       datum))
 
-  (define (factory-form? model)
-    (and (pair? model) (eq? 'factory (car model))))
+  ;; One stream schema for every domain. Only factories have a compiled
+  ;; package; route and shadow models are bound by their full source datum.
+  (define schema-version 3)
   (define (binding model)
-    (json:object->string (factory-package (compile-factory model)) #f (json:write-options [json5? #f])))
+    (if (and (pair? model) (eq? 'factory (car model)))
+        (factory-package-text (compile-factory model))
+        ""))
 
   (define (initialize! model mode)
     ;; Don't re-bind an existing stream if its metadata was lost.
@@ -69,7 +72,7 @@
       (execute "CREATE TABLE stream (
                   id INTEGER PRIMARY KEY CHECK(id=1),
                   schema_version INTEGER NOT NULL, model TEXT NOT NULL,
-                  mode TEXT NOT NULL, last_seq INTEGER NOT NULL)")
+                  mode TEXT NOT NULL, last_seq INTEGER NOT NULL, manifest TEXT NOT NULL)")
       (execute "CREATE TABLE requests (
                   first_seq INTEGER PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
                   time_ms INTEGER NOT NULL, command TEXT NOT NULL,
@@ -85,17 +88,9 @@
                   seq INTEGER PRIMARY KEY, time_ms INTEGER NOT NULL,
                   request_id TEXT NOT NULL REFERENCES requests(request_id),
                   kind TEXT NOT NULL, payload TEXT NOT NULL)")
-      (if (factory-form? model)
-          (begin
-            (execute "ALTER TABLE stream ADD COLUMN manifest TEXT NOT NULL DEFAULT ''")
-            (execute "INSERT INTO stream VALUES (1, 2, ?, ?, 0, ?)" (encode model) mode (binding model)))
-          (execute "INSERT INTO stream VALUES (1, 1, ?, ?, 0)" (encode model) mode))
-      ;; The same payloads are valid in both modes. Replay alone cannot
-      ;; detect a change of mode, even for the original route-only schema.
-      (execute (string-append
-        "CREATE TRIGGER immutable_stream BEFORE UPDATE OF id,schema_version,model,mode"
-        (if (factory-form? model) ",manifest" "")
-        " ON stream BEGIN SELECT RAISE(ABORT,'immutable stream identity'); END"))
+      (execute "INSERT INTO stream VALUES (1, ?, ?, ?, 0, ?)" schema-version (encode model) mode (binding model))
+      (execute "CREATE TRIGGER immutable_stream BEFORE UPDATE OF id,schema_version,model,mode,manifest
+                ON stream BEGIN SELECT RAISE(ABORT,'immutable stream identity'); END")
       (execute "CREATE TRIGGER immutable_stream_delete BEFORE DELETE ON stream
                 BEGIN SELECT RAISE(ABORT,'immutable stream identity'); END")
       (execute "CREATE TRIGGER immutable_stream_replace BEFORE INSERT ON stream
@@ -106,28 +101,18 @@
     (transact db (lambda () (check-binding model-datum (symbol->string mode)))))
 
   (define (check-binding model mode)
-    (define (mismatch) (error 'open-journal "journal schema, model, manifest or run mode mismatch"))
-    (match (execute "SELECT schema_version,model,mode FROM stream WHERE id=1")
-      [(#(,version ,stored ,actual))
-       (unless (and (equal? (encode model) stored) (equal? mode actual)) (mismatch))
-       (cond
-         [(not (factory-form? model)) (unless (eqv? version 1) (mismatch))]
-         [(eqv? version 2)
-          (unless (equal? (execute "SELECT manifest FROM stream WHERE id=1")
-                          (list (vector (binding model)))) (mismatch))]
-         [else (mismatch)])]
-      [,_ (mismatch)]))
+    (unless (equal? (execute "SELECT schema_version,model,mode,manifest FROM stream WHERE id=1")
+                    (list (vector schema-version (encode model) mode (binding model))))
+      (error 'open-journal "journal schema, model, manifest or run mode mismatch")))
 
   ;; The stream was verified on open and again by replay-kernel. Return its
   ;; actual recorded identity rather than inventing a new one on playback.
   (define (journal-manifest db)
     (transact db
       (lambda ()
-        (match (execute "SELECT schema_version,model FROM stream WHERE id=1")
-          [(#(2 ,_))
-           (let ([text (vector-ref (car (execute "SELECT manifest FROM stream WHERE id=1")) 0)])
-             (json:ref (json:string->object text) 'manifest #f))]
-          [(#(1 ,_)) #f]))))
+        (match (execute "SELECT manifest FROM stream WHERE id=1")
+          [(#("")) #f]
+          [(#(,text)) (json:ref (json:string->object text) 'manifest #f)]))))
 
   (define (open-journal path model-datum mode)
     (connect path model-datum mode 'create))
@@ -259,6 +244,19 @@
   ;; Two ordered scans also detect orphan rows, gaps and a truncated final batch.
   (define (journal-history db)
     (transact db (lambda () (history-after 0))))
+
+  ;; Never cut through a request or read a later request into an as-of view.
+  (define (journal-prefix db through)
+    (unless (and (sql-natural? through) (positive? through)) (error 'journal-prefix "无效的快照事务边界"))
+    (or (transact db
+          (lambda ()
+            (and (<= through (last-seq))
+                 (pair? (execute "SELECT 1 FROM requests WHERE first_seq<=? AND first_seq+event_count-1=?" through through))
+                 (checked-batches 0 through
+                   (execute "SELECT first_seq,time_ms,request_id,command,event_count
+                               FROM requests WHERE first_seq<=? ORDER BY first_seq" through)
+                   (execute "SELECT seq,time_ms,request_id,kind,payload FROM events WHERE seq<=? ORDER BY seq" through)))))
+        (error 'journal-prefix "快照必须位于已提交的完整事务边界")))
 
   ;; Keep checkpoint selection, the tail and last_seq on one SQLite snapshot.
   (define (journal-recovery db context)

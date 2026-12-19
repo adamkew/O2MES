@@ -120,8 +120,8 @@
 
 (define (station f name app library)
   (compile-factory (append (add-op f "SMT-C" name `((use-application ,app))) `((use-library ,library)))))
-(define printing (station smt "锡膏印刷" "单件开工台" "production/identity-v1"))
-(define electronics (station printing "贴片" "上料工位" "electronics/feeder-v1"))
+(define printing (station smt "锡膏印刷" "单件开工台" "production/identity-v2"))
+(define electronics (station printing "贴片" "上料工位" "electronics/feeder-v2"))
 (mat atomic-business-action-and-generated-station (factory business)
   (exercise electronics
     (lambda (state send deny result restart)

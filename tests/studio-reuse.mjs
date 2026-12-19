@@ -47,8 +47,8 @@ try{
     await el('.fac-graph .x6-node').first().waitFor()
   }
   const copies=[]
-  for(const [template,count,n,unit] of [['factory',25,100,'套'],['smt',13,12,'台']]){
-    const {id}=await api('',{template,name:template+' 任意项目'})
+  for(const [reference,count,n,unit] of [['factory',25,100,'套'],['smt',13,12,'台']]){
+    const {id}=await api('',{copy:reference,name:reference+' 任意项目'})
     copies.push(id)
     await enter(id)
     const first=await api('/'+id+'/workspace')
@@ -62,7 +62,7 @@ try{
     const controls=await el('[data-entity=control] tbody tr td:first-child').allTextContents()
     const operationCount=model.recipes.flatMap(r=>r.steps).length
     check(controls.length===operationCount&&new Set(controls).size===operationCount,
-      template+' • same-named operations must retain distinct recipe scopes')
+      reference+' • same-named operations must retain distinct recipe scopes')
     await close()
     await act('fac-page','semantics')
     await el('#fac-view [data-act=factory-op]').click()
@@ -75,11 +75,11 @@ try{
     await close()
     await act('fac-page','execution')
     const ids=await el('[data-ex-demo]').evaluateAll(nodes=>nodes.map(x=>x.dataset.exDemo))
-    check(JSON.stringify(ids)===JSON.stringify(project.cases.map(x=>x.id)),template+' • missing project scene shortcuts ('+ids.length+'/'+count+')')
-    check((await el('.ex-job').innerText()).includes(n+' / '+n+' '+unit),template+' • wrong production unit in execution summary')
+    check(JSON.stringify(ids)===JSON.stringify(project.cases.map(x=>x.id)),reference+' • missing project scene shortcuts ('+ids.length+'/'+count+')')
+    check((await el('.ex-job').innerText()).includes(n+' / '+n+' '+unit),reference+' • wrong production unit in execution summary')
     await act('validation')
     await el('#factory-check .diagnosis').waitFor()
-    check((await el('#factory-check').innerText()).includes('成品入库 '+n+' '+unit),template+' • serialized quantity confused with batches')
+    check((await el('#factory-check').innerText()).includes('成品入库 '+n+' '+unit),reference+' • serialized quantity confused with batches')
     await close()
     await act('primary')
     await el('#studio.sim #factory-progress').waitFor()
@@ -121,13 +121,6 @@ try{
   check((await el('[data-machine=FCT-1]').innerText()).includes('待检验'),'E12 • FCT should show inspection state')
   check((await el('#factory-progress strong').nth(2).innerText())==='0','E12 • inspecting is not processing')
   await act('mode','model')
-  await act('designer')
-  // Temporary name collisions during typing must never move a guard to a different field.
-  const field=el('[data-field="1"] input[name=name]')
-  await field.fill('不合格数')
-  await field.fill('来料批号')
-  check((await el('[data-action="0"] select[name=field]').inputValue())==='不合格数','model editor redirected a condition during rename')
-  await close()
   const before=await api('/'+copies[1]+'/workspace')
   await act('releases')
   const restore=page.waitForResponse(r=>r.url().endsWith('/'+copies[1]+'/draft'))
@@ -174,7 +167,7 @@ try{
   assert.equal((await api('/'+variant.id+'/runs')).runs.length,0)
   await checkPlayback(page,origin)
   assert.deepEqual(errors,[])
-  console.log('Chrome • two derived projects and an independent variant • scope, units, forms, execution, replay, isolation and lossless edits passed')
+  console.log('Chrome • two copied projects and an independent variant • scope, units, forms, execution, replay, isolation and lossless edits passed')
 }finally{
   if(browser)await browser.close()
   lines.close()

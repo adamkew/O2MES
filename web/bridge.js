@@ -13,7 +13,6 @@ import {schemaEditor} from './engineering.js'
 import {showDesk,closeDesk,refreshDesk,initialDesk} from './desks.js'
 import {switchArea,switchRole} from './operations-product.js'
 import {shadowView} from './shadow.js'
-import {designer} from './designer.js'
 import {forecast} from './forecast.js'
 import {renderFactory,factoryFrame,factoryCursor,factoryTree,factoryTables,factoryAction,observeMachine} from './factory.js'
 import {compareScenes,comparePlans} from './experiment.js'
@@ -267,6 +266,18 @@ function sendRequest(path,payload,done){
   })
 }
 
+async function loadReference(action,id){
+  const form=$('modal-form'),baseline=form.elements.baseline?.value
+  form.reference=id
+  const result=id==='active'?await api('/api/active'):id==='base'?{ok:true,project:workspace()}:await api('/api/workspace',null,id)
+  if(!form.isConnected||!dialog.open||form.reference!==id||form.elements.baseline?.value!==baseline)return
+  if(!result.ok)return fail(result.error)
+  const source=result.project?result.project.initial:result.source
+  if(action==='example')return emit('apply',{input:{source},scenario:result.project.script,route:0,step:0})
+  form.elements.baseline.value=source
+  emit('experiment',source)
+}
+
 let currentAction
 function action(name,arg){
   currentAction=actions[actionKey(name,arg)]
@@ -292,7 +303,6 @@ function action(name,arg){
   }
   switch(name){
     case 'bump':case 'confirm-publish':case 'confirm-rollback':return editRelease(name,arg)
-    case 'designer':return designer(modal,fail,api,live)
     case 'forecast':return forecast(modal,fail)
     case 'app-step':if(live&&isFactory())return documentAction(run,arg,modal,command);return
     case 'business-designer':if(edit&&isFactory())return businessDesigner(run,modal,fail,
@@ -386,6 +396,7 @@ function action(name,arg){
   switch(name){
     case 'behavior': editBehavior=behaviorEditor(view,modal,apply);return
     case 'override-flow':case 'new-state':case 'remove-state':case 'new-flow':case 'remove-flow':return editBehavior(name,arg)
+    case 'example':case 'baseline':return loadReference(name,arg)
     case 'examples':
       return modal('载入示例',`<p>用示例替换建模草稿，可通过撤销恢复。生产版本保持不变。</p>
         ${[['review','轴件复核 · 返修回车削'],['retest','轴件复核 · 直接复检'],['base','启动模型与原始场景']].map(([id,label])=>`<button class="run" type="button" data-act="example" data-arg="${id}">${svg('Boxes')}${label}</button>`).join('')}`)
@@ -627,7 +638,6 @@ window.studio={
       $('report').parentElement.scrollTop=0
     }
   },
-  baseline(data){const input=dialog.querySelector('[name=baseline]');if(input){input.value=data.source;emit('experiment',input.value)}},
   next(ms){return view.run.events.find(e=>e.time_ms>ms)?.time_ms??view.run.status.time_ms},
   previous(ms){return view.run.events.findLast(e=>e.time_ms<ms)?.time_ms??0},
   prepareMode,speed,request:sendRequest,setRate(rate){$('rate').value=rate},

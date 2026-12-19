@@ -1,7 +1,7 @@
 (library (mes factory equipment)
-  (export bind-devices device-idle device-discrepancy device-survey confirm-wip device-takeover device-frame record-unit! device-resources bound-machine? check-device-start! check-device-reading! check-device-report! check-device-verify! check-device-restore!)
+  (export bind-devices rebind-devices devices-covered? device-idle device-discrepancy device-survey confirm-wip device-takeover device-frame record-unit! device-resources bound-machine? check-device-start! check-device-reading! check-device-report! check-device-verify! check-device-restore!)
   (import (chezscheme) (mes factory model) (mes factory flow) (mes factory resources)
-          (mes factory recovery) (mes factory evidence) (only (mes factory pieces) available-uid?)
+          (mes factory recovery) (mes factory evidence) (only (mes factory operations) operations-settled?) (only (mes factory pieces) available-uid?)
           (only (mes factory mom production) hold-job) (only (mes metamodel) valid-id?))
 
   ;; Versioned deployment extension. An ordinary project, a scenario and an
@@ -15,23 +15,41 @@
                              (and (asset-has-pool? a (operation-machine-pool op))
                                   (asset-eligible? op a (operation-machine-pool op)))) ops))
                  (assets f))))
-  (define (bind-devices f s . pairs)
-    (require! (and (factory-operational? f) (null? (get s 'devices))
-                   (null? (get s 'jobs)) (null? (get s 'runs))
-                   (pair? pairs) (even? (length pairs))) "设备须在首次下单前一次性绑定")
+  (define (devices-covered? f links)
+    (for-all (lambda (id)
+               (let ([binding (assoc id links)]
+                     [asset (ops-find (factory-operations f) 'physicalAssets 'equipment id)])
+                 (and binding asset (equal? (cdr binding) (get asset 'serial)))))
+             (device-resources f)))
+  (define (checked-bindings f pairs initial?)
     (let loop ([xs pairs] [acc '()])
       (if (null? xs)
           (let ([expected (device-resources f)])
-            (require! (or (null? expected)
-                          (and (= (length expected) (length acc))
-                               (for-all (lambda (x) (assoc x acc)) expected)))
-                      "设备绑定须覆盖工艺声明的全部执行资源")
-            (apply emit (put s 'devices (reverse acc)) 'devices-bound-v1 pairs))
+            (require! (and (or (not initial?) (null? expected) (= (length expected) (length acc)))
+                           (devices-covered? f acc)) "设备绑定须覆盖工艺声明的全部执行资源")
+            (reverse acc))
           (let* ([machine (car xs)] [serial (cadr xs)]
                  [asset (ops-find (factory-operations f) 'physicalAssets 'equipment machine)])
             (require! (and asset (equal? (get asset 'serial) serial) (not (assoc machine acc)))
                       "设备实物序号不匹配或重复")
             (loop (cddr xs) (cons (cons machine serial) acc))))))
+
+  (define (bind-devices f s . pairs)
+    (require! (and (factory-operational? f) (null? (get s 'devices))
+                   (null? (get s 'jobs)) (null? (get s 'runs))
+                   (pair? pairs) (even? (length pairs))) "设备须在首次下单前一次性绑定")
+    (apply emit (put s 'devices (checked-bindings f pairs #t)) 'devices-bound-v1 pairs))
+  ;; An authenticated adapter replaces the entire set at a settled head.
+  ;; A spare must be registered before activation; an old resource must be
+  ;; removed from mandatory routes before decommissioning. Never edit history.
+  (define (rebind-devices f s expected ref reason . pairs)
+    (require! (and (factory-operational? f) (operations-settled? s)) "设备变更前须结清生产现场")
+    (require! (and (eqv? expected (get s 'seq)) (valid-id? reason) (not (equal? reason "-"))
+                   (even? (length pairs))) "设备变更序号、原因或清单不符")
+    (let ([links (checked-bindings f pairs #f)] [prior (get s 'devices)])
+      (require! (not (and (= (length prior) (length links)) (for-all (lambda (p) (member p prior)) links)))
+                "设备绑定没有变更")
+      (apply emit (put (register-evidence s ref) 'devices links) 'devices-rebound expected ref reason pairs)))
 
   (define (cycle s token)
     (find (lambda (x) (eqv? (get x 'token) token)) (get s 'cycles)))
@@ -40,7 +58,7 @@
   ;; the same attempt loses contact again before its next sample.
   (define (check-device-verify! s token outcome)
     (let ([r (run-by-token s token)] [x (cycle s token)])
-      (when (and r (bound-machine? s (get r 'machine)))
+      (when (and r (get r 'device_controlled))
         (require! (and x (not (assq 'review x))
                        (or (and (equal? outcome "completed") (equal? (get x 'phase) "complete"))
                            (and (equal? outcome "running") (get r 'signal)
@@ -55,7 +73,7 @@
     (define r (execution-run s token 'verify-running))
     (define x (cycle s token))
     (define lot (lot-of s id))
-    (require! (and (equal? (bound-machine? s machine) (cons machine serial))
+    (require! (and (get r 'device_controlled) (equal? (bound-machine? s machine) (cons machine serial))
                    (equal? (get r 'machine) machine) (equal? (get r 'members) (list id))
                    (equal? job (get lot 'order)) (eqv? epoch (get r 'epoch))
                    (get r 'signal) (or (not x) (member (get x 'phase) '("claim" "queued"))))
@@ -77,10 +95,10 @@
       (get s 'runs)))
   (define (check-device-start! s token)
     (let ([r (run-by-token s token)] [x (cycle s token)])
-      (when (and r (bound-machine? s (get r 'machine)))
+      (when (and r (get r 'device_controlled))
         (require! (and x (equal? "queued" (get x 'phase))) "设备尚未确认排队"))))
   (define (check-device-report! s r)
-    (when (bound-machine? s (get r 'machine))
+    (when (get r 'device_controlled)
       (let ([x (cycle s (get r 'token))])
         (require! (and x (equal? "complete" (get x 'phase))) "尚未收到设备完工回执"))))
   (define (check-device-reading! s token id rev value unit . rest)
@@ -129,7 +147,7 @@
     (define x (cycle s token))
     (define r (execution-run s token 'verify-running))
     (define d (and x (operation-device (op-of f (lot-of s (get x 'lot))))))
-    (require! (and d (get r 'signal) (equal? (get r 'previous) "running")
+    (require! (and d (get r 'signal) (member (get r 'previous) '("running" "paused"))
                    (equal? (get r 'cause) "lost") (eqv? (get r 'epoch) epoch)
                    (not (assq 'review x)) (member (get x 'phase) '("start" "sample" "ready"))
                    (valid-id? observed)
@@ -150,7 +168,7 @@
     (define d (operation-device (op-of f (lot-of s lot))))
     (define done? (equal? phase "complete"))
     (define (observe current)
-      (apply device-frame f current 'device-frame-v2 token (get x 'machine) (get x 'job) lot phase (get x 'piece)
+      (apply device-frame f current token (get x 'machine) (get x 'job) lot phase (get x 'piece)
              elapsed state detail metric value unit ref (get d 'origin) (get d 'destination) echo))
     (require! (and d (member phase '("ready" "complete"))
                    (member (get x 'phase) '("start" "sample" "ready"))
@@ -178,7 +196,7 @@
             (match-holder! x machine job lot "-" from to)
             (require! (equal? (get x 'phase) "queued") "不是等待首帧的派工")
             (apply device-frame f (reconnect-run f s token epoch "running" ref "@device")
-                   'device-frame-v2 token machine job lot phase piece elapsed state detail metric value unit ref from to echo))
+                   token machine job lot phase piece elapsed state detail metric value unit ref from to echo))
           (begin
             (match-holder! x machine job lot piece from to)
             (resolve-device f s epoch token phase elapsed state detail metric value unit ref "@device" #f echo))))
@@ -212,7 +230,7 @@
 
   ;; One dispatch, one item. The start and end of the unit visit and the
   ;; release signal are committed with their originating device frames.
-  (define (device-frame f s verb token machine job lot phase piece elapsed state detail metric value unit ref . endpoints)
+  (define (device-frame f s token machine job lot phase piece elapsed state detail metric value unit ref from to . echo)
     (define contract (operation-device (op-of f (lot-of s lot))))
     (define r (run-by-token s token))
     (define old (cycle s token))
@@ -232,19 +250,18 @@
                 "前次设备交付位置与本次取件位置不一致"))
     ;; For a programmed operation the adapter must repeat the observed
     ;; version, digest and actual settings at start, recovery and completion.
-    (let ([echo (if (and r (assq 'program-echo r) (get r 'program-echo)
-                         (member phase '("start" "ready" "complete"))) (get r 'program-echo) '())])
-      (require! (equal? endpoints (if contract (cons* (get contract 'origin) (get contract 'destination) echo) echo))
-                "交接位置或实际执行程序、摘要及参数不一致"))
-    (require! (if contract
-                  (and (eq? verb 'device-frame-v2)
-                       (or (not (equal? phase "complete"))
-                           (and (equal? metric (get contract 'metric)) (equal? unit (get contract 'unit))
-                                (or (equal? (get contract 'action) "process") (eqv? value 1)))))
-                  (eq? verb 'device-frame-v1))
-              "回执位置、特性、单位或交付量与工艺不符")
+    (require! (and (equal? from (if contract (get contract 'origin) "-"))
+                   (equal? to (if contract (get contract 'destination) "-"))
+                   (equal? echo (if (and r (assq 'program-echo r) (get r 'program-echo)
+                                         (member phase '("start" "ready" "complete")))
+                                    (get r 'program-echo) '())))
+              "交接位置或实际执行程序、摘要及参数不一致")
+    (when (and contract (equal? phase "complete"))
+      (require! (and (equal? metric (get contract 'metric)) (equal? unit (get contract 'unit))
+                     (or (equal? (get contract 'action) "process") (eqv? value 1)))
+                "回执特性、单位或交付量与工艺不符"))
     (require! (and binding asset (equal? (cdr binding) (get asset 'serial))
-                   r (get r 'signal) (not (get r 'independent))
+                   r (get r 'device_controlled) (get r 'signal) (not (get r 'independent))
                    (equal? machine (get r 'machine)) (equal? (list lot) (get r 'members))
                    (equal? job (get (lot-of s lot) 'order)) (= 1 (get (lot-of s lot) 'qty))
                    (equal? (operation-visit (op-of f (lot-of s lot))) "unit")
@@ -259,7 +276,7 @@
     (cond
       [(equal? phase "ready")
        (require! (and old (equal? (get r 'state) "unknown")
-                      (equal? (get r 'previous) "running")
+                      (member (get r 'previous) '("running" "paused"))
                       (member prior '("start" "sample" "fault" "ready"))
                       (not (eqv? (get r 'epoch) (cond [(assq 'witness_epoch old) => cdr] [else #f])))
                       (equal? state "Executing") (not (equal? piece "-"))
@@ -292,13 +309,16 @@
                                (get w 'picked))) "设备放行前须确认手工实耗")))
     (let* ([x (row 'token token 'machine machine 'job job 'lot lot 'phase phase 'piece piece
                    'elapsed_ms elapsed 'state state 'detail detail 'metric metric 'value value 'unit unit 'ref ref)]
-           [x (if contract (put x 'origin (car endpoints) 'destination (cadr endpoints)
+           [x (if contract (put x 'origin from 'destination to
                                       'action (get contract 'action)) x)]
            [x (if (assq 'program-ref r) (put x 'program_ref (get r 'program-ref)) x)]
            [x (if (equal? phase "ready") (put x 'witness_epoch (get r 'epoch)) x)]
            [next (apply emit (put (register-evidence s ref) 'cycles (cons x (remq old (get s 'cycles))))
-                        verb token machine job lot phase piece elapsed state detail metric value unit ref endpoints)])
+                        'device-frame-v2 token machine job lot phase piece elapsed state detail metric value unit ref from to echo)])
       (cond [(and contract (equal? phase "fault")) (stop-asset f next machine 'fault)]
-            [(equal? phase "start") (begin-materials f (visit (admit-visits f next r) "begin") (list lot))]
+            [(equal? phase "start")
+             (let ([started (update-run next r 'awaiting_start #f
+                                       'finish (+ (get s 'time) (get r 'remaining)))])
+               (begin-materials f (visit (admit-visits f started r) "begin") (list lot)))]
             [(equal? phase "complete") (release-machine f (consume f (visit next "end") lot "finish") token machine ref)]
             [else next]))))

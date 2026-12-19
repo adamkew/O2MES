@@ -11,17 +11,14 @@
   (define catalog
     (delay (let ([path (path-build (caar (library-directories)) "metamodels/business.scm")])
              (call-with-input-file path (lambda (p) (read-one p path))))))
-  ;; Retired packages still expand for authors of existing source, but are
-  ;; never offered to a designer or accepted as a new approved standard.
   (define (protocol? lib) (eq? (caadr lib) 'protocol))
   (define (protocol-catalog)
     (map (lambda (x) (apply (lambda (tag key name kind contract)
                            (row 'id (string-copy (car x)) 'key key 'name (string-copy name)
                                 'kind (string-copy kind) 'contract (string-copy contract))) (cadr x)))
          (filter protocol? (force catalog))))
-  (define (import-only? lib) (equal? (cadr lib) '(import-only)))
   (define (predecessor lib) (and (eq? 'supersedes (caadr lib)) (cadadr lib)))
-  (define (library-forms lib) (if (or (import-only? lib) (predecessor lib)) (cddr lib) (cdr lib)))
+  (define (library-forms lib) (if (predecessor lib) (cddr lib) (cdr lib)))
   ;; Fingerprint the *resolved* core, including every transitive rule,
   ;; ordered argument mapping, role and emitted fact, before site overlays.
   (define (fingerprint id core)
@@ -274,7 +271,7 @@
                   (define control (resolve (list binding) (row 'sampling "sample")))
                   (row 'id id 'forms forms 'binding binding 'supersedes (predecessor lib)
                     'digest (fingerprint id (get control (if q 'qualityRule 'application)))))
-                (remp (lambda (x) (or (import-only? x) (protocol? x))) (force catalog)))))
+                (remp protocol? (force catalog)))))
   (define (standard-catalog)
     (let copy ([x (force packages)])
       (cond [(pair? x) (cons (copy (car x)) (copy (cdr x)))]

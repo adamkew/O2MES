@@ -59,6 +59,7 @@ test-cli:
 	"$(PYTHON)" tests/cli.py
 
 test-network: web-build
+	"$(PYTHON)" -B tests/execution_consistency.py
 	"$(PYTHON)" -B tests/business_gateway.py
 	"$(PYTHON)" -B tests/standard_work.py
 	"$(PYTHON)" -B tests/business_app.py

@@ -20,8 +20,8 @@ GATE = "./bin/gateway"
 CELL = Path("tests/fixtures/operations")
 SMT = Path("examples/smt")
 ACCOUNTS = {
-    "E1": dict(role="operator", resource="P", application_roles=["操作员"]),
-    "E2": dict(role="inspector", application_roles=["质检员"]),
+    "E1": dict(role="operator", resource="P"),
+    "E2": dict(role="inspector"),
     "E3": dict(role="maintenance"),
     "QA": dict(role="inspector", resource="QA-1"),
     "assembly": dict(role="operator", resource="OP-1"),
@@ -179,17 +179,6 @@ def workflow(folder, link):
                     expected=1, author="author", note="复验变更")
     db = folder / "governance.db"
     with gateway(folder, link, "smt", db, direct=True) as call:
-        create = dict(operation="create", role="操作员", actor="E1", expected=1, entity="偏差复核单",
-                      id="R1", data={"批次": "L1", "不合格数": 0, "来源": "巡检"})
-        call("E1", "/application", dict(create, operation="design"), 403)
-        call("E2", "/application", create, 403)
-        call("E1", "/application", dict(create, role="质检员"), 403)
-        assert call("E1", "/application", create)["records"][0]["state"] == "待复核"
-        act = dict(operation="act", actor="E2", role="质检员", entity="偏差复核单",
-                   id="R1", revision=1, action="确认合格", reason="巡检通过")
-        call("E1", "/application", act, 403)
-        call("E2", "/application", act)
-        assert call("audit", "/application")["records"][0]["state"] == "已确认"
         call("author", "/qualify", dict(proposal, author="reviewer"), 403)
         call("E1", "/qualify", dict(proposal, author="E1"), 403)
         qualified = call("author", "/qualify", proposal)
@@ -233,7 +222,7 @@ def workflow(folder, link):
         test_boundary("rollback", signed_back, 2)
         assert call("reviewer", "/rollback", signed_back)["revision"] == 3
         link.offline = True
-        print("SMT gateway: application roles, independent qualification, release and rollback passed")
+        print("SMT gateway: independent qualification, release and rollback passed")
 
 
 def run(folder, link):

@@ -1,5 +1,6 @@
 """Compare committed Docker captures with the Shadow projection and independent replays."""
 import json
+import os
 import shlex
 import sqlite3
 from pathlib import Path
@@ -17,7 +18,7 @@ def cli(*args):
     return json.loads(subprocess.check_output(args, timeout=480))
 
 
-def check_projection(source, output, report):
+def check_projection(source, output, report, journal):
     # Independent evidence from the simulator, including batches that were
     # still open when the simulation stopped. No forecast counts as a finish.
     path = output / "simulation" if source == "synthetic" else output
@@ -49,7 +50,6 @@ def check_projection(source, output, report):
                 skipped += 1
             elif kind == "lot_exited":
                 exits += 1
-    journal = Path(".runtime/shadow") / report["session"] / "journal.db"
     actual, closed = {}, set()
     with sqlite3.connect(journal.resolve().as_uri() + "?mode=ro", uri=True) as db:
         for (payload,) in db.execute("SELECT payload FROM events WHERE kind IN ('projection-batch','projection-batch-closed')"):
@@ -91,19 +91,16 @@ def check(source, run):
         with (output / "events.jsonl").open() as stream:
             assert original["observations"] == sum(1 for _ in stream)
     counts = original["counts"]
-    if original.get("projection") in (3, 4, 5):
-        check_activity(original['source'], output, original)
+    assert original['projection'] == 6
+    journal = Path(os.environ.get('O2MES_SHADOW_DIR', '.runtime/shadow')) / name / 'journal.db'
+    check_activity(original['source'], output, original, journal)
     if source in ("synthetic", "pyscfab"):
         assert [r[1] for r in original["routes"]] == [583, 343]
         assert counts.get("route-match", 0) == counts.get("start", 0)
         assert counts.get("paired", 0) == counts.get("finish", 0)
         assert counts.get("native", 0) <= counts.get("paired", 0)
-        if original.get("projection") in (2, 3, 4, 5):
-            check_projection(source, output, original)
-            if original["projection"] >= 4:
-                check_constraints(source, output, original)
-        elif "--fabs" in sys.argv:
-            raise AssertionError("expected current factory projection")
+        check_projection(source, output, original, journal)
+        check_constraints(source, output, original, journal)
     print(name, original["observations"], "verified", original["issues"], flush=True)
     return original["observations"]
 

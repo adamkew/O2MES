@@ -208,7 +208,7 @@ function difference(name,label,pair,format){
 function report(data){
   function model(m){
     return `<div>v${m.version} · ${m.seq} 条事件 · ${clock(m.time_ms)}
-       <small>绑定派工 ${m.verification.bound} 次 · ${esc(m.manifest.digest?.slice(0,12)||'旧版')}</small></div>`
+       <small>绑定派工 ${m.verification.bound} 次 · ${esc(m.manifest.digest.slice(0,12))}</small></div>`
   }
   const frame=f=>'#'+f.seq+' · '+seconds(f.time_ms)+' s'
   function event(x){

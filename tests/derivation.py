@@ -8,14 +8,15 @@ from semantic_http import studio
 
 
 def verify_catalog(api, directory):
-    catalog = json.loads(Path("examples/catalog.json").read_text())["templates"]
-    assert all(not p["runs"] for p in api("")["projects"])
-    assert api("/default/templates")["templates"] == [
-        dict(id=t["id"], name=t["name"], count=len(t["expectations"])) for t in catalog]
+    catalog = json.loads(Path("examples/catalog.json").read_text())["factories"]
+    projects = api("")["projects"]
+    assert all(not p["runs"] for p in projects)
+    assert [(p["id"], p["name"]) for p in projects if p["family"] == "factory"] == [
+        (t["id"], t["name"]) for t in catalog]
     for t in catalog:
         key = "/" + t["id"]
-        inputs = api(key+"/factory")
         w = api(key+"/workspace")
+        inputs = w["project"]
         active = api(key+"/active")
         compiled = api(key+"/compile", dict(source=(Path("examples") / t["model"]).read_text()))
         assert inputs["id"] == t["id"] and inputs["source"] == w["source"] == compiled["source"] == active["source"]
@@ -25,7 +26,7 @@ def verify_catalog(api, directory):
         assert w["status"]["manifest"] == active["manifest"] == compiled["manifest"]
         assert w["status"]["ir"] == active["ir"] == compiled["ir"]
         assert w["status"]["seq"] > 0
-        assert inputs["cases"] == w["project"]["cases"]
+        assert inputs["asset"] == t["id"]
         assert [[c["id"], *c["expect"]] for c in inputs["cases"]] == t["expectations"]
         for c in inputs["cases"]:
             assert c["scenario"] == (Path("examples") / t["suite"] / (c["id"] + ".scm")).read_text()
@@ -96,7 +97,7 @@ def verify_contract(api, key, w):
     # contract from the route and parameters, even when scenes are missing.
     pkg = dict(name="独立导入", source=w["source"], selected="main", derivation=provenance,
                cases=[dict(w["project"]["cases"][0], checks=[], expect=None)])
-    api("", dict(pkg, template="smt"), reject=True)
+    api("", dict(pkg, asset="smt"), reject=True)
     api("", dict(pkg, derivation=dict(provenance, usage=1)), reject=True)
     imported = "/" + api("", pkg)["id"]
     assert api(imported+"/workspace")["project"]["derivation"] == provenance
@@ -118,7 +119,7 @@ def exercise(directory):
         for patch in [dict(expected=3), dict(material="AXLE"), dict(route="no"), dict(usage=0),
                       dict(rework="inspect"), dict(quantity=-1), dict(inspection="unknown")]:
             api("", dict(body, derive={**spec, **patch}), reject=True)
-        api("", dict(body, template="smt"), reject=True)
+        api("", dict(body, copy="smt"), reject=True)
         assert len(api("")["projects"]) == count
         trial = api("/default/derive", body)
         assert trial["status"]["serial"] == 2 and trial["status"]["fulfilled"]
@@ -137,7 +138,7 @@ def exercise(directory):
         assert api(key+"/compile", dict(model=w["model"]))["source"] == w["source"]
         assert api(key+"/live", dict(query="status"))["seq"] == 0
         assert not api(key+"/runs")["runs"]
-        assert api(key+"/factory")["source"] == w["source"]
+        assert api(key+"/active")["source"] == w["source"]
         cases = w["project"]["cases"]
         for c in cases:
             run = api(key+"/simulate", dict(source=w["source"], scenario=c["scenario"], selected=c["id"]))

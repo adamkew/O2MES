@@ -100,34 +100,6 @@
    (define-application "分次实耗台" "operator"
      (define-transition "分次实耗" "running" "running" "登记实耗" "扫描实际使用的料批，只登记本次用量。")
      (define-transition "核清完工" "running" "retired" "实耗核清，报工" "复核用量及单件记录，确认工序完成。")))
- ;; Earlier imports retain their exact forms. Only the v2 stations below
- ;; have continuation transitions and are approved for new standard pins.
- ("production/identity-v1" (import-only)
-   (define-rule "允许作业" "all" (test "frozen" "=" "false") (test "qty" "=" "1"))
-   (define-operation "绑定单件并开工" 1
-     (input "uid" "单件条码" "barcode") (input "ref" "扫码凭据" "text")
-     (require-rule "允许作业")
-     (transaction (effect "bind-unit" (argument "input" "uid") (argument "input" "ref"))
-                  (effect "begin-work"))
-     (emit "单件开工完成"))
-   (define-application "单件开工台" "operator"
-     (define-transition "绑定单件并开工" "accepted" "running" "扫码开工" "扫描在制单件条码并核对工单。")))
- ("electronics/feeder-v1" (import-only)
-   (define-rule "已接单且未隔离" "all" (test "state" "=" "accepted") (test "frozen" "=" "false"))
-   (define-rule "允许上料" "all" (use-rule "已接单且未隔离") (test "identified" "=" "true")
-     (test "pendingSlots" "=" "1") (test "verified" "=" "true"))
-   (define-operation "上料" 1
-     (input "slot" "安装位" "positive") (input "station" "站位条码" "barcode")
-     (input "source" "物料来源批号" "barcode") (input "component" "实物条码" "barcode")
-     (input "proof" "上料凭据" "text")
-     (require-rule "允许上料")
-     (transaction
-       (effect "fit-input" (argument "input" "slot") (argument "input" "station")
-         (argument "input" "source") (argument "input" "component") (argument "input" "proof"))
-       (effect "begin-work"))
-     (emit "物料上料完成"))
-   (define-application "上料工位" "operator+edge"
-     (define-transition "上料" "accepted" "running" "核验上料并开工" "核对设备程序后，按站位扫描来源批号和实物条码。")))
  ("production/identity-v2"
    (define-rule "允许作业" "all" (test "frozen" "=" "false") (test "qty" "=" "1"))
    (define-operation "绑定单件并开工" 1

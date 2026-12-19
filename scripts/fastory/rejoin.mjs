@@ -57,7 +57,7 @@ export function reconcile(prior,fresh,status,pending){
   assert.deepEqual(fresh.session,prior.session)
   assert.ok(fresh.time>=prior.time)
   const before=prior.ticks.at(-1),after=fresh.ticks.at(-1)
-  const active=status.runs.filter(r=>r.awaiting_release)
+  const active=status.runs.filter(r=>r.device_controlled&&r.awaiting_release)
   const sorted=xs=>xs.map(x=>x.token).sort((a,b)=>a-b)
   assert.deepEqual(sorted(active),sorted([...pending.values()]))
   assert.deepEqual(sorted(active),sorted(prior.retained))
@@ -83,7 +83,8 @@ export function reconcile(prior,fresh,status,pending){
     const c=status.device_cycles.find(x=>x.token===token)
     const identity=x=>[x.token,x.job,x.lot,x.machine,x.piece,x.pallet]
     assert.equal(d.reconnect,'verified')
-    assert.deepEqual([r.state,r.cause,r.previous,r.machine,r.members],['unknown','lost','running',d.machine,[d.lot]])
+    assert.ok(r.device_controlled&&['running','paused'].includes(r.previous))
+    assert.deepEqual([r.state,r.cause,r.machine,r.members],['unknown','lost',d.machine,[d.lot]])
     assert.ok(['start','sample','ready'].includes(c.phase))
     assert.deepEqual([c.job,c.lot,c.machine,c.piece,c.origin,c.destination],[d.job,d.lot,d.machine,piece,d.from,d.to])
     assert.deepEqual(identity(f),identity(old))

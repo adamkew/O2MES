@@ -5,7 +5,7 @@
 
   ;; Translate only evidence present in each stream. The physical ledger
   ;; spans all products, batches and local route projections in this run.
-  (define (observe-activity! source f version o ledger at save! count! emit!)
+  (define (observe-activity! source f o ledger at save! count! emit!)
     (define us (get o 'us))
     (define ms (div us 1000))
     (define type (get o 'type))
@@ -57,7 +57,6 @@
                      (get j 'qty) 0))]
           [(finish)
            (when (track 'executor owner)
-             (require! (>= version 5) "missing independent release" owner)
              (save 'executor owner #f)
              (save 'retired owner #t))
            (close id lot step asset owner)
@@ -180,5 +179,6 @@
            (station-start station sn "machining")
            (save 'at sn #f) (count! 'inbound-start)]
           [(equal? type "machined") (station-end station sn "machining")])))
-    (if (equal? source "machining") (machining) (fab))
+    (cond [(equal? source "machining") (machining)]
+          [(member source '("synthetic" "pyscfab")) (fab)])
     ledger))

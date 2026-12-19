@@ -14,7 +14,7 @@ export function releaseView(run,catalog,modal,apply,emit){
   const confirm=run.model.parts?'工厂切版前核对在制、离线与隔离状态。历史流水按原发布模型逐段验证。':'切换要求当前没有在制工单和停派资源。系统保留旧日志，新版本从空日志开始。'
   function review(target){
     const proposed=target?`恢复生产版本 R${target}`:summary
-    modal('申请生产变更',`<h3>${proposed}</h3><p>${revision?'从 R'+revision+' 创建 R'+(revision+1):'项目尚未投产，首次发布将创建 R1'}。${!workspace().template&&!workspace().derivation?'按本次模型和试制场景验收':'按项目验收要求执行场景'}，并核对在制和库存。</p>
+    modal('申请生产变更',`<h3>${proposed}</h3><p>${revision?'从 R'+revision+' 创建 R'+(revision+1):'项目尚未投产，首次发布将创建 R1'}。${!workspace().asset&&!workspace().derivation?'按本次模型和试制场景验收':'按项目验收要求执行场景'}，并核对在制和库存。</p>
       <label>申请人<input name="author" required maxlength="100"></label>${note}
       ${catalog.production&&workspace().derivation?'<label>现场绑定确认单号<input name="siteConfirmation" required maxlength="100"></label>':''}
       ${revision?'<label>在制订单处理<select name="wip"><option value="block">等待所有订单完结</option><option value="pin">沿用原工时，仅切换后续订单工时</option></select></label>':''}`,

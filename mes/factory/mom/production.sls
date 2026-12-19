@@ -53,18 +53,21 @@
     (let ([p (assoc id (get s 'job-adjustments))]) (if p (cdr p) '())))
   ;; Once terminal, preserve every committed change of the delivery balance.
   ;; A disconnected ERP may read several changes on a single later poll.
-  (define (capture-job-adjustments f s)
+  (define (capture-job-adjustments f prior s)
     (define (save s j)
       (let* ([id (get j 'id)] [entries (job-adjustments s id)]
              [current (job-delivery s j)] [last (and (pair? entries) (car entries))])
         (if (or (not (member (get current 'phase) '("completed" "short_closed" "cancelled")))
                 (and last (for-all (lambda (p) (equal? (cdr p) (get last (car p)))) current))) s
-            (let* ([event (put current 'seq (get s 'seq) 'time_ms (get s 'time))]
+            (let* ([event (put current 'seq (get s 'seq) 'time_ms (get s 'time)
+                               'revision (and (assq 'release s) (get s 'release)))]
                    [others (remp (lambda (p) (equal? (car p) id)) (get s 'job-adjustments))])
               (put s 'job-adjustments (cons (cons id (cons event entries)) others))))))
+    ;; Compare persistent inputs, not a list of event names. A partial receipt
+    ;; or a new makeup allocation can change every ancestor's balance, even
+    ;; when the replacement itself is still open. One snapshot per commit.
     (if (and (factory-operational? f)
-             (exists (lambda (e) (memq (car e) '(fulfilled job-cancelled job-short-closed
-                            unit-scrapped removed installed rechecked case-closed quarantined case-opened))) (get s 'out)))
+             (exists (lambda (k) (not (eq? (get prior k) (get s k)))) '(jobs orders cancelled stock units)))
         (fold-left save s (get s 'jobs)) s))
 
   (define (admit-job f s schedule id args)

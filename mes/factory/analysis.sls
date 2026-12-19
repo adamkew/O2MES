@@ -1,9 +1,10 @@
 (library (mes factory analysis)
-  (export factory-status factory-result factory-ir-info)
+  (export factory-status factory-result factory-result-at factory-ir-info)
   (import (mes factory actions) (mes factory inspection) (only (mes factory pieces) pending-slots) (mes factory constraints) (only (mes factory resources) visit-id pending-releases) (mes factory activity) (mes factory scene) (chezscheme) (mes factory mom states) (mes behavior) (swish json) (mes journal) (mes protocol) (mes representation)
           (mes factory model) (mes factory inventory) (mes factory flow) (mes factory domain)
           (mes factory verification) (mes factory operations) (mes factory operations-report)
-          (mes factory execution-report) (only (mes factory evolution) read-windows))
+          (mes factory execution-report) (only (mes factory evolution) read-windows replay-factory-prefix)
+          (only (mes factory manifest) factory-manifest))
 
   (define (factory-ir-info f)
     (define (serialize row)
@@ -124,9 +125,10 @@
         [pending_inputs (map (lambda (v) (select v '(slot sku station source))) (pending-slots f lot))]
         [needs_program (and program (not (assq 'program-ref x))
                         (json:extend-object (select program '(code revision))
-                          [digest (get program 'digest)] [device_required (and (or (operation-device op) (assoc (get x 'machine) (get s 'devices))) #t)]
+                          [digest (get program 'digest)] [device_required (or (get x 'device_controlled) (and (operation-device op) #t))]
                           [settings (map (lambda (v) (select v '(id lower upper unit))) (get program 'settings))]))]
-        [epoch (get x 'epoch)] [independent (get x 'independent)]
+        [phase (attempt-phase x)] [epoch (get x 'epoch)] [independent (get x 'independent)]
+        [device_controlled (get x 'device_controlled)]
         [awaiting_release (and (assq 'signal x) (get x 'signal))]
         [visit (and (assq 'visit x) (get x 'visit))]
         [equipment_state (and (member (get x 'machine) (get x 'assets)) (not (equal? "" (get x 'machine)))
@@ -209,14 +211,12 @@
   (define (factory-status f s mode)
     (attach-operations (base-status f s mode) (operations-status f s)))
 
-  (define (events-of db)
-    (apply append
-      (map (lambda (batch)
-             (let loop ([seq (car batch)] [xs (list-ref batch 4)] [out '()])
-               (if (null? xs) (reverse out)
-                   (loop (+ seq 1) (cdr xs)
-                     (cons (list seq (cadr batch) (caddr batch) (car xs)) out)))))
-           (journal-history db))))
+  (define (events-of batches)
+    (define (expand first time id cmd events)
+      (let loop ([seq first] [xs events] [out '()])
+        (if (null? xs) (reverse out)
+            (loop (+ seq 1) (cdr xs) (cons (list seq time id (car xs)) out)))))
+    (apply append (map (lambda (b) (apply expand b)) batches)))
   (define (table) (make-hashtable string-hash string=?))
   (define (amount h k) (hashtable-ref h k 0))
   (define (add! h k n) (hashtable-set! h k (+ n (amount h k))))
@@ -328,7 +328,7 @@
            (end-wait (cadr e) t)
            (when (member (caddr e) '("busy" "offline" "shift" "qualification"))
              (hashtable-set! waiting (cadr e) (cons (cadddr e) t)))]
-          [(split) (end-wait (cadr e) t)]
+          [(split lot-withdrawn) (end-wait (cadr e) t)]
           [(loaded) (end-wait (caddr e) t)]
           [(dispatched attached inspection-assigned)
            (end-wait (cadr e) t)
@@ -369,7 +369,7 @@
   (define (device-lineage s events)
     (define parents (make-hashtable string-hash string=?))
     (define by-lot (make-hashtable string-hash string=?))
-    (unless (null? (get s 'devices))
+    (unless (null? (get s 'cycles))
       (for-each (lambda (e) (hashtable-set! parents (caddr e) (cadr e))) (rows 'split events))
       (for-each (lambda (c)
                   (let ([lot (get c 'lot)])
@@ -434,16 +434,24 @@
             item)))
     (map trace (filter delivery? (rows 'received events))))
 
+  ;; A job snapshot is the state at a committed request boundary, not a
+  ;; selection of columns from today's job. Replay emits no device commands.
+  (define (factory-result-at f db at)
+    (require! (and (fixnum? at) (positive? at)) "无效的快照事务边界")
+    (let-values ([(model state windows batches) (replay-factory-prefix f db at)])
+      (render-result model state 'live (factory-manifest model) windows (events-of batches))))
   (define (factory-result f s mode db . bound)
-    (let* ([history (events-of db)] [events (map cadddr history)] [manifest (journal-manifest db)]
-           [windows (and (eq? mode 'live) (assq 'release s)
-                         (if (pair? bound) (car bound) (read-windows db f)))])
+    (render-result f s mode (journal-manifest db)
+                   (and (eq? mode 'live) (assq 'release s) (if (pair? bound) (car bound) (read-windows db f)))
+                   (events-of (journal-history db))))
+  (define (render-result f s mode manifest windows history)
+    (let ([events (map cadddr history)])
       (define (model-at seq)
         (if windows (caddr (find (lambda (w) (< (cadr w) seq)) windows)) f))
       (define with-device (device-lineage s events))
       (define status (base-status f s mode))
       (require! (= (length events) (get s 'seq)) "inconsistent projection")
-      (unless (null? (get s 'devices))
+      (unless (null? (get s 'cycles))
         (for-each (lambda (w) (with-device (json:ref w 'id #f) w)) (json:ref status 'wip '())))
       (json:extend-object (attach-operations status (operations-result f s history windows))
         [model (instance->json factory-schema (factory-datum f))]

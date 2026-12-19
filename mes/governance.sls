@@ -15,7 +15,7 @@
   ;; model. Reference factories and commissioned sites have explicit tests.
   (define (policy db project obj)
     (if (and (equal? "factory" (field project 'family))
-             (equal? "" (field project 'template)) (not (field project 'derivation)))
+             (equal? "" (field project 'asset)) (not (field project 'derivation)))
         (cons production? (list (json:make-object [id (field project 'selected)] [scenario (field obj 'scenario)])))
         (match (transaction db (execute "SELECT approval,suite FROM acceptance WHERE project=?" (field project 'id)))
           [(#(,required ,suite)) (cons (or production? (= required 1)) (field (parse-json suite) 'cases))]

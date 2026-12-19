@@ -151,12 +151,11 @@
                                     id (step-duration step)) out))))))))
 
   ;; A command and the dispatches it enables form one indivisible batch.
-  ;; Existing callers may pass a source model. Engines reuse a compiled plan.
-  (define (transition model-or-plan s now command)
+  (define (transition plan s now command)
+    (unless (plan? plan) (reject-command "expected a compiled execution plan"))
     (unless (and (integer? now) (exact? now) (<= (state-time s) now 9223372036854775807))
       (reject-command "invalid or decreasing event time" now))
-    (let* ([plan (if (plan? model-or-plan) model-or-plan (model->plan model-or-plan))]
-           [event (map (lambda (v) (if (string? v) (string->immutable-string v) v))
+    (let* ([event (map (lambda (v) (if (string? v) (string->immutable-string v) v))
                        (decide plan s command))]
            [after (evolve plan s now event)]
            [work (dispatches after)])

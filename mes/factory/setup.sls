@@ -60,7 +60,7 @@
             (append entry (row 'component name))))
     (define (prove machine code rev ref . input)
       (define program (operation-program op))
-      (define binding (assoc machine (get s 'devices)))
+      (define binding (and (get r 'device_controlled) (assoc machine (get s 'devices))))
       (define automatic? (eq? (car cmd) 'device-program))
       (define digest (and automatic? (car input)))
       (define args (if automatic? (cdr input) input))

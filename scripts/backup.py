@@ -30,7 +30,7 @@ def inspect(db, model):
         if connection.execute("PRAGMA foreign_key_check").fetchone():
             raise ValueError("SQLite foreign key check failed")
         mode, seq = connection.execute(
-            "SELECT mode,last_seq FROM stream WHERE id=1 AND schema_version=2").fetchone() or (None, None)
+            "SELECT mode,last_seq FROM stream WHERE id=1 AND schema_version=3 AND manifest<>''").fetchone() or (None, None)
         if mode not in ("live", "simulation"):
             raise ValueError("expected a factory journal")
         # A single-file archive must not depend on any WAL sidecars.

@@ -143,12 +143,13 @@
     (define (args fn) (apply fn (cdr cmd)))
     (case (car cmd)
       [(bind-devices-v1) (apply bind-devices f s (cdr cmd))]
+      [(rebind-devices) (apply rebind-devices f s (cdr cmd))]
       [(device-idle) (apply device-idle f s (cdr cmd))]
       [(device-discrepancy) (apply device-discrepancy f s (cdr cmd))]
       [(device-survey) (apply device-survey f s (cdr cmd))]
       [(confirm-wip) (apply confirm-wip f s (cdr cmd))]
       [(device-takeover) (apply device-takeover f s (cdr cmd))]
-      [(device-frame-v1 device-frame-v2) (apply device-frame f s cmd)]
+      [(device-frame-v2) (apply device-frame f s (cdr cmd))]
       [(divert) (require! (= 5 (length cmd)) "离线需要令牌、操作人、原因和凭据")
                 (apply divert f s (cdr cmd))]
       [(app-step) (require! (>= (length cmd) 10) "单据办理参数不完整")
@@ -172,7 +173,7 @@
          (let ([r (run-by-token s token)])
            (require! (and r (member id (get r 'members)) (equal? (get r 'state) "running")
                           (equal? actor (get r 'worker))
-                          (or (not (bound-machine? s (get r 'machine)))
+                          (or (not (get r 'device_controlled))
                               (exists (lambda (x) (and (eqv? token (get x 'token))
                                                        (member (get x 'phase) '("start" "sample" "ready")))) (get s 'cycles))))
                      "须由当前工序的在岗人员确认实际用量")
@@ -251,12 +252,13 @@
                 (clear-wait (register-evidence s ref) id source target token actor reason ref))))]
       [(release-resource)
        (one (lambda (token asset ref)
-              (require! (not (bound-machine? s asset)) "已绑定设备只能由适配器释放")
+              (let ([r (run-by-token s token)])
+                (require! (not (and r (get r 'device_controlled))) "受控派工只能由适配器释放"))
               (release-machine f (register-evidence s ref) token asset ref)))]
       [(record-unit)
        (one (lambda (token lot unit stage ref)
               (let ([r (run-by-token s token)])
-                (require! (not (and r (bound-machine? s (get r 'machine)))) "已绑定设备只能由适配器登记单件")
+                (require! (not (and r (get r 'device_controlled))) "受控派工只能由适配器登记单件")
                 (require! (and r (equal? (get r 'state) "running") (member lot (get r 'members)) (valid-id? unit)) "单件访问与工序不匹配")
                 (record-unit! f (register-evidence s ref) r lot unit stage ref))))]
       [(confirm-arrival) (apply confirm-arrival s (cdr cmd))]
@@ -376,6 +378,8 @@
                      (if (eq? 'invoke-operation (car resolved))
                          (invoke-operation f s resolved execution-command)
                          (begin (check-action-boundary! s resolved) (apply! f s resolved))))]
+           [documents (when (memq (car command) '(short-close-job resize-job))
+                        (check-job-documents! f result (cadr command)))]
            [checked (when (and allocate (eq? (car command) 'adopt-wip))
                       (let ([lot (lot-of result (list-ref command 5))])
                         (require! (null? (opening-gaps (recipe-ops (recipe-of f (get lot 'recipe))) (get lot 'index)))
@@ -384,4 +388,4 @@
            [events (reverse (get next 'out))])
       (require! (null? (get next 'unbound-usage)) "实耗未关联派工")
       (verify-dispatches! f next events)
-      (values (put (capture-job-adjustments f next) 'out '()) events))))
+      (values (put (capture-job-adjustments f state next) 'out '()) events))))

@@ -119,8 +119,9 @@ export async function connectCell({origin,id,key,out}){
   }
   const frame=(d,phase,m,detail,metric='-',value=0,unit='-')=>{
     const ref=run+'-'+d.token+'-'+phase+'-'+(m.elapsed_ms||0)
-    return command(['device-frame-v1',d.token,d.machine,d.job,d.lot,phase,m.serial||'-',
-      m.elapsed_ms||0,m.state||'Waiting',detail,metric,value,unit,ref])
+    // This stationary cell has no transfer contract or observed endpoints.
+    return command(['device-frame-v2',d.token,d.machine,d.job,d.lot,phase,m.serial||'-',
+      m.elapsed_ms||0,m.state||'Waiting',detail,metric,value,unit,ref,'-','-'])
   }
   async function receive(d){
     const msg=await read()
@@ -155,7 +156,7 @@ export async function connectCell({origin,id,key,out}){
     while(!closed){
       if(failure||child.exitCode!==null)throw failure||Error('SimFactory exited')
       const s=await status()
-      const r=s.runs.find(x=>machines.includes(x.machine)&&x.awaiting_release)
+      const r=s.runs.find(x=>x.device_controlled&&machines.includes(x.machine)&&x.awaiting_release)
       if(r&&['dispatched','accepted','running'].includes(r.state)){
         const w=s.wip.find(x=>x.id===r.members[0])
         assert.equal(r.step,steps[machines.indexOf(r.machine)])

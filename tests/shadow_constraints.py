@@ -7,7 +7,7 @@ import shlex
 import sqlite3
 
 
-def check_constraints(source, output, report):
+def check_constraints(source, output, report, journal):
     root = Path(".runtime/shadow-sources") / source
     incoming = {}
     if source == "synthetic":
@@ -56,8 +56,7 @@ def check_constraints(source, output, report):
                 counts[result] += 1
                 expected.append([lot, step, target, result, ref, e["event_id"], str(at), str(us),
                                  str(due), tool if rule == "machine" else "", p["tool_id"]])
-    path = Path(".runtime/shadow") / report["session"] / "journal.db"
-    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as db:
+    with sqlite3.connect(journal.resolve().as_uri() + "?mode=ro", uri=True) as db:
         actual = [shlex.split(x[0][1:-1])[1:] for x in db.execute(
             "SELECT payload FROM events WHERE kind='projection-check' ORDER BY seq")]
     assert expected == actual, (len(expected), len(actual), next(((a, b) for a, b in zip(expected, actual) if a != b), None))

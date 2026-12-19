@@ -1,6 +1,8 @@
 (import (chezscheme) (swish mat) (swish json) (tests support)
         (mes engine) (mes journal) (mes representation) (mes calendar)
-        (mes factory model) (mes factory analysis) (mes factory runtime) (mes factory evolution))
+        (mes factory model) (mes factory analysis) (mes factory runtime) (mes factory evolution)
+        (mes factory documents) (mes factory domain) (only (mes factory flow) fresh)
+        (only (mes factory mom production) resize-job))
 (define f (read-factory "examples/business/dossier.scm"))
 (define source (factory-datum f))
 (define original (assq 'business-app (cdddr source)))
@@ -206,12 +208,19 @@
     (let* ([d (car (ref (ref (result) 'execution) 'documents))] [log (ref d 'history)])
       (assert (equal? '(1 2) (map (lambda (h) (ref h 'job_qty)) log)))
       (assert (equal? '(3 6) (map (lambda (h) (ref (car (ref h 'results)) 'value)) log))))))
-  (session (change-app (append (subst "2147483647" "3" computed)
-          '((app-calc "large" "大数" "*" (app-operand "result" "target" "-") (app-operand "literal" "3000000" "-")))))
-    (lambda (send reject result restart)
-      (send start) (send '(resize-job "J" 2 "超出范围")) (reject sign)
-      (let* ([d (car (ref (ref (result) 'execution) 'documents))] [offer (car (ref d 'actions))])
-        (assert (equal? "数值规则超出安全整数范围：large" (ref offer 'blocked)))))))
+  (let ([m (change-app (append (subst "2147483647" "3" computed)
+           '((app-calc "large" "大数" "*" (app-operand "result" "target" "-") (app-operand "literal" "3000000" "-")))))])
+    ;; The prospective projection must still diagnose overflow and refuse signing.
+    ;; The writer now refuses the change before it can strand the open document.
+    (let*-values ([(s _) (factory-transition m (fresh m) 1 '(order "J" "BUSH" 1 10 86400000))]
+                  [(s _) (factory-transition m s 2 start)])
+      (let* ([next (resize-job m s "J" 2 "超出范围")]
+             [d (document-status m next (car (get next 'documents)))])
+        (assert (equal? "数值规则超出安全整数范围：large" (get (car (get d 'actions)) 'blocked)))
+        (deny (lambda () (apply document-step m next (cdr sign))))))
+    (session m (lambda (send reject result restart)
+      (send start) (reject '(resize-job "J" 2 "超出范围")) (restart) (send sign)
+      (assert (= 1 (ref (car (ref (ref (result) 'operations) 'jobs)) 'qty)))))))
 
 (mat line-relations-aggregate-only-distinct-closed-documents (factory business application)
   (define child-app

@@ -1,7 +1,7 @@
 (library (mes factory resources)
   (export dispatch attach-running stop-asset restore-asset change-shift next-boundary run-by-token
           pause busy-assets pending-releases open-visits admit-visits close-visits release-machine visit-id available-at shift-end next-available credential-end on-duty? crew-boundary
-          update-run working-ms unresolved check-deadlines watchdog-boundary workflow-deadline dispatch-assignments begin-materials
+          update-run working-ms remaining-ms unresolved check-deadlines watchdog-boundary workflow-deadline dispatch-assignments begin-materials
           publish-assignment actor available-actor?)
   (import (mes factory constraints) (mes factory transport) (chezscheme) (mes factory mom states) (mes factory model) (mes factory inventory) (mes factory flow)
           (only (mes factory organization) current-certificate))
@@ -225,9 +225,12 @@
   ;; token and its entire crew locked until an explicit reconciliation.
   ;; Time spent executing this token, independent of the planned duration.
   ;; A delayed acknowledgement or a suspended interval contributes nothing.
+  (define (remaining-ms s run)
+    (if (equal? (attempt-phase run) "running") (max 1 (- (get run 'finish) (get s 'time)))
+        (get run 'remaining)))
   (define (working-ms s run)
     (+ (get run 'worked-ms)
-       (if (equal? (get run 'state) "running")
+       (if (equal? (attempt-phase run) "running")
            (max 0 (- (get s 'time) (- (get run 'finish) (get run 'remaining))))
            0)))
   (define (update-run s run . attrs)
@@ -238,8 +241,7 @@
       (put s 'runs (map (lambda (x) (if (eq? x run) next x)) (get s 'runs)))))
   (define (unresolved s run reason)
     (define phase (get run 'state))
-    (define remaining (if (equal? phase "running") (max 1 (- (get run 'finish) (get s 'time)))
-                          (get run 'remaining)))
+    (define remaining (remaining-ms s run))
     (if (member phase '("unknown" "pending")) s
         (emit (update-run s run 'state (attempt-transition run 'lost) 'previous phase 'cause reason
                           'remaining remaining 'boundary #f 'deadline #f)
@@ -430,6 +432,14 @@
     (let* ([record (emit s 'wip-running id visit machine remaining)]
            [item (put lot 'remaining remaining)])
       (start f record (list item) op crew visit)))
+  ;; A physical binding is a capability, not a protocol for every route.
+  ;; A bound fixed cell may also use the single-unit signal protocol.
+  (define (device-dispatch? s op machine)
+    (and (assoc machine (get s 'devices))
+         (or (operation-device op)
+             (and (equal? (operation-release op) "signal") (equal? (operation-visit op) "unit")
+                  (= (operation-capacity op) 1) (not (operation-batch op))
+                  (operation-control op) (equal? "confirmed" (get (get (operation-control op) 'strategy) 'mode)))) #t))
   (define (start f s lots op crew . observed)
     (define leader (car lots))
     (define ids (map (lambda (x) (get x 'id)) lots))
@@ -457,7 +467,9 @@
           (change s 'lots (put (unload lot) 'phase 'running 'reason "" 'remaining #f 'group #f 'target #f))))
     (define next (fold-left begin-lot s ids))
     (define token (+ 1 (get next 'seq)))
+    (define device? (device-dispatch? s op (role "machine")))
     (define run (row 'tracked (or (operation-visit op) (operation-release op))
+                     'device_controlled device? 'awaiting_start device?
                      'signal (and (member (operation-release op) '("signal" "independent")) #t)
                      'independent (equal? "independent" (operation-release op))
                      'token token 'members ids 'assets (map asset-id crew) 'pools (operation-needs op) 'start t
