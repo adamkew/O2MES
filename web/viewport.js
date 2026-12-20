@@ -14,7 +14,7 @@ async function start(){
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
 const ratio=(x,y)=>Math.min(x,y)
 // Orthographic transform shared by Scheme/WebGL, picking and HTML labels.
-function camera(width,height,w,d,{yaw,pitch,zoom,dx,dy},high=3100,center=1200){
+export function camera(width,height,w,d,{yaw,pitch,zoom,dx,dy},high=3100,center=1200){
   const c=Math.cos(yaw),s=Math.sin(yaw),a=Math.cos(pitch),b=Math.sin(pitch)
   const r=ratio((width-36)/(Math.abs(c)*w+Math.abs(s)*d),(height-52)/(b*(Math.abs(s)*w+Math.abs(c)*d)+a*high))*zoom
   const h=2*r/width,v=2*r/height,k=1/(w+d+100000)
@@ -100,6 +100,8 @@ export function viewport(el,plan,build,pick,pose=iso(),onLevel=()=>{}){
     <div class="space-tools"><button data-view="iso">等轴测</button><button data-view="top">俯视</button>
     <button data-view="out" title="缩小">−</button><button data-view="in" title="放大">＋</button>
     <button data-view="labels">标注</button>${el.closest('.floor')?'<button data-view="wide" title="保留播放条，收起侧栏">专注</button>':''}</div><small class="gpu-info">加载三维视图…</small>`
+  // This surface may be embedded inside the Studio draft form.
+  for(const button of el.querySelectorAll('button'))button.type='button'
   const stage=el.querySelector('.space-gpu'),labels=el.querySelector('.space-labels'),info=el.querySelector('.gpu-info')
   const area=el.querySelector('#lod-area'),machine=el.querySelector('#lod-machine'),status=el.querySelector('.rig-status')
   const wide=el.querySelector('[data-view=wide]')
@@ -112,6 +114,7 @@ export function viewport(el,plan,build,pick,pose=iso(),onLevel=()=>{}){
     wide.title=pose.wide?'还原工作区，保留设备和观察角度':'放大三维现场，保留播放条'
   }
   setWide(pose.wide)
+  const previous=canvas.parentNode,resume=refresh
   stage.append(canvas)
   let frame,shown,projector,drag,lastLabels,disposed=false,failed=false,raf=0
   const cameraPose=()=>pose.level===2?(pose.closeup??=front()):pose
@@ -133,7 +136,7 @@ export function viewport(el,plan,build,pick,pose=iso(),onLevel=()=>{}){
     }
     area.value=pose.area
     area.hidden=level!==1;machine.hidden=level!==2;status.hidden=level!==2
-    for(const button of el.querySelectorAll('[data-lod]'))button.setAttribute('aria-pressed',String(+button.dataset.lod===level))
+    for(const button of el.querySelectorAll('button[data-lod]'))button.setAttribute('aria-pressed',String(+button.dataset.lod===level))
     el.querySelector('[data-view=labels]').disabled=level===2
     if(frame)onLevel(level===2?devices.find(x=>x.id===pose.subject):null)
     schedule()
@@ -149,12 +152,12 @@ export function viewport(el,plan,build,pick,pose=iso(),onLevel=()=>{}){
       select(target)
       onLevel(target)
     }
-    for(const button of el.querySelectorAll('[data-lod]'))button.onclick=()=>switchLevel(+button.dataset.lod)
+    for(const button of el.querySelectorAll('button[data-lod]'))button.onclick=()=>switchLevel(+button.dataset.lod)
     switchLevel(pose.level,devices.find(x=>x.id===pose.subject))
   }
   function render(){
     raf=0
-    if(disposed||failed||!host.draw||!stage.isConnected||!frame)return
+    if(disposed||failed||!host.draw||!stage.isConnected||canvas.parentNode!==stage||!frame)return
     const width=stage.clientWidth,height=stage.clientHeight
     if(width<60||height<80)return
     const scale=Math.min(2,devicePixelRatio||1)
@@ -206,8 +209,8 @@ export function viewport(el,plan,build,pick,pose=iso(),onLevel=()=>{}){
             <small>${frame.stale?'连接超时 · 姿态冻结':state==='failed'?'精细模型不可用 · 显示工位':state==='loading'?'正在载入精细模型…':
               !motion.active&&o.drive?.equipment==='Unknown'?'失联 · 最后已知姿态':
               (motion.active?'按事件推算':'静止')+' · 动作示意'}</small>
-            ${o.clip&&Number.isFinite(o.watch)?`<button class="btn" data-act="watch" data-arg="${o.watch}" title="定位开工并按 1× 播放">原速观察　1×</button>`:''}
-            ${state==='failed'?'<button class="btn" data-retry>重新加载模型</button>':''}`
+            ${o.clip&&Number.isFinite(o.watch)?`<button type="button" class="btn" data-act="watch" data-arg="${o.watch}" title="定位开工并按 1× 播放">原速观察　1×</button>`:''}
+            ${state==='failed'?'<button type="button" class="btn" data-retry>重新加载模型</button>':''}`
           const retry=status.querySelector('[data-retry]')
           if(retry)retry.onclick=()=>{cache.delete(o.rig.id);schedule()}
         }
@@ -218,7 +221,7 @@ export function viewport(el,plan,build,pick,pose=iso(),onLevel=()=>{}){
       info.textContent=(levels?'LOD '+shown.lod+' · ':'')+Math.round(angle.zoom*100)+'% · 拖动旋转 / Shift 平移 / 滚轮缩放'
       const tags=selected?'':shown.items.map((o,i)=>{
         const [x,y]=projector.screen(o.x,(o.y??0)+o.height,o.z)
-        return `<button data-pick="${i}" class="space-tag ${o.state||''}" style="left:${x}px;top:${y-(o.offset??0)}px" title="${esc(o.description||o.label)}">
+        return `<button type="button" data-pick="${i}" class="space-tag ${o.state||''}" style="left:${x}px;top:${y-(o.offset??0)}px" title="${esc(o.description||o.label)}">
           <i></i>${esc(o.id)}${o.badge?`<em>${esc(o.badge)}</em>`:''}</button>`
       }).join('')
       if(tags!==lastLabels){labels.innerHTML=tags;lastLabels=tags}
@@ -263,6 +266,9 @@ export function viewport(el,plan,build,pick,pose=iso(),onLevel=()=>{}){
   return {pose,select,focus(o,wide=false){if(wide)setWide(true);switchLevel(2,o)},update(data){frame=data;schedule()},dispose(){
     disposed=true;observer.disconnect();cancelAnimationFrame(raf);el.classList.remove('wide-scene')
     if(refresh===schedule)refresh=null
-    if(canvas.parentNode===stage)canvas.remove()
+    if(canvas.parentNode===stage){
+      canvas.remove()
+      if(previous?.isConnected){previous.append(canvas);refresh=resume;resume?.()}
+    }
   }}
 }

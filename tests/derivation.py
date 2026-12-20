@@ -21,7 +21,8 @@ def verify_catalog(api, directory):
         compiled = api(key+"/compile", dict(source=(Path("examples") / t["model"]).read_text()))
         assert inputs["id"] == t["id"] and inputs["source"] == w["source"] == compiled["source"] == active["source"]
         assert w["schema"] == api(key+"/metamodel") == compiled["schema"] == active["schema"]
-        assert w["schema"]["version"] == 21 and len(w["schema"]["entities"]) == 113
+        assert w["schema"]["version"] == 24 and len(w["schema"]["entities"]) == 137
+        assert all(w["model"][k] == [] for k in ("unitDefinitions", "unitInstances", "unitCalls"))
         assert any(e["id"] == "device-contract" for e in w["schema"]["entities"])
         assert w["status"]["manifest"] == active["manifest"] == compiled["manifest"]
         assert w["status"]["ir"] == active["ir"] == compiled["ir"]
@@ -36,7 +37,7 @@ def verify_catalog(api, directory):
         with sqlite3.connect(Path(directory) / ("project-"+t["id"]) / "live.db") as db:
             assert db.execute("SELECT last_seq FROM stream").fetchall() == [(0,)]
             assert db.execute("SELECT count(*) FROM requests").fetchone() == (0,)
-    print("Empty SQLite • all 38 inputs match the catalog • compiler, drafts, active and preview aligned")
+    print(f"Empty SQLite • all {sum(len(t['expectations']) for t in catalog)} inputs match the catalog • compiler, drafts, active and preview aligned")
 
 
 def verify_execution(api, key, workspace):

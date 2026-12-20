@@ -1,0 +1,42 @@
+;; 一辆纯电轿车经过四大车间，下线灯光超差，返调复检后扫码入库并关单（教学仿真）。
+(scenario
+  (at 0 "fixture" (samples "光束偏移" 4 "mm"))
+  (at 0 "first-test" (feedback "EV" "下线终检" "rework" 1 16))
+  (at 1 "order" (schedule-job "ERP" "EV-001" "EV" "辆" 1 10 0 100000 "EV-R1"))
+  ;; 实收、来料实测、独立放行。供应商与追溯编号为虚构值。
+  (at 2 "sheet-in" (receive-material "S-01" "BLANK" 1 0 "SIM-S" "SHEET-A" "P7" "IN-S"))
+  (at 3 "sheet-iqc" (inspect-material "S-01" 1 "表面完好" 1 "项" "-" "P6" "IQ-S"))
+  (at 4 "sheet-ok" (release-material "S-01" "IQ-S" "release" "P8" "OK-S" "外观符合"))
+  (at 5 "paint-in" (receive-material "P-01" "PAINT" 10 0 "SIM-P" "COLOR-A" "P7" "IN-P"))
+  (at 6 "paint-iqc" (inspect-material "P-01" 1 "色号相符" 1 "项" "-" "P6" "IQ-P"))
+  (at 7 "paint-ok" (release-material "P-01" "IQ-P" "release" "P8" "OK-P" "色号符合"))
+  (at 8 "pack-in" (receive-material "BAT-01" "PACK" 1 0 "SIM-B" "PACK-A" "P7" "IN-B"))
+  (at 9 "pack-iqc" (inspect-material "BAT-01" 1 "随件证书齐全" 1 "项" "-" "P6" "IQ-B"))
+  (at 10 "pack-ok" (release-material "BAT-01" "IQ-B" "release" "P8" "OK-B" "证书齐全"))
+  (at 11 "kit-in" (receive-material "K-01" "KIT" 1 0 "SIM-K" "KIT-A" "P7" "IN-K"))
+  (at 12 "kit-iqc" (inspect-material "K-01" 1 "套件齐全" 1 "项" "-" "P6" "IQ-K"))
+  (at 13 "kit-ok" (release-material "K-01" "IQ-K" "release" "P8" "OK-K" "套件齐全"))
+  (at 14 "approve" (authorize-job "EV-001" "P8" "EV-ADMIT"))
+  (at 15 "release" (release-job "EV-001"))
+  ;; 冲压，绑定仿真车序；焊装使用虚拟回执。
+  (at 20 "sheet-pick" (prepare-kit "@B1" "冲压成形" "P7" "PICK-S"))
+  (at 21 "sheet-send" (deliver-input "@B1" "冲压成形" "P7" "SEND-S" "PICK-S" "S-01" 1 "板料成形站"))
+  (at 22 "identify" (for-run "EV-001" "冲压成形" "bind-unit" "SIM-CAR-001" "PR-OP" "BUILD-ID"))
+  (at 23 "press-start" (for-run "EV-001" "冲压成形" "begin-work"))
+  (at 24 "sheet-use" (for-run "EV-001" "冲压成形" "consume-input" "@B1" "S-01" 1 "PR-OP" "USE-S"))
+  ;; 涂装用漆以实耗为准。
+  (at 330 "paint-pick" (prepare-kit "@B1" "车身涂装" "P7" "PICK-P"))
+  (at 331 "paint-send" (deliver-input "@B1" "车身涂装" "P7" "SEND-P" "PICK-P" "P-01" 4 "面漆站"))
+  (at 332 "paint-start" (for-run "EV-001" "车身涂装" "begin-work"))
+  (at 450 "paint-use" (for-run "EV-001" "车身涂装" "consume-input" "@B1" "P-01" 4 "PT-OP" "USE-P"))
+  ;; 总装，电池和套件分批送达并分别记账。
+  (at 640 "assembly-pick" (prepare-kit "@B1" "整车合装" "P7" "PICK-GA"))
+  (at 641 "pack-send" (deliver-input "@B1" "整车合装" "P7" "SEND-B" "PICK-GA" "BAT-01" 1 "合装站"))
+  (at 642 "kit-send" (deliver-input "@B1" "整车合装" "P7" "SEND-K" "PICK-GA" "K-01" 1 "合装站"))
+  (at 643 "assembly-start" (for-run "EV-001" "整车合装" "begin-work"))
+  (at 700 "pack-use" (for-run "EV-001" "整车合装" "consume-input" "@B1" "BAT-01" 1 "GA-OP" "USE-B"))
+  (at 750 "kit-use" (for-run "EV-001" "整车合装" "consume-input" "@B1" "K-01" 1 "GA-OP" "USE-K"))
+  ;; 调灯、首检、返工复核、再次调整及复检。仅返调，不重复领用电池。
+  (at 950 "review" (authorize-rework "@B1" "-" 0 "P8" "RE-AIM" "仅调整前照灯，无需追加用料"))
+  (at 1060 "stock" (receive-output "@B1" 1 "整车库" "P7" "FG-001" "SIM-CAR-001"))
+  (at 1070 "close" (reconcile-job "EV-001" "P8" "CLOSE-EV" "整车实收与来源批核清")))

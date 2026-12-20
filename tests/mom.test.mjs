@@ -31,7 +31,8 @@ test('closing a job is separate from fulfilling its commitment',()=>{
 test('physical move confirms the entire quantity and ignores staging, frozen stock and same bin',()=>{
   const stock={lot:'PRE-1',bin:'WIP',sku:'PCBA',unit:'块',qty:5,owners:[{job:'J',qty:3}],can_move:true}
   assert.equal(allocation(stock),'未占用 2 · J 占用 3')
-  const r={model:{operations:[{warehouse:'仓管'}],places:['RM','WIP'].map(id=>({kind:'bin',id}))},
+  const r={model:{operations:[{warehouse:'仓管'}],assets:[],parts:[],unitInstances:[],recipes:[],
+    places:[{kind:'store',id:'仓库',parent:'@factory'},...['RM','WIP'].map(id=>({kind:'bin',id,parent:'仓库'}))]},
     operations:{capabilities:[{employee:'P07',pool:'仓管'}],physical_lots:[stock,{...stock,lot:'X',can_move:false}]}}
   const data={}
   operationsAction('move-stock',r,{
@@ -43,7 +44,7 @@ test('physical move confirms the entire quantity and ignores staging, frozen sto
     modal:(title,html,ok,submit)=>submit(data),
     command:cmd=>assert.deepEqual(cmd,['move-stock','PRE-1','WIP','RM','P07',5])
   })
-  assert.match(data.choice,/整批 5 块.*WIP → RM.*J 占用 3/)
+  assert.match(data.choice,/整批 5 块.*仓库 \/ WIP → 仓库 \/ RM.*J 占用 3/)
 })
 
 test('each maintenance order lists only its own eligible verifiers',()=>{

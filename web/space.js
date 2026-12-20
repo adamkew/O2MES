@@ -1,5 +1,5 @@
-import {viewport} from './viewport.js'
-import {factoryGeometry} from './geometry.js'
+import {hierarchy} from './hierarchy.js'
+import {mountLayout} from './layout-editor.js'
 import {bindProfile,profiles} from './twins.js'
 import {esc} from './ui.js'
 import './space.css'
@@ -26,17 +26,14 @@ export function floorPlan(model){
   })
   return {layout,items,provisional:!saved||extra.length>0}
 }
-const dims=b=>b.turn%2?[b.depth,b.width]:[b.width,b.depth]
 function lineage(model,id){
   const names=[]
   for(let p=model.places.find(p=>p.id===id);p;p=model.places.find(x=>x.id===p.parent))names.unshift(p.id)
   return names
 }
 
-export function layoutEditor(el,inspector,run,{modal,apply}){
-  const model=run.model,{layout,items,provisional}=floorPlan(model)
-  const {width,depth}=layout
-  let selected=0,gpu
+export function layoutEditor(el,inspector,run,{modal,apply},state={}){
+  const model=run.model,plan=floorPlan(model),{layout}=plan
   function save(b,patch){
     const next=structuredClone(model),copy=structuredClone(layout)
     next.layouts=[copy]
@@ -49,7 +46,8 @@ export function layoutEditor(el,inspector,run,{modal,apply}){
     if(machines.length<2)return modal('搬运与缓冲','<p>至少配置两台设备才能设置搬运通道。</p>')
     const entries=layout.lanes??[]
     const pools=model.pools.filter(p=>p.kind==='machine')
-    const option=(id,value)=>`<option value="${esc(id)}" ${id===value?'selected':''}>${esc(id)}</option>`
+    const paths=hierarchy(model)
+    const option=(id,value,label=id)=>`<option value="${esc(id)}" ${id===value?'selected':''}>${esc(label)}</option>`
     const form=modal('搬运与缓冲',`<p>选择相邻工序的起点和终点设备。按设备中心先沿 X 再沿 Z 计算距离。出发预占终点批位，下道派工释放。默认每条通道一台车，也可指定共享搬运设备组。</p>
       <div id="lane-list"></div><button class="btn" type="button" id="add-lane">＋ 添加通道</button>`,
       '校验并保存',d=>{
@@ -64,7 +62,7 @@ export function layoutEditor(el,inspector,run,{modal,apply}){
     let index=0
     function add(l){
       const i=index++,field=document.createElement('fieldset')
-      const devices=id=>machines.map(m=>option(m.asset,id)).join('')
+      const devices=id=>machines.map(m=>option(m.asset,id,paths.asset(m.asset))).join('')
       field.dataset.index=i
       field.innerHTML=`<label>通道编号<input required name="key${i}" value="${esc(l.id)}"></label>
         <label>起点<select name="from${i}">${devices(l.origin)}</select></label>
@@ -128,81 +126,9 @@ export function layoutEditor(el,inspector,run,{modal,apply}){
     clip.onchange=sync
     profile.onchange()
   }
-  el.innerHTML=`<div class="space-editor">
-    <div class="space-bar"><b>制造空间</b><span>${width/1000} × ${depth/1000} m${provisional?' · 自动排布':''}</span>
-    <button class="btn" id="space-toggle">三维预览</button>
-    <button class="btn" id="space-lanes">搬运与缓冲</button>
-    <button class="btn" id="space-bounds">厂房尺寸</button></div>
-    <div class="space-stage"><svg class="blueprint" viewBox="-400 -400 ${width+800} ${depth+800}">
-      <defs><pattern id="mm" width="1000" height="1000" patternUnits="userSpaceOnUse"><path d="M0 1000V0H1000" fill="none" stroke="#d5e2ef" stroke-width="35"/></pattern></defs>
-      <rect width="${width}" height="${depth}" fill="url(#mm)" stroke="#a9bfd7" stroke-width="50"/>
-      ${items.map(b=>{
-        const [w,d]=dims(b)
-        return `<g data-node="${b.index}" transform="translate(${b.x} ${b.z})" class="${b.shape}" tabindex="0" role="button" aria-label="${esc(b.id)}">
-        <rect x="${-w/2}" y="${-d/2}" width="${w}" height="${d}" rx="125"/>
-        <path d="M-200 ${b.depth/2-105}h400l-200 -190z" transform="rotate(${90*b.turn})"/>
-        <text text-anchor="middle" y="80">${esc(b.id)}</text><text class="sub" text-anchor="middle" y="${d/2+590}">${esc(b.label)}</text></g>`
-      }).join('')}</svg><div class="space-preview" hidden></div></div><div class="space-note">网格 1 m · 拖动设备或库位，松开后按 0.1 m 对齐并校验 · 三角指向正面</div></div>`
-  const svg=el.querySelector('.blueprint')
-  el.querySelector('#space-lanes').onclick=lanes
-  el.querySelector('#space-bounds').onclick=()=>edit()
-  function select(i){
-    selected=i
-    const b=items[i]
-    for(const g of svg.querySelectorAll('g'))g.classList.toggle('chosen',+g.dataset.node===i)
-    inspector.innerHTML=`<div class="properties"><h3>${esc(b.id)} · ${esc(b.label)}</h3>
-      <p>${lineage(model,b.place).map(esc).join(' › ')}</p><h4>位置与外形</h4>
-      <p>中心　${b.x}, ${b.z} mm</p><p>尺寸　${b.width} × ${b.depth} × ${b.height}</p>
-      <p>方向　${90*b.turn}° · ${esc(b.shape)}</p>
-      <button class="btn" id="space-edit">调整位置与尺寸</button>
-      ${b.asset?`<h4>三维模型与联动</h4>
-        <p>全厂 · ${esc(b.shape)}<br>产线 / 设备 · ${esc(b.rig?.label??'通用外形')}</p>
-        <p>${b.clip?esc(b.clip.title)+' · '+b.twins[0].motions[0].period+' ms':'静态'}</p>
-        <button class="btn" id="space-rig">配置模型与动作</button>`:''}
-      <h4>空间层级</h4>${model.places.map(p=>{
-        const group=items.filter(x=>lineage(model,x.place).includes(p.id))
-        return group.length?`<button class="space-link" data-group="${group[0].index}" style="padding-left:${(lineage(model,p.id).length-1)*12}px">${esc(p.id)} <small>${group.length}</small></button>`:''
-      }).join('')}</div>`
-    inspector.querySelector('#space-edit').onclick=()=>edit(b)
-    if(b.asset)inspector.querySelector('#space-rig').onclick=()=>editTwin(b)
-    gpu?.select(b)
-    for(const row of inspector.querySelectorAll('[data-group]'))row.onclick=()=>select(+row.dataset.group)
-  }
-  svg.querySelectorAll('g').forEach((g,i)=>{
-    g.onkeydown=e=>{if(e.key==='Enter')select(i)}
-    g.onpointerdown=e=>{
-      select(i)
-      const b=items[i],mat=svg.getScreenCTM().inverse()
-      const start=new DOMPoint(e.clientX,e.clientY).matrixTransform(mat)
-      let patch
-      g.setPointerCapture(e.pointerId)
-      g.onpointermove=ev=>{
-        const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(mat)
-        if(Math.hypot(p.x-start.x,p.y-start.y)<75)return
-        patch={x:100*Math.round((b.x+p.x-start.x)/100),z:100*Math.round((b.z+p.y-start.y)/100)}
-        g.setAttribute('transform',`translate(${patch.x} ${patch.z})`)
-      }
-      g.onpointercancel=g.onpointerup=ev=>{
-        g.onpointermove=g.onpointercancel=g.onpointerup=null
-        g.setAttribute('transform',`translate(${b.x} ${b.z})`)
-        if(patch&&ev.type==='pointerup')save(b,patch)
-      }
-    }
-  })
-  if(items.length)select(selected)
-  const preview=el.querySelector('.space-preview')
-  el.querySelector('#space-toggle').onclick=e=>{
-    if(gpu){
-      gpu.dispose();gpu=null
-    }else{
-      gpu=viewport(preview,{layout,items},factoryGeometry,o=>select(o.index),undefined,o=>{if(o)select(o.index)})
-      gpu.update({layout,items,seq:0})
-      gpu.select(items[selected])
-    }
-    preview.hidden=!gpu
-    svg.toggleAttribute('hidden',!!gpu)
-    e.target.textContent=gpu?'平面编辑':'三维预览'
-    el.querySelector('.space-note').hidden=!!gpu
-  }
-  return {dispose(){gpu?.dispose()}}
+  return mountLayout(el,inspector,model,plan,state,{lanes,edit,editTwin,saveLayout(next){
+    const draft=structuredClone(model)
+    draft.layouts=[next]
+    apply(draft)
+  }})
 }

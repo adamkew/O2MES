@@ -1,7 +1,7 @@
 (library (mes factory recovery)
   (export reconnect-run attempt! execution-run check-resources! decision-options verify-attempt approve-recovery)
   (import (chezscheme) (mes factory mom states) (mes factory model) (mes factory resources) (mes factory flow)
-          (mes factory verification) (mes factory execution-sim) (only (mes metamodel) valid-id?))
+          (mes factory verification) (mes factory execution-sim) (mes factory assurance-state) (only (mes metamodel) valid-id?))
 
   (define (execution-run s token command)
     (define run (run-by-token s token))
@@ -9,12 +9,15 @@
     (attempt-transition run command)
     run)
   (define (check-resources! f s run)
+    (require! (not (exists (lambda (id) (lot-issue-blocker s (lot-of s id) #t)) (get run 'members)))
+              "质量审理尚未批准执行处置")
+    (require! (not (exists (lambda (id) (asset-issue-blocker s id)) (get run 'assets))) "设备质量隔离未解除")
     (require! (not (exists (lambda (id) (member (get (lot-of s id) 'order) (get s 'holds)))
                            (get run 'members))) "作业已挂起，先恢复作业")
     (require! (not (exists (lambda (id) (member id (get s 'recalls))) (get run 'members)))
               "隔离中，禁止继续加工")
     (when (get (get run 'control) 'standard)
-      (require! (gauge-current? f (get run 'machine) (get s 'time)) "量具校准已过期"))
+      (require! (gauge-current? f s (get run 'machine)) "量具校准未批准或已过期"))
     (for-each
       (lambda (id pool)
         (require! (on-duty? f s id pool)
@@ -26,6 +29,7 @@
     (define boundary (crew-boundary f (map (lambda (id) (asset-of f id)) (get run 'assets))
                                     now (get run 'pools)))
     (check-resources! f s run)
+    (require! (null? (instruction-gaps s run "before")) "开工前作业指导尚未确认")
     ;; On a bound station this is permission to start, not an observation
     ;; of physical processing. Only the first authenticated start consumes.
     (update-run (if (get run 'device_controlled) s
@@ -91,7 +95,7 @@
     (define blocked
       (cond [(or (member (get order 'id) (get s 'holds)) (member (get lot 'id) (get s 'recalls)))
              "作业挂起或在制批隔离"]
-            [(and cal (>= t (get cal 'until))) "量具校准已过期"]
+            [(not (gauge-current? f s (get run 'machine))) "量具校准未批准或已过期"]
             [(not (for-all (lambda (id pool) (or (equal? old id) (on-duty? f s id pool)))
                             (get run 'assets) (get run 'pools))) "量具或其他资源尚未恢复"]
             [else #f]))
@@ -117,7 +121,10 @@
                            'interrupted (get run 'token) "reinspect" 0))
     (define token (+ 1 (get released 'seq)))
     (define assigned (put run 'token token 'assets ids 'worker target 'state "inspecting"
-                          'start t 'finish t 'remaining 0 'previous "" 'cause "" 'epoch 0
+                          'start t 'finish t 'remaining 0 'worked-ms 0 'previous "" 'cause "" 'epoch 0
+                          ;; Machining and its instruction receipts belong to
+                          ;; the completed token; this token only remeasures.
+                          'instructions '()
                           'boundary (car boundary) 'boundary-reason (cdr boundary)))
     (define next (publish-assignment released 'inspection-assigned assigned crew leader
                                      (op-of f leader) 0 (get leader 'qty)))

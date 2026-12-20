@@ -3,6 +3,7 @@ import {$,esc,clock,svg,seconds} from './ui.js'
 import {caseAction,casePage,canRepair,repairCase} from './case-board.js'
 
 export const executionEvents={
+  'unit-entered':'单元准入','unit-assigned':'单元关联派工','unit-exited':'单元出站',
   'devices-bound-v1':'绑定设备','devices-rebound':'变更设备绑定','device-frame-v2':'设备回执','device-takeover':'失联自动接管',
   'device-discrepancy':'锁定证据异常','device-survey':'设备独立复读','wip-confirmed':'现场核实在制',
   'cargo-loaded':'装载工件','cargo-delivered':'到站交付','putaway-confirmed':'上架确认',
@@ -113,7 +114,10 @@ function genealogy(x,live,table){
     proofRows.map(p=>[format(p.time_ms),p.uid+' / '+p.step,p.machine+' / '+p.worker,executionEvents[p.kind],
       p.settings?p.code+' v'+p.revision+' · '+p.settings.map(s=>s.id+' '+s.value+' '+s.unit).join('，'):
       p.component?p.station+' · '+p.source+' / '+p.component:p.uid,p.reference]))):''
-  return parts+proofs+changes+recalls+(u?.rechecks.length?section('复检证据','',
+  const process=u?.process_inputs?.length?section('返工过程用料','',
+    table(['物料','来源批','消耗所在生产批','该批实耗','关联范围','凭据'],u.process_inputs.map(p=>[
+      p.part,p.source,p.wip,p.batch_qty,p.scope==='unit'?'单件实耗':'该批可能受影响',p.reference]))):''
+  return parts+process+proofs+changes+recalls+(u?.rechecks.length?section('复检证据','',
     table(['时刻','召回','版本','特性','读数','量具','人员','凭据','判定'],u.rechecks.map(q=>[
       format(q.time_ms),q.case_id,q.revision,q.characteristic+' v'+q.standard_version,q.value+' '+q.unit,
       q.gauge,q.actor,q.reference,q.pass?'合格':'超差']))):'')

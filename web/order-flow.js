@@ -8,7 +8,7 @@ export function dispatchOwner(r,t){
   const lot=r.wip.find(l=>l.id===t.members[0])
   const control=r.ir?.find(o=>o.recipe===lot?.recipe&&o.op===t.step)?.control
   const inspection=t.state==='inspecting'||(control?.standard&&t.worker===control.inspector)||
-    (!r.execution&&r.model.operations[0].specifications.some(s=>s.recipe===lot?.recipe&&s.step===t.step))
+    (!r.execution&&r.model.operations[0]?.specifications.some(s=>s.recipe===lot?.recipe&&s.step===t.step))
   return ['pending','unknown'].includes(t.state)?'planner':inspection?'inspector':'operator'
 }
 export function orderFollow(r,role,area,project,readOnly){

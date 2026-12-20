@@ -38,6 +38,14 @@
        ["S19",true,100,0,0], ["S20",true,100,0,0], ["P19",true,0,0,0],
        ["P20",true,0,1,0], ["P21",true,1,0,0], ["P22",true,0,0,0], ["O01",true,0,0,0]
      ]},
+    {"id":"closed-loop","name":"制造闭环 · 来料到入库对账","model":"business/closed-loop.scm","focus":["A","加工"],"suite":"business","approval":true,
+     "checks":{"closed-loop-trial":[["events","material-disposition",2],["events","job-authorized",1],
+       ["consumed","RAW",2],["consumed","OIL",7],["events","rework-consumed",1],
+       ["events","warehouse-received",2],["events","job-reconciled",1]]},
+     "expectations":[["closed-loop-trial",true,2,1,0]]},
+    {"id":"assurance","name":"制造运营保障标准工厂","model":"business/assurance.scm","focus":["A","加工"],"suite":"business","approval":true,
+     "checks":{"assurance-trial":[["consumed","RAW",1],["consumed","OIL",3],["events","instruction-acknowledged",2],["events","quality-issue-closed",1],["events","capa-effectiveness-reviewed",1]]},
+     "expectations":[["assurance-trial",true,1,0,0]]},
     {"id":"smt","name":"电子产品 SMT 与整机装配工厂","model":"smt/electronics.scm","focus":["SMT-A","贴片"],"suite":"smt","approval":true,
      "checks":{
        "E01":[["consumed","PCB",12],["consumed","PASTE",12],["consumed","CAP",48],["consumed","MCU",12],["consumed","PCBA",12],["consumed","CASE",12],["consumed","CABLE",12],["events","dispatched",132],["events","quality-decision",48]],
@@ -59,6 +67,12 @@
        ["E04",true,1,0,1], ["E05",true,1,1,0], ["E06",true,1,1,0],
        ["E07",true,2,0,0], ["E08",true,1,0,0], ["E09",true,1,0,0],
        ["E10",true,1,0,0], ["E11",false,3,0,0], ["E12",false,0,0,0], ["E13",true,1,1,0]
-     ]}
+     ]},
+    {"id":"lydia","name":"沈阳里达厂区 · 纯电轿车教学仿真","model":"automotive/lydia.scm","focus":["EV-R1","整车合装"],"suite":"automotive","approval":true,
+     "checks":{"lydia-trial":[["events","material-disposition",4],["events","job-authorized",1],
+       ["consumed","BLANK",1],["consumed","PAINT",4],["consumed","PACK",1],["consumed","KIT",1],
+       ["events","dispatched",8],["events","quality-decision",2],["events","rework-authorized",1],
+       ["events","warehouse-received",1],["events","job-reconciled",1]]},
+     "expectations":[["lydia-trial",true,1,1,0]]}
   ]
 }

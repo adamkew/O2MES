@@ -29,7 +29,7 @@ try {
   const close=()=>click('dialog .tool[data-act=close]')
   const shot=name=>page.screenshot({path:'test-results/'+name+'.png'})
   await mkdir('test-results',{recursive:true})
-  await page.goto(origin+'/?project=factory')
+  await page.goto(origin+'/?project=factory&view=bom')
   await wait('.fac-graph .x6-node')
   assert.equal(await el('#scene option').count(),25)
   const field=key=>el('#modal-form [name="'+key+'"]')
@@ -173,7 +173,7 @@ try {
   assert.deepEqual(liveResult.execution.decisions.map(d=>d.reference),['UPDATED'])
   // The same editor must resolve another plant's characteristic, gauge
   // and per-unit identity without sharing the previous factory's draft.
-  await page.goto(origin+'/?project=smt')
+  await page.goto(origin+'/?project=smt&view=bom')
   await wait('.fac-graph .x6-node')
   await product('CTRL-1')
   await op('FCT','BOX-A')

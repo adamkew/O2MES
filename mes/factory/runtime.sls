@@ -1,21 +1,25 @@
 (library (mes factory runtime)
-  (export restore-factory simulate-factory!)
+  (export restore-factory simulate-factory! simulate-factory-through!)
   (import (mes factory transport) (chezscheme) (mes calendar) (mes engine) (mes journal) (mes factory execution-sim)
           (mes factory model) (mes factory flow) (mes factory resources) (mes factory evolution))
 
   (define restore-factory restore-versioned)
 
   (define (simulate-factory! f db scenario)
+    (simulate-factory-through! f db scenario #f))
+
+  (define (simulate-factory-through! f db scenario through)
     (with-simulation-transaction db
       (lambda ()
         (if (factory-execution f)
-            (simulate-execution f scenario (lambda (clock device) (restore-factory f db 'simulation clock device)))
-            (run f db scenario)))))
+            (simulate-execution-through f scenario
+              (lambda (clock device) (restore-factory f db 'simulation clock device)) through)
+            (run f db scenario through)))))
 
   ;; The virtual device and the live device speak the same report protocol.
   ;; Feedback rules apply once, to the next matching dispatch. Input commands
   ;; already in the calendar win ties against generated device callbacks.
-  (define (run f db scenario)
+  (define (run f db scenario through)
     (define q (make-calendar))
     (define carry! (make-virtual-carrier q))
     (define now 0)
@@ -124,6 +128,10 @@
     (for-each (lambda (item) (apply schedule! q item)) scenario)
     (let loop ([budget 50000])
       (require! (positive? budget) "simulation budget exhausted, check resource calendars")
-      (unless (calendar-empty? q) (apply step (calendar-pop! q)) (loop (- budget 1))))
-    (require! (null? rules) "unused feedback rule" rules)
+      (unless (calendar-empty? q)
+        (let ([item (calendar-pop! q)])
+          (when (or (not through) (<= (car item) through))
+            (apply step item)
+            (loop (- budget 1))))))
+    (unless through (require! (null? rules) "unused feedback rule" rules))
     (state)))

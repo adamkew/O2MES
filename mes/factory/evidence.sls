@@ -1,14 +1,15 @@
 (library (mes factory evidence)
   (export record-reading checked-quality register-evidence check-reading)
   (import (chezscheme) (mes factory mom states) (mes factory model) (mes factory flow) (mes factory resources)
-          (mes factory recovery) (mes factory inspection) (only (mes metamodel) valid-id?))
+          (mes factory recovery) (mes factory inspection) (mes factory assurance-state) (only (mes metamodel) valid-id?))
 
   (define (register-evidence s ref)
     (require! (and (valid-id? ref) (not (equal? ref "-")) (not (member ref (get s 'references))))
               "证据引用为空、保留值或重复" ref)
     (put s 'references (cons ref (get s 'references))))
   (define (check-reading f s spec id rev value unit gauge inspector . assigned)
-    (require! (gauge-current? f gauge (get s 'time)) "量具校准已过期" gauge)
+    (require! (gauge-current? f s gauge) "量具校准未批准或已过期" gauge)
+    (require! (not (asset-issue-blocker s gauge)) "量具质量隔离尚未批准处置" gauge)
     (require! (and spec (equal? id (get spec 'id)) (eqv? rev (get spec 'revision))
                    (equal? unit (get spec 'unit)) (fixnum? value) (<= -2147483648 value 2147483647)
                    (equal? gauge (get spec 'gauge))
@@ -28,7 +29,12 @@
     (define passed (check-reading f s spec id rev value unit gauge inspector (get r 'worker)))
     (define old (find (lambda (x) (and (eqv? token (get x 'token)) (= pos (get x 'piece))
                                        (equal? id (get x 'characteristic)))) (get s 'measurements)))
-    (define record (row 'time_ms (get s 'time) 'token token 'lot (get lot 'id) 'job (get lot 'order)
+    (define record (row 'seq (+ 1 (get s 'seq)) 'time_ms (get s 'time) 'token token 'lot (get lot 'id) 'job (get lot 'order)
+                        'recipe (get lot 'recipe) 'step (operation-name (op-of f lot))
+                        'spc_bindings (map (lambda (p) (format "~a/~a" (get p 'id) (get p 'revision)))
+                                           (filter (lambda (p) (and (equal? (get p 'recipe) (get lot 'recipe))
+                                                                    (equal? (get p 'step) (operation-name (op-of f lot)))
+                                                                    (equal? (get p 'characteristic) id))) (assurance-items f 'spcPlans)))
                         'piece pos 'characteristic id 'revision rev 'value value 'unit unit
                         'gauge gauge 'inspector inspector 'pass passed 'failed failed
                         'reference ref 'supersedes prior 'lower (get spec 'lower) 'upper (get spec 'upper)))
@@ -79,7 +85,7 @@
                              (loop (cdr xs) (cdr remaining) (+ 1 i) keep (cons (car xs) bad))]
                             [else (loop (cdr xs) remaining (+ 1 i) (cons (car xs) keep) bad)]))))]
            [control (get r 'control)] [q (and (assq 'qualityRule control) (get control 'qualityRule))]
-           [entry (row 'sampling (get control 'sampling) 'rule (and q (get q 'id))
+           [entry (row 'seq (+ 1 (get s 'seq)) 'sampling (get control 'sampling) 'rule (and q (get q 'id))
                        'rule_revision (and q (get q 'revision))
                        'expanded_by (and (assq 'expandedBy control) (get control 'expandedBy))
                        'rejected positions 'token token 'job (get lot 'order) 'lot (get lot 'id)

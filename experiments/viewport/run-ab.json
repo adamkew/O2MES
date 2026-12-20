@@ -1,0 +1,259 @@
+{
+  "chrome": "159.0.8154.108",
+  "rigs": [
+    "/cmm-v1-817ab7277f44.glb",
+    "/bench-v1-05ab66450daa.glb"
+  ],
+  "results": [
+    {
+      "engine": "goeteia",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+      "firstMs": 174.5,
+      "samples": [
+        {
+          "scene": "cmm-v1",
+          "dynamic": false,
+          "hits": 1,
+          "boxes": 0,
+          "frame": [
+            16.7,
+            16.8
+          ],
+          "submit": [
+            0.4,
+            0.8
+          ]
+        },
+        {
+          "scene": "bench-v1",
+          "dynamic": false,
+          "hits": 1,
+          "boxes": 0,
+          "frame": [
+            16.7,
+            16.8
+          ],
+          "submit": [
+            0.4,
+            0.6
+          ]
+        },
+        {
+          "scene": 12,
+          "dynamic": false,
+          "hits": 12,
+          "boxes": 547,
+          "frame": [
+            16.7,
+            16.7
+          ],
+          "submit": [
+            6.5,
+            8
+          ]
+        },
+        {
+          "scene": 120,
+          "dynamic": false,
+          "hits": 120,
+          "boxes": 5152,
+          "frame": [
+            66.6,
+            83.3
+          ],
+          "submit": [
+            62.8,
+            74
+          ]
+        },
+        {
+          "scene": 480,
+          "dynamic": false,
+          "hits": 480,
+          "boxes": 20465,
+          "frame": [
+            266.6,
+            400
+          ],
+          "submit": [
+            257.6,
+            403
+          ]
+        },
+        {
+          "scene": 12,
+          "dynamic": true,
+          "hits": 12,
+          "boxes": 547,
+          "frame": [
+            16.7,
+            16.8
+          ],
+          "submit": [
+            6.3,
+            7.4
+          ]
+        },
+        {
+          "scene": 120,
+          "dynamic": true,
+          "hits": 120,
+          "boxes": 5152,
+          "frame": [
+            66.7,
+            116.6
+          ],
+          "submit": [
+            63.9,
+            114.9
+          ]
+        },
+        {
+          "scene": 480,
+          "dynamic": true,
+          "hits": 480,
+          "boxes": 20465,
+          "frame": [
+            266.7,
+            366.6
+          ],
+          "submit": [
+            265.6,
+            360.3
+          ]
+        }
+      ],
+      "heapKiB": [
+        1595,
+        1595,
+        1600
+      ],
+      "canvas": 1
+    },
+    {
+      "engine": "three",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+      "firstMs": 123.1,
+      "samples": [
+        {
+          "scene": "cmm-v1",
+          "dynamic": false,
+          "hits": 1,
+          "boxes": 0,
+          "frame": [
+            16.7,
+            16.7
+          ],
+          "submit": [
+            0.4,
+            0.8
+          ]
+        },
+        {
+          "scene": "bench-v1",
+          "dynamic": false,
+          "hits": 1,
+          "boxes": 0,
+          "frame": [
+            16.7,
+            16.8
+          ],
+          "submit": [
+            0.2,
+            0.5
+          ]
+        },
+        {
+          "scene": 12,
+          "dynamic": false,
+          "hits": 12,
+          "boxes": 547,
+          "frame": [
+            16.7,
+            16.7
+          ],
+          "submit": [
+            0.2,
+            0.4
+          ]
+        },
+        {
+          "scene": 120,
+          "dynamic": false,
+          "hits": 120,
+          "boxes": 5152,
+          "frame": [
+            16.7,
+            16.8
+          ],
+          "submit": [
+            0.1,
+            0.2
+          ]
+        },
+        {
+          "scene": 480,
+          "dynamic": false,
+          "hits": 480,
+          "boxes": 20465,
+          "frame": [
+            16.7,
+            16.8
+          ],
+          "submit": [
+            0.1,
+            0.2
+          ]
+        },
+        {
+          "scene": 12,
+          "dynamic": true,
+          "hits": 12,
+          "boxes": 547,
+          "frame": [
+            16.7,
+            16.7
+          ],
+          "submit": [
+            0.3,
+            0.7
+          ]
+        },
+        {
+          "scene": 120,
+          "dynamic": true,
+          "hits": 120,
+          "boxes": 5152,
+          "frame": [
+            16.7,
+            16.8
+          ],
+          "submit": [
+            1.1,
+            2.1
+          ]
+        },
+        {
+          "scene": 480,
+          "dynamic": true,
+          "hits": 480,
+          "boxes": 20465,
+          "frame": [
+            16.7,
+            16.8
+          ],
+          "submit": [
+            4.2,
+            5.4
+          ]
+        }
+      ],
+      "heapKiB": [
+        3413,
+        3415,
+        3422
+      ],
+      "canvas": 1
+    }
+  ]
+}

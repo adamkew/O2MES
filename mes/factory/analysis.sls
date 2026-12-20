@@ -1,6 +1,6 @@
 (library (mes factory analysis)
   (export factory-status factory-result factory-result-at factory-ir-info)
-  (import (mes factory actions) (mes factory inspection) (only (mes factory pieces) pending-slots) (mes factory constraints) (only (mes factory resources) visit-id pending-releases) (mes factory activity) (mes factory scene) (chezscheme) (mes factory mom states) (mes behavior) (swish json) (mes journal) (mes protocol) (mes representation)
+  (import (mes factory unit-history) (mes factory actions) (mes factory inspection) (only (mes factory pieces) pending-slots) (mes factory constraints) (only (mes factory resources) visit-id pending-releases) (mes factory activity) (mes factory scene) (chezscheme) (mes factory mom states) (mes behavior) (swish json) (mes journal) (mes protocol) (mes representation)
           (mes factory model) (mes factory inventory) (mes factory flow) (mes factory domain)
           (mes factory verification) (mes factory operations) (mes factory operations-report)
           (mes factory execution-report) (only (mes factory evolution) read-windows replay-factory-prefix)
@@ -13,7 +13,7 @@
                     (let ([k (car entry)] [v (cdr entry)])
                       (json:set! obj k
                         (case k
-                          [(kitStandard firstStandard stationStandard application qualityRule predicate guard program device semantic control strategy standard policy recheck) (and v (serialize v))]
+                          [(manufacturingUnit kitStandard firstStandard stationStandard application qualityRule predicate guard program device semantic control strategy standard policy recheck) (and v (serialize v))]
                           [(captions outcomes deadlines transitions inputs effects arguments rules tests hooks stages feeds settings candidates specifications standards alternatives) (map serialize v)]
                           [(waitLimits) (map (lambda (w) (select w '(target maxMs policy))) v)]
                           [else v]))))
@@ -69,6 +69,7 @@
       (json:extend-object (select x '(id sku order qty phase recipe reason remaining))
         [step (operation-name op)] [uid (and (not (equal? "" (lot-uid x))) (lot-uid x))]
         [material_ids (lot-labels x)] [exit_token (and (eq? 'processed (get x 'phase)) (get x 'exit-token))]
+        [quality_references (cond [(assq 'warehouse_quality x) => cdr] [else '()])]
         [charged (if (assq 'charged x) (map cadr (get x 'charged)) '())]
         [step_index (get x 'index)]
         [kit_standard (and (operation-kit op) (select (operation-kit op) '(id point exchange)))]
@@ -165,11 +166,12 @@
       [activity (let ([stats (activity-stats (get s 'activity))]) (select stats (map car stats)))]
       [scene (scene-state f s)]
       [tasks (map task-info (factory-tasks f s))]
-      [orders (map order (get s 'orders))] [wip (map lot (get s 'lots))]
+      [orders (map order (get s 'orders))] [wip (map (lambda (x) (unit-wip-info x (lot x))) (get s 'lots))]
       [runs (map run (get s 'runs))]
       [offline (map (lambda (p) (list (car p) (symbol->string (cdr p)))) (get s 'offline))]
       [stock (map (lambda (b)
-                    (let ([entry (select b '(lot sku owner qty held))])
+                    (let ([entry (select b '(lot sku owner qty held quality))])
+                      (json:set! entry 'held (or (get b 'held) (get b 'assurance-held)))
                       (when (assq 'expires b)
                         (json:set! entry 'expires (get b 'expires))
                         (json:set! entry 'expired (and (assq 'expired b) (get b 'expired))))
@@ -233,6 +235,7 @@
     (define approvals (table))
     (define available (table))
     (define seq 0)
+    (define prior-event #f)
     (define (produced model sku qty)
       (for-each (lambda (p) (add! required (car p) (* (cdr p) qty))) (part-bom (product model sku))))
     (for-each (lambda (x) (add! source (cadr x) (cadddr x))) (stocks f))
@@ -243,9 +246,17 @@
           [(adjusted) (add! source (cadr e) (caddr e))]
           [(installed) (add! used (list-ref e 4) 1)]
           [(unit-scrapped) (add! used (caddr e) 1)]
-          [(supplied received)
+          [(supplied received material-received)
            (add! source (cadr e) (cadddr e))
            (when (eq? 'received (car e)) (produced (model-at seq) (caddr e) (cadddr e)))]
+          [(material-returned) (add! source (cadr e) (- (caddr e)))]
+          [(rework-consumed)
+           (let ([r (find-row (get s 'rework-inputs) (cadr e))])
+             (require! (and prior-event (eq? (car prior-event) 'consumed)
+                            (equal? (cadr prior-event) (get r 'wip))
+                            (equal? (caddr prior-event) (get r 'source))
+                            (= (list-ref prior-event 4) (list-ref e 3))) "返工实耗缺少对应物理用料")
+             (add! required (get r 'part) (list-ref e 3)))]
           ;; Opening WIP reduces this period's BOM obligation. Actual inputs,
           ;; supplier stock and consumption genealogy stay untouched.
           [(wip-adopted) (produced (model-at seq) (list-ref e 3) (- (list-ref e 6)))]
@@ -277,7 +288,12 @@
                              "substitution approval does not match actual consumption" id)
                    (add! credited (caddr permit) qty)
                    (hashtable-delete! approvals id))
-                 (add! credited actual qty)))])) events)
+                 (add! credited actual qty)))])
+        (set! prior-event e)) events)
+    (for-each (lambda (r)
+                (unless (equal? (get r 'source) "-")
+                  (add! used (get r 'source) (- (get r 'qty) (get r 'consumed) (get r 'returned)))))
+              (get s 'rework-inputs))
     (for-each (lambda (x)
                 (let ([kit (get x 'picked)])
                   (when (pair? kit) (for-each (lambda (b) (add! used (get b 'lot) (get b 'qty))) kit))
@@ -403,7 +419,8 @@
       (define current
         (if (exists (lambda (u) (> (get u 'revision) 1)) units)
             (distinct (apply append (map (lambda (u)
-                         (apply append (map (lambda (p) (get p 'sources)) (get u 'parts)))) units)))
+                         (append (map (lambda (p) (get p 'source)) (get u 'process_inputs))
+                                 (apply append (map (lambda (p) (get p 'sources)) (get u 'parts))))) units)))
             (cdr lots)))
       (define (in? id) (member id lots))
       (define shared (map cadr (filter (lambda (e) (in? (caddr e))) (rows 'loaded events))))
@@ -451,6 +468,7 @@
       (define with-device (device-lineage s events))
       (define status (base-status f s mode))
       (require! (= (length events) (get s 'seq)) "inconsistent projection")
+      (json:set! status 'unit_executions (unit-history history model-at s))
       (unless (null? (get s 'cycles))
         (for-each (lambda (w) (with-device (json:ref w 'id #f) w)) (json:ref status 'wip '())))
       (json:extend-object (attach-operations status (operations-result f s history windows))

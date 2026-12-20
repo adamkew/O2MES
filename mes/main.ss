@@ -4,7 +4,7 @@
 (library-directories (list (path-parent (path-parent (car (command-line))))))
 (import (swish json)
         (mes metamodel) (mes representation) (mes model) (mes plan) (mes journal) (mes calendar) (mes engine)
-        (mes analysis) (mes simulation) (mes live) (mes protocol) (only (mes factory model) read-factory)
+        (mes analysis) (mes simulation) (mes live) (mes protocol) (only (mes factory model) read-factory compose-units)
         (mes factory service) (only (mes workbench) project-compiled project-check))
 
 (define usage "Usage:
@@ -17,6 +17,7 @@
   mes serve MODEL DB PORT
   mes factory MODEL SCENARIO [DB]
   mes factory-compile MODEL
+  mes factory-compose MODEL UNIT_BUNDLE
   mes factory-validate MODEL SCENARIO [BASELINE_MODEL]
   mes factory-study MODEL SCENARIO
   mes factory-replay MODEL DB live|simulation
@@ -52,6 +53,9 @@
        (plan-info (model->plan (read-model (cadr args))))]
       [(and (equal? op "factory-compile") (= n 2))
        (project-compiled (read-factory (cadr args)))]
+      [(and (equal? op "factory-compose") (= n 3))
+       (project-compiled (compose-units (read-factory (cadr args))
+         (call-with-input-file (caddr args) (lambda (p) (read-one p (caddr args))))))]
       [(and (equal? op "factory-validate") (memv n '(3 4)))
        (project-check (read-factory (cadr args))
          (call-with-input-file (caddr args) get-string-all)

@@ -70,7 +70,7 @@ try{
     assert.equal((await api('/runs')).runs.length,0)
     assert.equal((await api('/live',{query:'status'})).seq,0)
     console.log(id,'read-only deep link to first working interval OK')
-    await p.goto(root+'/?project='+id)
+    await p.goto(root+'/?project='+id+'&view=bom')
     await wait('.fac-graph .x6-node')
     await act('fac-page','layout')
     await click('#space-toggle');await level(2)

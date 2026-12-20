@@ -1,7 +1,7 @@
 (library (mes factory flow)
   (export fresh emit record-activity find-row change drop-lot count-qty order-of lot-of op-of
           trial? plan! book book-with-versions adopt-wip imported-lot? choice-ready? divide stage stage-substitute unstage consume new-lot child arrive
-          gate-open? heat-load outstanding split-for-capacity clear-kit-scans segment-lot bind-usage)
+          gate-open? heat-load outstanding split-for-capacity clear-kit-scans segment-lot bind-usage stock-output)
   (import (mes factory activity) (chezscheme) (mes factory model) (mes factory demand) (mes factory inventory) (mes factory pieces)
           (only (mes metamodel) valid-id?))
 
@@ -13,7 +13,10 @@
          'reworked 0 'gates '() 'recalls '() 'links '()
          'jobs (if (factory-operational? f) (get (factory-operations f) 'jobs) '())
          'holds '() 'cancelled '() 'repairs '() 'counts '() 'measurements '() 'decisions '()
-         'documents '() 'app_receipts '() 'app_observations '() 'workflows '() 'identities '() 'installed '() 'proofs '() 'incidents '() 'units '() 'cases '() 'allocations '() 'origins '() 'references '()
+         'documents '() 'app_receipts '() 'app_observations '() 'workflows '() 'identities '() 'installed '() 'proofs '() 'incidents '() 'units '() 'cases '() 'allocations '() 'origins '() 'process-origins '() 'references '()
+         'incoming '() 'admissions '() 'rework-inputs '() 'warehouse-receipts '() 'reconciliations '() 'material-changes '()
+         'quality-issues '() 'capas '() 'spc-signals '() 'spc-observations '()
+         'calibration-records '() 'preventive-orders '() 'asset-usage '() 'instruction-receipts '()
          'usage '() 'unbound-usage '() 'job-adjustments '() 'devices '() 'cycles '() 'activity empty-activity))
   (define (record-activity s . cmd)
     (let-values ([(activity event) (activity-transition (get s 'activity) (* 1000 (get s 'time)) cmd)])
@@ -25,6 +28,12 @@
          (let ([link (if (memq (car e) '(split joined)) (cons (cadr e) (caddr e))
                          (cons (caddr e) (cadr e)))])
            (put s 'links (cons link (get s 'links))))]
+        [(adjusted consumption-reversed installed)
+         (put s 'material-changes
+           (cons (row 'kind (symbol->string (car e))
+                      'lot (case (car e) [(adjusted) (cadr e)] [(consumption-reversed) (caddr e)] [else (list-ref e 4)])
+                      'qty (case (car e) [(adjusted) (caddr e)] [(consumption-reversed) (- (list-ref e 4))] [else 1])
+                      'seq (get s 'seq)) (get s 'material-changes)))]
         [else s])))
   (define (find-row xs id)
     (or (find (lambda (r) (equal? id (get r 'id))) xs)
@@ -345,6 +354,14 @@
 
   ;; Only post-QA receipt increases fulfillment. A terminal scrap never does.
   (define (arrive f s lot)
+    (if (and (fulfillment-policy f) (equal? "finish" (part-kind (product f (get lot 'sku)))))
+        (begin
+          (require! (and (assq 'warehouse_quality lot) (pair? (get lot 'warehouse_quality)))
+                    "缺少本批制造后的合格检验处置，不能进入待入库" (get lot 'id))
+          (emit (change s 'lots (put lot 'phase 'awaiting-stock 'reason "warehouse"))
+                'output-awaiting-receipt (get lot 'id) (get lot 'order) (get lot 'qty)))
+        (stock-output f s lot)))
+  (define (stock-output f s lot)
     (when (assq 'charged lot)
       (require! (and (or (not (assq 'uid lot)) (not (equal? "" (get lot 'uid))))
                      (for-all (lambda (n) (= (cdr n) (charged-per lot (car n))))
@@ -369,7 +386,7 @@
                           (loop (- i 1) (emit (put next 'serial sn) 'serialized number id owner)))))
                   s)])
       (if (not (equal? sku (get order 'sku))) s
-          (let* ([good (+ n (get order 'good))] [done (= good (get order 'qty))]
+          (let* ([good (+ n (get order 'good))] [done (and (= good (get order 'qty)) (not (fulfillment-policy f)))]
                  [s (change s 'orders (put order 'good good 'closed (and done (get s 'time))))])
             (require! (<= good (get order 'qty)) "excess receipts")
             (if done (emit s 'fulfilled owner good (max 0 (- (get s 'time) (get order 'due)))) s))))))

@@ -1,9 +1,9 @@
 (library (mes factory operations-report)
   (export operations-status operations-result)
   (import (chezscheme) (mes factory mom states) (swish json) (mes factory model) (mes factory flow)
-          (mes factory resources) (mes factory operations)
-          (only (mes factory mom maintenance) repair-actors)
-          (only (mes factory mom production) can-withdraw?)
+          (mes factory resources) (mes factory operations) (mes factory assurance-state)
+          (only (mes factory mom maintenance) repair-actors) (only (mes factory mom assurance) assurance-report)
+          (only (mes factory mom production) can-withdraw?) (only (mes factory mom fulfillment) fulfillment-report)
           (only (mes factory mom warehouse) physical-lots material-gaps))
 
   ;; Internal projections contain only named scalars at this boundary.
@@ -80,7 +80,8 @@
       (define cert (qualifications-at org id now (asset-pool a)))
       (define at (next-available f a now (asset-pool a)))
       (define status (cond [(assoc id (get s 'offline)) "offline"]
-                           [(not (gauge-current? f id now)) "calibration"]
+                           [(asset-issue-blocker s id) "quality-review"]
+                           [(not (gauge-current? f s id)) "calibration"]
                            [(and p (not cert)) "unqualified"]
                            [(not (eqv? at now)) "off-shift"]
                            [(member id busy) "busy"]
@@ -142,6 +143,8 @@
                       [decisions (map object (reverse (get s 'decisions)))])])
         (json:set! report 'indicators (indicators s report))
         (json:set! report 'delivery (delivery s report))
+        (json:set! report 'fulfillment (fulfillment-report f s))
+        (json:set! report 'assurance (assurance-report f s))
         report)))
 
   ;; Join by actual lot and dispatch token. Job IDs, personnel, physical assets
@@ -404,6 +407,17 @@
               (json:set! j 'resource_actuals (reverse (hashtable-ref actuals id '())))
               (when (hashtable-contains? movements id)
                 (json:set! j 'kit_movements (reverse (hashtable-ref movements id '()))))
-              (json:set! j 'material_actuals (reverse (hashtable-ref materials id '())))))
+              (json:set! j 'material_actuals (reverse (hashtable-ref materials id '())))
+              (when (fulfillment-policy f)
+                (let* ([flow (json:ref report 'fulfillment #f)]
+                       [sources (map (lambda (m) (json:ref m 'lot #f)) (hashtable-ref materials id '()))]
+                       [mine (lambda (key) (filter belongs? (json:ref flow key '())))]
+                       [source-rows (lambda (key field)
+                                      (filter (lambda (x) (member (json:ref x field #f) sources)) (json:ref flow key '())))])
+                  (json:set! j 'fulfillment
+                    (json:make-object [standard (json:ref flow 'standard #f)]
+                      [admissions (mine 'admissions)] [incoming (source-rows 'incoming 'id)]
+                      [rework (mine 'rework)] [receipts (mine 'receipts)]
+                      [balances (source-rows 'balances 'lot)] [reconciliations (mine 'reconciliations)]))))))
           (json:ref report 'jobs '()))
         report))))

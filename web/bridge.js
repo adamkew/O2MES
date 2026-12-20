@@ -4,7 +4,11 @@ import {remaining,stale} from './deadlines.js'
 import {recordReceipt,actionKey,actions} from './actions.js'
 import {hasPlayback,restorePlayback,restoreCursor,savePosition,drill,connectivity,disconnected,journal} from './ux-context.js'
 import {masterData} from './master-data.js'
+import {composition} from './composition.js'
+import {unitStudio} from './unit-studio.js'
+import {spaceStudio} from './space-studio.js'
 import {standardWork} from './standard-work.js'
+import {enterpriseGovernance} from './enterprise.js'
 import {composeAction} from './compose-action.js'
 import {designReview} from './case-designer.js'
 import {documentAction} from './app-page.js'
@@ -51,7 +55,12 @@ function fail(text){
     home.textContent='返回默认项目'
     $('boot').append(home)
   }
-  else toast(text,true)
+  else {
+    const sheet=document.querySelector('.wb-unit [data-problem]')
+    if(sheet)sheet.textContent=text
+    else document.querySelector('.wb-assets')?.failed?.(text)
+    toast(text,true)
+  }
 }
 function panel(action){
   const bar=$('studio').classList
@@ -197,6 +206,27 @@ function frame(positions, batch) {
   }
 }
 
+// Keep the project, engineering selection and return focus in place. Only
+// independent inspectors opened outside the workbench need a dialog.
+function unitSheet(title,body,ok,onSubmit){
+  const bench=document.querySelector('.wb')
+  if(!bench||view.mode!=='model')return modal(title,body,ok,onSubmit,true)
+  const form=document.createElement('form'),origin=document.activeElement,panel=$('desk-view'),pos=panel.scrollTop
+  form.className='wb-unit'
+  form.innerHTML=`<div class="nu-heading"><button type="button" data-return>返回工作台</button><h2>${esc(title)}</h2><span>${esc(workspace().name)} / 草稿 ${workspace().generation}</span>${ok?`<button type="submit">${esc(ok)}</button>`:''}</div>${body}<div role="alert" data-problem></div>`
+  const close=()=>{
+    if(!form.canLeave())return
+    form.dispatchEvent(new Event('close'));form.remove();bench.inert=false;bench.hidden=false
+    panel.scrollTop=pos;origin?.focus({preventScroll:true})
+  }
+  form.querySelector('[data-return]').onclick=close
+  form.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}}
+  form.onsubmit=e=>{e.preventDefault();onSubmit?.()}
+  form.canLeave=()=>!form.querySelector('.nu').inert&&(!form.hasEdits?.()||confirm('放弃本次尚未保存的单元设计？'))
+  bench.hidden=true;bench.inert=true;bench.after(form);panel.scrollTop=0
+  form.querySelector('[data-return]').focus()
+  return form
+}
 function modal(title,body,ok,onSubmit,large=false){
   dialog.classList.toggle('large',large)
   dialog.classList.toggle('engineering',large&&!body.includes('textarea'))
@@ -309,8 +339,22 @@ function action(name,arg){
       (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}),name=>action(name,''));return
     case 'case-board':case 'compose-action':case 'standard-work':if(edit&&isFactory())return (name==='case-board'?designReview:name==='compose-action'?composeAction:standardWork)(run,modal,fail,
       (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}));return
+    case 'unit-asset-save':{
+      if(!edit||!isFactory()||workspace().production)return
+      const trial=document.querySelector('.wb-assets')?.take?.()
+      if(trial)emit('apply',{input:{source:trial.source},route:0,step:0,scenario:trial.scenario})
+      return
+    }
+    case 'unit-studio':if(edit&&isFactory()&&!workspace().production)return unitStudio(run,arg,unitSheet,api,
+      (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}));return
+    case 'unit-history':if(isFactory())return unitStudio(run,'',unitSheet,api,null,mode);return
+    case 'space-studio':if(edit&&isFactory()&&!workspace().production)return spaceStudio(run,arg,modal,
+      (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}));return
+    case 'coordination':case 'composition':if(edit&&isFactory()&&!workspace().production)return composition(run,arg,modal,api,
+      (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}));return
     case 'master-data':if(edit&&isFactory())return masterData(run,modal,
       (model,scenario)=>emit('apply',{input:{model},route:0,step:0,scenario}),arg);return
+    case 'enterprise-governance':if(edit&&isFactory())return enterpriseGovernance(run,modal,fail,apply);return
     case 'schema':return edit?schemaEditor(run,modal,apply):modal('制造元模型',schemaView(run),null,null,true)
     case 'new-factory':return projects(modal,fail,run,true)
     case 'project':return projects(modal,fail,run)
@@ -493,6 +537,11 @@ function listen(dispatch){
   warning.id='connection-warning';warning.hidden=true;warning.setAttribute('role','alert')
   document.body.append(warning)
   window.addEventListener('pagehide',savePosition)
+  const activeEditor=()=>document.querySelector('.wb-unit')||document.querySelector('.wb:not([hidden]) .wb-assets')
+  window.addEventListener('beforeunload',e=>{
+    const sheet=activeEditor()
+    if(sheet?.hasEdits?.()){e.preventDefault();e.returnValue=true}
+  })
   // Only user navigation adds history. Polls and cursor movements replace the current entry.
   const remember=()=>{
     const scroll=$('desk-view').scrollTop
@@ -501,6 +550,10 @@ function listen(dispatch){
   }
   window.addEventListener('popstate',()=>location.reload())
   document.addEventListener('click',e=>{
+    const assets=activeEditor()
+    if(assets&&e.target.closest('#desks button,[data-act=project],[data-task]:not([data-task=unit-asset-save])')&&assets.canLeave?.()===false){
+      e.preventDefault();e.stopImmediatePropagation();return
+    }
     if(e.target.closest('#desks button,#mode-strip [data-act=mode]:not([data-arg=history]),[data-ops-role],[data-domain],[data-task=desk],[data-leave],[data-act=open-run],[data-act=archive]'))remember()
   },true)
   document.addEventListener('click',e=>{

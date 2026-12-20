@@ -9,7 +9,7 @@ const waits={transit:'在途',buffer:'缓冲已满',carrier:'等待搬运',mater
   qualification:'资质',expired:'过期',load:'组批',shift:'班次',quarantine:'隔离',hold:'挂起',joining:'汇合',held:'待处置'}
 const labels={running:'加工',queued:'等待',inspect:'待检',down:'停用',held:'隔离'}
 const reason=l=>typeof l.move?.paused_ms==='number'?'搬运暂停':l.released?l.released+' 已释放 · 工序未结':runLabel[l.state]||waits[l.reason]||waits[l.state]||l.reason||l.state
-function project(plan,scene){
+export function projectScene(plan,scene){
   // A queue belongs to a capability pool. Its glyph is drawn once at
   // the pool's first marker, and never treated as a machine assignment.
   const marked=new Set()
@@ -112,7 +112,7 @@ export function sceneBoard(el,model,preferences,live,run){
       gpu?.dispose();gpu=null;model=source;plan=floorPlan(model);selected=preferences.selected=null;frame=null;view()
     }
     scene=input??{lots:[],bins:[],offline:[],seq:0}
-    frame=project(plan,scene)
+    frame=projectScene(plan,scene)
     frame.at=at
     frame.observation=observation
     if(windows)for(const o of frame.items)if(o.rig)o.watch=watchAt(windows.get(o.asset),at,run.status.time_ms)

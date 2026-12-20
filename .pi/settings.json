@@ -1,0 +1,11 @@
+{
+  "packages": [
+    "npm:pi-ui-workflow@0.2.12",
+    "npm:@bacnh85/pi-ux@0.6.6",
+    "npm:@sentiolabs/pi-frontend-design@0.1.1",
+    "npm:pi-playwright@0.1.2"
+  ],
+  "prompts": [
+    "npm/node_modules/pi-ui-workflow/.pi/prompts"
+  ]
+}

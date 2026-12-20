@@ -222,7 +222,7 @@ def transfer_work(site, folder):
 
 
 def first_rejected(site, folder):
-    assert len(site.catalog['protocols']) == 3 and len(site.catalog['protocolBindings']) == 3
+    assert len(site.catalog['protocols']) == 5 and len(site.catalog['protocolBindings']) == 3
     trial = dict(expected=0, recipe='A', step='精车', id='material/line-kit-v1', point='精车线', exchange='same-sku',
                  scenario=site.workspace['scenario'])
     site.api('standards/protocol', dict(trial, expected=1), '草稿已更新')

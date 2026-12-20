@@ -22,7 +22,7 @@ def identifier(value):
 
 
 TOKEN_ACTIONS = {"ack", "begin-work", "suspend", "continue-work", "lost", "report", "finish-work",
-                 "record-unit", "release-resource"}
+                 "record-unit", "release-resource", "ack-instruction"}
 ASSIGNED = TOKEN_ACTIONS | {"invoke-operation", "consume-input", "scan-material", "bind-unit", "fit-input", "prove-program", "divert"}
 # Workspaces describe human roles only. Authentication, token ownership
 # and release grants are independent of the navigation.
@@ -55,6 +55,9 @@ def workspace_for(role):
 # S-expression positions include the verb. Some contracts refer to a resource,
 # others to an employee. A client may never supply an unrelated identity.
 EMPLOYEE = {"prepare-kit": 3, "deliver-input": 3, "exchange-input": 3, "return-input": 3,
+            "receive-material": 7, "inspect-material": 7, "release-material": 4, "return-material": 3,
+            "authorize-job": 2, "authorize-rework": 4, "deliver-rework": 3, "return-rework": 3,
+            "receive-output": 4, "reconcile-job": 2,
             "measure": 3, "disposition": 2, "verify-repair": 2, "count-stock": 5, "reconcile": 2,
             "move-stock": 4, "start-repair": 2, "finish-repair": 2}
 RESOURCE = {"app-step": 6, "case-step": 5, "correct-first": 3, "invoke-operation": 3, "bind-unit": 3, "fit-input": 6, "divert": 2, "workflow-step": 3,
@@ -62,6 +65,12 @@ RESOURCE = {"app-step": 6, "case-step": 5, "correct-first": 3, "invoke-operation
             "move-next": 3, "consume-input": 5, "remove-part": 3, "replace-part": 4, "investigate": 2, "close-case": 2, "recheck": 8, "scrap-unit": 2,
             "scan-material": 5, "approve-substitute": 4, "settle-kit": 2, "clear-wait": 5}
 ERP_FIELDS = ("schedule", "job", "sku", "unit", "quantity", "priority", "release_ms", "due_ms", "recipe")
+RESOURCE["consume-rework"] = 4
+RESOURCE["ack-instruction"] = 5
+EMPLOYEE.update({"open-quality": 5, "investigate-quality": 5, "review-quality": 4, "execute-quality": 4, "reopen-quality": 4, "verify-quality": 4,
+                "open-capa": 7, "amend-capa": 6, "plan-capa-task": 8, "review-capa": 4,
+                "complete-capa-task": 4, "verify-capa": 4, "open-calibration": 3,
+                "record-calibration": 9, "review-calibration": 4})
 
 
 def permissions(person):

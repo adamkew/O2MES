@@ -1,0 +1,108 @@
+:root{
+  --plan-ink:#18253B;--plan-text:#394860;--plan-muted:#455570;--plan-paper:#FFFFFF;--plan-base:#F7F9FC;
+  --plan-primary:#1548B7;--plan-selected:#ECF3FF;--plan-rule-color:#E2E7EF;--plan-focus:#2864ED;
+  --plan-store:#07604B;--plan-stock:#E4F6EF;--plan-warning:#754000;--plan-alert:#FFF2DD;
+  --plan-font:'PingFang SC','Microsoft YaHei',sans-serif;--plan-small:12px;--plan-body:14px;--plan-title:16px;
+  --plan-xs:4px;--plan-s:8px;--plan-m:16px;--plan-l:24px;--plan-xl:32px;--plan-button:40px;
+  --plan-radius:8px;--plan-mark:4px;--plan-hair:1px;--plan-outline:2px;--plan-flat:none
+}
+.plan-editor,.plan-properties,.plan-tree{font:400 var(--plan-body)/1.5 var(--plan-font);color:var(--plan-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[id=fac-view]:has(.plan-editor){container-type:inline-size}
+.plan-panels{display:none}
+.plan-editor.space-editor{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(280px,1fr) auto;background:var(--plan-paper)}
+.plan-editor:not([data-mode=plan]){grid-template-rows:auto minmax(280px,1fr) auto}
+.plan-editor [hidden]{display:none!important}
+.plan-editor .space-stage{background:var(--plan-base);isolation:isolate}
+.plan-editor .space-bar,.plan-editor .space-note,.plan-tools,.plan-modes,.plan-tools>div,.plan-transform,.plan-editor .plan-tools label:not(.search),.plan-editor .plan-links label:not(.search){display:flex;align-items:center;gap:var(--plan-xs);flex-wrap:wrap;color:var(--plan-text);font-size:var(--plan-small);flex-direction:row}
+.plan-editor .space-bar,.plan-editor .space-note,.plan-tools{padding:var(--plan-s);gap:var(--plan-s)}
+.plan-editor .space-bar{justify-content:space-between;border-bottom:var(--plan-hair) solid var(--plan-rule-color)}
+.plan-editor .space-bar span{margin-inline:var(--plan-s);margin-right:auto}
+.plan-editor .space-note{border-top:var(--plan-hair) solid var(--plan-rule-color);gap:var(--plan-m)}
+.plan-editor .space-note b{color:var(--plan-primary)}
+.plan-tools{justify-content:space-between;background:var(--plan-base)}
+.plan-tools output{text-align:center;min-width:var(--plan-button)}
+.plan-editor :is(.space-bar,.plan-tools,.plan-route) button,.plan-properties button,.plan-tree button,.plan-editor label select{
+  min-height:var(--plan-xl);height:auto;padding:var(--plan-xs) var(--plan-s);border:0;border-radius:var(--plan-mark);color:var(--plan-text);background:var(--plan-paper);font:500 var(--plan-small)/1.5 var(--plan-font);box-shadow:var(--plan-flat);white-space:normal;text-align:left;overflow-wrap:anywhere;min-width:0;cursor:pointer
+}
+.plan-editor .plan-modes button{font-size:var(--plan-body)}
+.plan-editor label select{width:auto;max-width:100%;box-shadow:var(--plan-flat);outline:var(--plan-hair) solid var(--plan-muted)}
+.plan-editor .plan-tools button:is([data-tool=in],[data-tool=out]){width:var(--plan-xl);font-size:var(--plan-title)}
+.plan-editor .plan-modes button[aria-pressed=true],.plan-editor .plan-route button[data-act],.plan-properties #space-edit{background:var(--plan-primary);color:var(--plan-paper)}
+.plan-tools button[aria-pressed=true],.plan-properties .plan-op,.plan-tree button[aria-pressed=true]{color:var(--plan-primary);background:var(--plan-selected)}
+.plan-editor .blueprint{padding:0;display:block;user-select:none;cursor:move}
+.plan-editor .blueprint g{cursor:inherit}
+.plan-editor .blueprint .plan-item{cursor:grab;outline:none}
+.plan-editor .blueprint .plan-item:active{cursor:grabbing}
+.plan-editor .plan-boundary{fill:var(--plan-paper);stroke:var(--plan-muted);stroke-width:var(--plan-rule)}
+.plan-editor #mm path{stroke:var(--plan-rule-color);stroke-width:calc(2 * var(--plan-rule));fill:none}
+.plan-editor .blueprint .plan-ruler text,.plan-editor .blueprint .plan-item text{font:600 var(--plan-type)/1.5 var(--plan-font);fill:var(--plan-ink)}
+.plan-editor .blueprint .plan-ruler text,.plan-editor .blueprint .plan-item text.sub{font-weight:400;fill:var(--plan-muted)}
+.plan-editor .blueprint .plan-item rect{fill:var(--plan-selected);stroke:var(--plan-muted);stroke-width:calc(1.5 * var(--plan-rule))}
+.plan-editor .plan-symbol{stroke:var(--plan-muted);stroke-width:var(--plan-outline);fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.plan-editor .plan-front{fill:var(--plan-muted)}
+.plan-editor .blueprint .rack rect{fill:var(--plan-stock);stroke:var(--plan-store)}
+.plan-editor .rack .plan-symbol{stroke:var(--plan-store)}
+.plan-editor .blueprint .plan-item:is(:hover,:focus-visible,.chosen) rect{stroke:var(--plan-primary);stroke-width:calc(3 * var(--plan-rule))}
+.plan-editor .blueprint .plan-item.chosen rect{fill:var(--plan-primary)}
+.plan-editor .chosen .plan-symbol{stroke:var(--plan-paper)}.plan-editor .chosen .plan-front{fill:var(--plan-paper)}
+.plan-editor .blueprint .plan-item:focus-visible rect{stroke-dasharray:calc(5 * var(--plan-rule)) calc(3 * var(--plan-rule))}
+.plan-editor .blueprint .plan-item.invalid rect{fill:var(--plan-warning);stroke:var(--plan-warning)}
+.plan-editor .blueprint .plan-box{fill:var(--plan-selected);fill-opacity:.55;stroke:var(--plan-primary);stroke-width:var(--plan-rule);pointer-events:none}
+.plan-measure{fill:none;stroke:var(--plan-primary);stroke-width:calc(2 * var(--plan-rule));stroke-dasharray:calc(4 * var(--plan-rule));pointer-events:none}
+.plan-lane{fill:none;stroke:var(--plan-primary);stroke-width:calc(2 * var(--plan-rule))}
+.plan-lane.inactive{stroke:var(--plan-muted);stroke-dasharray:calc(5 * var(--plan-rule))}
+#lane-head path{fill:var(--plan-primary)}
+.plan-editor .no-labels .plan-item text,.plan-editor .no-grid :is(.plan-ruler,.plan-grid),.plan-editor .no-lanes .plan-lanes,.plan-editor .compact text.sub,.plan-editor .tiny text{display:none}
+.plan-editor .space-tag.focus{background:var(--plan-primary);color:var(--plan-paper);border-color:var(--plan-primary);font-size:var(--plan-small)}
+.plan-editor .space-tag.focus i{background:var(--plan-paper)}
+.plan-editor .plan-error{background:var(--plan-alert);color:var(--plan-warning);padding:var(--plan-xs)}
+.plan-properties{padding:var(--plan-m)}
+.plan-properties h3{font-size:var(--plan-title);color:var(--plan-ink)}
+#space-inspect .plan-properties h4{font-size:var(--plan-body);margin:var(--plan-m) 0 var(--plan-s)}
+#space-inspect .plan-properties p{font-size:var(--plan-body);color:var(--plan-muted);margin:var(--plan-s) 0}
+.plan-transform{margin-block:var(--plan-s)}.plan-transform button,.plan-properties #space-rig{color:var(--plan-primary);background:var(--plan-selected)}
+.plan-properties .plan-op,.plan-tree button{width:100%;justify-content:space-between;gap:var(--plan-xs);font-size:var(--plan-body)}
+.plan-properties .plan-op{margin-top:var(--plan-xs)}
+.plan-tree details{margin:0;padding:0 0 0 var(--plan-s);border:0}
+.plan-tree summary{height:auto;min-height:var(--plan-button);padding:0;margin:0;gap:var(--plan-xs)}
+.plan-tree summary svg[stroke]{flex:none;color:var(--plan-muted);width:var(--plan-m);height:var(--plan-m)}
+.plan-tree details[open]>summary svg[stroke]{transform:none}
+.plan-tree small{font-size:var(--plan-small);color:var(--plan-muted);flex:none;max-width:45%}
+.plan-tree details>button{padding-left:var(--plan-l)}
+.plan-links{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:var(--plan-m);gap:var(--plan-s)}
+.plan-route{display:flex;gap:var(--plan-m);flex-wrap:wrap;align-items:center}
+.plan-links p{margin:0;color:var(--plan-muted)}
+.plan-related{display:grid;gap:var(--plan-s)}
+.plan-graph{min-height:0;min-width:0;overflow:hidden}
+.plan-graph .relation-asset,.plan-graph .relation-op{fill:var(--plan-paper);stroke:var(--plan-muted);cursor:pointer}
+.plan-graph .relation-op{fill:var(--plan-selected);stroke:var(--plan-primary)}
+.plan-graph .relation-label{fill:var(--plan-ink);font:500 var(--plan-body) var(--plan-font);cursor:pointer}
+.plan-graph .relation-edge{stroke:var(--plan-muted)}
+#studio :is(.plan-editor,.plan-tree,.plan-properties) :is(button,select):hover{outline:var(--plan-hair) solid var(--plan-primary);color:var(--plan-primary);background:var(--plan-selected)}
+#studio :is(.plan-editor,.plan-tree,.plan-properties) :is(button,select):active{color:var(--plan-paper);background:var(--plan-primary)}
+#studio :is(.plan-editor,.plan-tree,.plan-properties) :is(button,select,summary):focus-visible{outline:var(--plan-outline) solid var(--plan-focus);outline-offset:var(--plan-outline)}
+#studio :is(.plan-editor,.plan-tree,.plan-properties) :is(button,select):disabled{color:var(--plan-muted);background:var(--plan-base);cursor:not-allowed;outline:0;opacity:1}
+@container(max-width:700px){.plan-editor .space-bar,.plan-tools{gap:var(--plan-xs)}.plan-editor .space-bar span{margin:0}.plan-editor .space-note{gap:var(--plan-s)}}
+@media(max-width:840px){
+  #studio:has(.plan-editor){min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+  #studio:has(.plan-editor)>header{flex-wrap:wrap;padding:var(--plan-s);gap:var(--plan-s)}
+  #studio:has(.plan-editor) #desks{order:1;flex:1 0 100%;justify-content:space-around;height:var(--plan-button)}
+  #studio:has(.plan-editor) :is(#desk-caption,#summary,.bar .tool[data-act^=show],#sidebar,#inspector){display:none}
+  #studio:has(.plan-editor) #mode-strip{overflow:auto;min-width:0;padding-inline:var(--plan-s)}
+  #studio:has(.plan-editor) #mode-strip nav{height:var(--plan-button);margin:auto}
+  #studio:has(.plan-editor) footer{min-width:0;padding-inline:var(--plan-s);min-height:var(--plan-xl)}
+  #studio:has(.plan-editor) #status{overflow:hidden;white-space:nowrap}
+  #studio:has(.plan-editor) main,#studio[data-family=factory]:has(.plan-editor) .upper{position:relative;grid-template-columns:minmax(0,1fr)}
+  #studio:has(.plan-editor[data-panel=tree]) #sidebar,#studio:has(.plan-editor[data-panel=properties]) #inspector{position:absolute;inset:0;display:flex;flex-direction:column;z-index:5;background:var(--plan-paper);overflow:auto}
+  #studio .plan-panels{display:flex;gap:var(--plan-xs)}
+  #studio .plan-panels button{color:var(--plan-primary);background:var(--plan-selected)}
+  #studio .plan-editor .space-bar span{order:1}
+  #studio .plan-editor .space-bar,#studio .plan-tools{justify-content:flex-start;gap:var(--plan-xs)}
+  #studio .plan-editor .plan-modes button{font-size:var(--plan-small)}
+  #studio .plan-editor .space-stage{min-height:0}
+  #studio .plan-editor{grid-template-rows:auto auto minmax(0,1fr) auto}
+  #studio .plan-editor:not([data-mode=plan]){grid-template-rows:auto minmax(0,1fr) auto}
+  #studio .plan-editor .plan-links{padding:var(--plan-s);font-size:var(--plan-small)}
+  #studio .plan-route{gap:var(--plan-s)}
+}
+@media(prefers-reduced-motion:reduce){.plan-editor *,.plan-tree *,.plan-properties *{animation:none;transition:none;scroll-behavior:auto}}

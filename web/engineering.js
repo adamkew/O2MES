@@ -1,6 +1,7 @@
 import {$,esc,svg,seconds} from './ui.js'
 import {selection,selectOperation} from './selection.js'
 import {schemaView} from './modeling.js'
+import {hierarchy} from './hierarchy.js'
 import './engineering.css'
 
 const options=(items,current)=>items.map(row=>{
@@ -59,10 +60,10 @@ function attributeForm(model,index,modal,apply){
 // typed references, local recipe scopes and downstream business conditions.
 export function schemaEditor(run,modal,apply){
   const model=structuredClone(run.model),defs=run.schema.entities
-  const records=new Map(defs.map(e=>[e.id,[]]))
+  const records=new Map(defs.map(e=>[e.id,[]])),paths=model.parts&&hierarchy(model)
   function collect(e,obj,path,recipe){
     if(e.id==='recipe'||e.id==='route')recipe=obj
-    const name=obj[e.fields[0]?.key]??e.label
+    const name=paths?.trail[e.id]?.(obj.id)??obj[e.fields[0]?.key]??e.label
     records.get(e.id).push({obj,path:[...path,name].join(' / '),recipe})
     for(const c of e.children)for(const child of obj[c.key])collect(defs.find(t=>t.id===c.entity),child,[...path,name],recipe)
   }
@@ -126,8 +127,9 @@ export function schemaEditor(run,modal,apply){
       $('object-values').innerHTML=e.fields.map(f=>{
         const k='obj-'+f.key,v=obj[f.key]
         if(f.type==='ref'){
-          const choices=f.targets.flatMap(t=>records.get(t).filter(x=>!recipe||!x.recipe||x.recipe===recipe).map(x=>x.obj.id))
-          return menu(k,f.label,[...new Set([...choices,...f.constants,v])],v)
+          const choices=new Map(f.targets.flatMap(t=>records.get(t).filter(x=>!recipe||!x.recipe||x.recipe===recipe).map(x=>[x.obj.id,x.path])))
+          for(const id of [...f.constants,v])if(!choices.has(id))choices.set(id,id)
+          return menu(k,f.label,[...choices],v)
         }
         return `<label>${esc(f.label)}${f.key==='cycle'&&!f.label.includes('毫秒')?'（毫秒）':''}<input name="${k}" required value="${esc(v)}" ${f.type==='integer'?`type="number" min="${f.min}" max="${f.max}" step="1"`:'maxlength="100"'}></label>`
       }).join('')
@@ -161,11 +163,11 @@ export function schemaEditor(run,modal,apply){
   home()
 }
 
-export function ruleFields(recipe,i,places=[]){
+export function ruleFields(recipe,i,locations){
   const op=recipe.steps[i],forward=recipe.steps.slice(i+1).filter(x=>x.kind!=='first'&&!x.choices.length)
   const available=op.kind!=='first'&&!op.choices.length&&forward.length
   const targets=forward.map(x=>x.id)
-  const device=op.devices?.[0],locations=places.map(p=>p.id)
+  const device=op.devices?.[0]
   const waits=op.waitLimits,locks=op.dedications
   const summary=[...waits.map(w=>`${w.target} 在 ${seconds(w.maxMs)} 秒内开工，逾期${w.policy==='hold'?'暂停':'提醒'}`),
     ...locks.map(w=>'回到原机执行 '+w.target)]
@@ -204,7 +206,7 @@ export function collectRules(op,i,d){
 
 const outcomes={
   'wait-limit':'超出允许等待时间，需复核放行',dedication:'目标工位与原机不一致',material:'原料不足，请检查到料',
-  offline:'设备还未恢复',busy:'资源占用中',qualification:'等待有效资质',shift:'等待开班',choice:'待决定是否执行',
+  'unit-capacity':'等待单元批位',offline:'设备还未恢复',busy:'资源占用中',qualification:'等待有效资质',shift:'等待开班',choice:'待决定是否执行',
   load:'未达到组批条件',first:'等待首件放行',hold:'作业已挂起',quarantine:'等待解除隔离',carrier:'等待搬运车辆'
 }
 export function explain(lot){
@@ -223,7 +225,7 @@ function summary(run,title){
     ${s.runs.filter(x=>['unknown','pending','inspecting'].includes(x.state)).slice(0,3).map(x=>`<p class="warn">${esc(x.step)} · ${{unknown:'回执失联，需核实',pending:'等待恢复审批',inspecting:'等待实测结果'}[x.state]}</p>`).join('')}
     </article>`
 }
-const taskNames={accepted:'接单',started:'开工',dispatched:'派工',reported:'报工',fault:'停机',restored:'复机',waiting:'等待',
+const taskNames={'unit-entered':'单元准入','unit-assigned':'单元关联派工','unit-exited':'单元出站',accepted:'接单',started:'开工',dispatched:'派工',reported:'报工',fault:'停机',restored:'复机',waiting:'等待',
   'wait-opened':'开始计时','wait-expired':'超出等待期限','visit-unit':'逐件回执','unit-evidence':'单件证据','work-completed':'加工完成',
   'machine-bound':'确定专机','machine-match':'原机开工','wait-met':'按期开工','resource-claimed':'占用设备','visit-opened':'工序开工'}
 function firstChange(a,b){

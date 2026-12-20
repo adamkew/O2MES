@@ -1,6 +1,6 @@
 (library (mes factory model)
-  (export factory? factory-schema operation-device operation-hooks operation-identity operation-feeds operation-program operation-handoff charged-per feed-timing lot-labels lot-uid compile-factory read-factory factory-datum factory-name factory-version
-          source-entry factory-operational? factory-controlled? asset-certificates operation-specifications
+  (export factory? factory-schema factory-unit-calls compose-units operation-unit operation-device operation-hooks operation-identity operation-feeds operation-program operation-handoff charged-per feed-timing lot-labels lot-uid compile-factory read-factory factory-datum factory-name factory-version
+          source-entry factory-operational? factory-controlled? fulfillment-policy assurance-policy asset-certificates operation-specifications
           factory-operations factory-execution factory-apps app-components component-ref case-policy operation-control operation-kit operation-first ops-item ops-find
           qualifications-at specifications-for factory-ontology factory-ir factory-knowledge operation-semantic asset-eligible?
           factory-lanes places place-path parts part-id part-label part-unit part-kind part-bin part-lot part-bom product operation-product
@@ -9,13 +9,13 @@
           operation-batch operation-choice-policy operation-entry-source operation-release operation-visit operation-limits operation-dedications
           operation-back operation-limit operation-needs operation-consume-at operation-split-policy operation-branches operation-parallel operation-feature asset-has-pool? assets asset-id asset-pool asset-place
           asset-kind asset-calendar asset-overrides asset-of pool-kind unit-serial external-lot? require! get put row rows total)
-  (import (mes factory app-schema) (mes factory app-rules) (mes factory business) (mes factory spatial) (mes factory data) (mes factory organization) (mes factory contract) (chezscheme) (mes metamodel) (mes ontology core) (mes factory binding))
+  (import (mes factory unit-compiler) (mes factory app-schema) (mes factory app-rules) (mes factory business) (mes factory spatial) (mes factory data) (mes factory organization) (mes factory contract) (chezscheme) (mes metamodel) (mes ontology core) (mes factory binding))
 
   (define-record-type factory
-    (fields source name locations items opening programs equipment pools terms knowledge organization contract channels blueprints))
+    (fields source name locations items opening programs equipment pools terms knowledge organization contract channels blueprints invocations))
   (define-record-type part (fields id label unit kind bin lot components))
   (define-record-type recipe (fields id part steps))
-  (define-record-type operation (fields name kind setup cycle capacity back limit pools binding contract consume-at split-policy machine-pool worker-pool conditions fork feature-link batch-policy choice-policy entry-source release visit limits-data dedication-data device-data identity inputs program-data process-data handoff))
+  (define-record-type operation (fields name kind setup cycle capacity back limit pools binding contract consume-at split-policy machine-pool worker-pool conditions fork feature-link batch-policy choice-policy entry-source release visit limits-data dedication-data device-data identity inputs program-data process-data handoff unit-data))
   (define-record-type asset (fields id pool place kind shift certificates-list windows))
 
   ;; validate-instance freezes strings. Chez pairs remain mutable, so
@@ -23,11 +23,13 @@
   ;; Hot lookups inspect private records and copy only the requested row.
   (define (snapshot x)
     (if (pair? x) (cons (snapshot (car x)) (snapshot (cdr x))) x))
+  (define (operation-unit op) (snapshot (operation-unit-data op)))
   (define (operation-hooks op) (snapshot (operation-process-data op)))
   (define (operation-device op) (snapshot (operation-device-data op)))
   (define (operation-feeds op) (snapshot (operation-inputs op)))
   (define (operation-program op) (snapshot (operation-program-data op)))
   (define (factory-datum f) (snapshot (factory-source f)))
+  (define (factory-unit-calls f) (snapshot (factory-invocations f)))
   (define (factory-version f) (caddr (factory-source f)))
   (define (source-entry f tag id)
     (snapshot (find (lambda (x) (and (eq? tag (car x)) (equal? id (cadr x))))
@@ -39,7 +41,14 @@
     (let ([x (factory-contract f)])
       (and x (pair? (get x 'caseStandards)) (snapshot (car (get x 'caseStandards))))))
   (define (factory-operational? f) (and (factory-organization f) #t))
+  (define (fulfillment-policy f)
+    (let ([o (factory-organization f)])
+      (and o (pair? (get o 'fulfillmentStandards))
+           (snapshot (car (get o 'fulfillmentStandards))))))
   (define (factory-controlled? f) (and (factory-contract f) #t))
+  (define (assurance-policy f)
+    (let ([o (factory-organization f)])
+      (and o (pair? (get o 'assuranceStandards)) (snapshot (car (get o 'assuranceStandards))))))
   (define (factory-apps f) (snapshot (factory-blueprints f)))
   (define (component-ref control recipe step edge)
     (let ([pin (assq 'stationStandard control)] [app (get control 'application)])
@@ -167,7 +176,8 @@
                   'hooks (operation-hooks op) 'identity (operation-identity op) 'feeds (operation-feeds op) 'program (operation-program op)
                   'semantic (operation-semantic op))])
                (let* ([entry (if (operation-contract op) (put entry 'control (operation-control op)) entry)]
-                      [entry (if (operation-device op) (put entry 'device (operation-device op)) entry)])
+                      [entry (if (operation-device op) (put entry 'device (operation-device op)) entry)]
+                      [entry (if (operation-unit-data op) (put entry 'manufacturingUnit (operation-unit op)) entry)])
                  (if (factory-operational? f)
                      (put entry 'specifications
                           (operation-specifications f (recipe-id r) (operation-name op)))
@@ -181,6 +191,8 @@
            [pool (if (null? requested) (asset-pool a) (car requested))]
            [primary (if (equal? role "skill") (operation-worker-pool op) (operation-machine-pool op))])
       (and (asset-has-pool? a pool)
+           (or (not (operation-unit-data op)) (not (equal? role "machine"))
+               (equal? (asset-id a) (get (operation-unit-data op) 'asset)))
            (or (not (member role '("machine" "skill"))) (not (equal? pool primary))
                (and ;; The designated receiver cannot also be assigned as
                     ;; the person who must count and surrender this WIP.
@@ -201,8 +213,16 @@
                         (remp (lambda (p) (equal? (car p) (recipe-part r))) versions)))
                 '() (recipes f)))
 
+  ;; Explicit authoring only: no importer or file reference survives in the
+  ;; factory. A bundle cannot replace existing operations or credentials.
+  (define (compose-units f bundle)
+    (require! (and (list? bundle) (pair? bundle) (eq? 'factory-units (car bundle)) (pair? (cdr bundle))
+                   (for-all (lambda (x) (and (pair? x) (memq (car x) '(unit-definition unit-instance invoke-unit)))) (cdr bundle)))
+              "单元组合包只能追加单元定义、实例和调用")
+    (compile-factory (append (factory-datum f) (cdr bundle))))
   (define (compile-factory datum)
     (define form (validate-instance factory-schema (expand-libraries datum)))
+    (define unit-at (link-units form))
     (define bind-business (compile-business form))
     (define (all kind) (rows kind (cdddr form)))
     (define ontology (assq 'ontology (cdddr form)))
@@ -340,7 +360,8 @@
                                                      (put (remq (assq 'images p) p) 'digest
                                                           (and (pair? images) (get (car images) 'digest)))))
                                               (map compile-hook (rows 'hook children))
-                                              (and (assq 'handoff children) (cadr (assq 'handoff children))))))))
+                                              (and (assq 'handoff children) (cadr (assq 'handoff children)))
+                                              (unit-at (cadr x) (cadr step)))))))
       (make-recipe (cadr x) (caddr x) (map operation (cdddr x))))
     (define (equipment x)
       (define windows
@@ -359,7 +380,7 @@
                             (all 'pool) ontology kb organization execution
                             (compile-lanes (assq 'layout (cdddr form))
                               (lambda (id) (caddr (lookup (all 'asset) cadr id))))
-                            (map (lambda (x) (project-entity factory-schema x)) (all 'business-app))))
+                            (map (lambda (x) (project-entity factory-schema x)) (all 'business-app)) (all 'invoke-unit)))
     (define (no-cycles nodes children)
       (define checked (make-hashtable string-hash string=?))
       (define (visit id)
@@ -657,6 +678,8 @@
           (when (and execution (get (operation-contract op) 'standard))
             (require! (and (member "machine" roles) (member "skill" roles)) "检验工序需要量具与人员"))
           (check-crew! op needs)
+          (when (and (operation-unit-data op) qa?)
+            (require! (= 1 (length (get (operation-control op) 'standards))) "单元末检仅支持单特性全检" (operation-name op)))
           ;; The measured first article is split off at order release;
           ;; subsequent production lots skip this one-piece gate.
           (require! (or (operation-first op) (>= (operation-capacity op) (part-lot p))

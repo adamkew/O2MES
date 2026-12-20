@@ -8,8 +8,9 @@ import {jobHistory} from './job-history.js'
 import {operationsProduct,bindRecordSearch} from './operations-product.js'
 import {executionEvents,runLabel} from './execution.js'
 import {explain} from './engineering.js'
+import {mountWorkbench} from './workbench.js'
 
-let active='',lastView=''
+let active='',lastView='',benchState
 const title={dev:'Studio',engine:'Runtime',floor:'Operations'}
 export function initialDesk(){
   const q=new URLSearchParams(location.search)
@@ -19,17 +20,18 @@ export function initialDesk(){
     case 'studio':return 'dev'
     case 'runtime':return q.get('source')==='draft'?'engine':'runtime'
     case 'operations':return 'floor'
-    default:return q.get('desk')||(!location.search&&!location.hash?'dev':'')
+    default:return (!q.has('view')&&!location.hash&&workspace().family==='factory')?'dev':''
   }
 }
 function address(key,mode,run){
   const url=new URL(location.href),q=url.searchParams
-  for(const name of ['area','role','desk','product','source'])q.delete(name)
+  for(const name of key?['product','source']:['area','role','product','source','panel','through'])q.delete(name)
+  if(!key&&(!mode||mode==='model')&&workspace().family==='factory')q.set('view','bom')
   q.set('project',projectId)
   stamp(q,mode,run)
   if(!key&&mode==='live')q.set('source','live')
   if(key&&key!=='engine'&&key!=='floor')q.delete('job')
-  if(key&&q.get('view')==='trace')q.delete('view')
+  if(key)q.delete('view')
   if(key){
     q.set('product',title[key].toLowerCase())
     if(key==='engine'&&mode==='model')q.set('source','draft')
@@ -62,24 +64,9 @@ async function readiness(node,run){
   label.textContent='草稿 v'+run.model.version+'　/　'+journal(active.revision)+' · 模型'+(changed?'有差异':'一致')
   detail.textContent=(changed?'先比较变更并验证场景。':'工艺变更后请重新验证。')+'发布前仍需检查在制、库存和版本条件。'
 }
-const build=(run)=>{
-  const factory=!!run.model.parts,m=run.model
-  return `<div class="md-tools">${task('new-factory','自主建厂')}
-    ${factory&&m.operations.length?`<a class="btn" href="/?project=${encodeURIComponent(projectId)}&amp;product=operations&amp;role=planner&amp;area=production">进入工单计划 ↗</a>
-      <a class="btn" href="/?project=${encodeURIComponent(projectId)}&amp;product=operations&amp;role=warehouse&amp;area=inventory">进入收货与备料 ↗</a>
-      <small>现场使用已生效的模型。草稿修改后请先核对发布条件。</small>`:''}</div>
-    <div class="readiness"><div><strong>正在读取生产版本…</strong><span></span></div>${task('releases','核对发布条件')}</div>
-    <div class="desk-stats">${stat('工艺',(m.recipes||m.routes).length)}${stat('资源',(m.assets||m.resources||[]).length)}${stat('验证场景',workspace().cases.length)}${stat('当前场景',workspace().cases.find(c=>c.id===workspace().selected)?.title||'—')}</div>
-    ${factory?`<h2>工厂主数据</h2><div class="md-tools">${[['part','产品与 BOM'],['op','工艺与投料'],['program','设备程序'],['asset','设备与工位'],['person','人员与资格'],['standard','检验标准'],['stock','期初库存'],['service-plan','维修计划'],['job','期初工单'],['workflow','业务流程']].map(([k,l])=>task('master-data',l,k)).join('')}</div>`:''}
-    <h2>项目交付流程</h2><div class="desk-cards">
-    ${card('01　产品与工艺',factory?'核对产品、物料清单和制造路线。':'按路线编辑工序和资源需求。',factory?task('fac-page','物料与工艺','bom',true):task('back','工艺建模','',true))}
-    ${card('02　资源与空间','配置设备、工位、能力及项目字段。',(factory?task('fac-page','制造空间','layout',true):'')+task('schema','元模型与对象'))}
-    ${card('03　工序与质量','检查节拍、合格去向、等待约束和返工。',task('behavior','编辑工序规则')+(factory?task('fac-page','语义验证','semantics',true):''))}
-    ${factory?card('04　岗位与应用','设计工单单据、状态图、岗位与页面；用本站工序和实绩做全应用试制。',task('business-designer','制造业务应用设计器')+task('standard-work','标准库与作业设计')+task('compose-action','组合制造动作')+task('case-board','质量审理应用'))
-      :card('04　从路线建厂','建立工厂项目并配置岗位后，再设计制造业务应用。',task('project','新建或选择项目'))}
-    ${card('05　验证实验','选择对照输入，定位交付和事件差异。',task('validation','设计实验')+(factory?task('study','增配对比'):'')+task('scenario','编辑场景'))}
-    ${card('06　发布前复核','核对草稿事件，再用页面顶部的发布入口检查版本和在制影响。',task('desk','核对草稿事件','draft'))}
-    </div>`
+function plantTools(){
+  return `<div class="md-tools">${task('new-factory','自主建厂')}${task('schema','元模型与对象')}${task('behavior','工序规则')}${task('validation','验证实验')}${task('scenario','编辑场景')}${task('desk','核对草稿事件','draft')}</div>
+    <div class="readiness"><div><strong>正在读取生产版本…</strong><span></span></div>${task('releases','核对发布条件')}</div>`
 }
 const values={dispatched:'接单',accepted:'确认开工',paused:'恢复加工',running:'报工或暂停',
   pending:'审批恢复方案',unknown:'核实状态',inspecting:'实测与处置'}
@@ -228,19 +215,27 @@ export function refreshDesk(view){
   document.querySelector('#studio main').inert=true
   const digest=run.status.manifest?.digest||run.manifest?.digest||''
   const seq=run.status.seq
-  const html=`<div class="desk-root" data-desk="${active}" data-product="${title[active].toLowerCase()}" data-mode="${mode}"
-    data-revision="${esc(run.revision)}" data-digest="${esc(digest)}" data-seq="${seq}"><div class="eng-heading"><div><small>${esc(run.model.name)}　/　${esc(source)}</small>
+  const bench=run.model.parts&&(mode==='model'||mode==='live')
+  const tools=bench&&seq>=0&&(mode==='live'||active==='engine')?(active==='floor'?floor(view):engine(view)):''
+  const html=`<div class="desk-root${bench?' wb-host':''}" data-desk="${active}" data-product="${title[active].toLowerCase()}" data-mode="${mode}"
+    data-revision="${esc(run.revision)}" data-digest="${esc(digest)}" data-seq="${seq}" data-generation="${workspace().generation}">${bench?'<div class="wb"></div>':`<div class="eng-heading"><div><small>${esc(run.model.name)}　/　${esc(source)}</small>
     <h1>${caption[active]} <small>v${esc(run.model.version)}${seq>=0?(mode==='model'?' · 草稿预演 #':' · 事件 #')+seq:''}</small></h1></div>
     ${active==='floor'?task('desk','查看运行记录','runtime'):task('back',active==='dev'?'打开工艺图':'查看当前工作区','',true)}</div>
-    ${active==='dev'?build(run):active==='floor'?floor(view):engine(view)}</div>`
+    ${active==='dev'?plantTools():active==='floor'?floor(view):engine(view)}`}${tools?`<section class="wb-console">${tools}</section>`:''}</div>`
   // Identical polls must leave keyboard focus and scroll position intact.
   if(panel.firstElementChild&&lastView===html)return
   const previous=panel.querySelector('.ops-workspace')?.dataset
   const prior=panel.querySelector('#ops-query')
   const focused=prior&&document.activeElement===prior
+  if(benchState){
+    const focus=document.activeElement
+    benchState.focus=focus?.closest('.wb')&&['pick','tab-name','fx-row','fx-token','fx-panel','fx-scope','fx-search'].map(k=>[k,focus.getAttribute('data-'+k)]).find(([,v])=>v)
+  }
   panel.innerHTML=html
+  const work=panel.querySelector('.wb')
+  benchState=work?mountWorkbench(work,view,active,task,benchState,readiness):null
   if(active==='floor')bindRecordSearch(panel,previous,prior,focused)
-  if(active==='dev')readiness(panel.querySelector('.readiness'),run)
+  if(!work&&active==='dev')readiness(panel.querySelector('.readiness'),run)
   const selected=panel.querySelector('.ops-workspace')?.dataset
   if(previous?.area!==selected?.area||previous?.role!==selected?.role)panel.scrollTop=0
   if(restoreScroll!=null&&seq>=0){

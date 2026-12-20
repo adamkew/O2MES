@@ -3,8 +3,8 @@
           pause busy-assets pending-releases open-visits admit-visits close-visits release-machine visit-id available-at shift-end next-available credential-end on-duty? crew-boundary
           update-run working-ms remaining-ms unresolved check-deadlines watchdog-boundary workflow-deadline dispatch-assignments begin-materials
           publish-assignment actor available-actor?)
-  (import (mes factory constraints) (mes factory transport) (chezscheme) (mes factory mom states) (mes factory model) (mes factory inventory) (mes factory flow)
-          (only (mes factory organization) current-certificate))
+  (import (mes factory unit-runtime) (mes factory constraints) (mes factory transport) (chezscheme) (mes factory mom states) (mes factory model) (mes factory inventory) (mes factory flow)
+          (mes factory assurance-state) (only (mes factory organization) current-certificate))
 
   ;; Identity here is a domain assertion. Transport authentication belongs
   ;; to the site gateway. A technician cannot work on two assets at once.
@@ -101,7 +101,7 @@
          (let* ([step (list-ref (get w 'stages) (- (get w 'position) 1))] [ds (get step 'deadlines)])
            (and (pair? ds) (+ (get w 'entered_ms) (get (car ds) 'delay))))))
   (define (watchdog-boundary f s)
-    (earliest (append (list (next-boundary f s) (next-expiry (get s 'stock)))
+    (earliest (append (assurance-deadlines f s) (list (next-boundary f s) (next-expiry (get s 'stock)))
                       (map (lambda (r) (get r 'boundary)) (get s 'runs))
                       (map (lambda (r) (and (eq? (get r 'phase) 'working) (get r 'boundary)))
                            (get s 'repairs)))))
@@ -205,7 +205,11 @@
                  [group (filter (lambda (a) (and (asset-eligible? op a pool)
                                                  (or (not target) machine? (not m?)
                                                      (equal? (asset-id a) target)))) (assets f))]
-                 [up (filter (lambda (a) (not (assoc (asset-id a) (get s 'offline)))) group)]
+                 [up (filter (lambda (a) (and (not (assoc (asset-id a) (get s 'offline)))
+                                               (not (asset-issue-blocker s (asset-id a)))
+                                               (not (exists (lambda (p)
+                                                 (and (equal? (asset-id a) (get (ops-item (factory-operations f) 'services (get p 'service)) 'machine))
+                                                      (pair? (preventive-due f s p)))) (assurance-items f 'preventivePlans))))) group)]
                  [on (filter (lambda (a) (eqv? t (next-available f a t pool))) up)]
                  [free (filter (lambda (a) (not (member (asset-id a) busy))) on)]
                  [visited (make-hashtable string-hash string=?)])
@@ -276,6 +280,12 @@
         (require! (or x (equal? outcome "interrupted")) "工序尚未开工" token)
         (if x (record-activity s 'visit-closed key id (get (cdr x) 'step) (get run 'machine) token outcome) s)))
     (define keep? (and (equal? outcome "done") (get run 'signal) (get run 'independent)))
+    (when (get run 'assured)
+      (let* ([old (find (lambda (r) (= token (get r 'token))) (get s 'asset-usage))]
+             [r (row 'token token 'machine (get run 'machine) 'runtime (working-ms s run)
+                     'cycles (if (equal? outcome "done") 1 0))])
+        (set! s (emit (put s 'asset-usage (cons r (if old (remq old (get s 'asset-usage)) (get s 'asset-usage))))
+                      'asset-usage-recorded token (get r 'machine) (get r 'runtime) (get r 'cycles)))))
     (when (equal? outcome "done")
       (require! (or keep? (not (get run 'signal))) "尚未收到设备释放信号" token))
     (if (and (assq 'tracked run) (get run 'tracked))
@@ -357,9 +367,11 @@
                            (let ([xs (filter (lambda (a) (equal? kind (asset-kind a))) crew)])
                              (if (pair? xs) (map asset-id (cdr xs)) '())))
                          role-order)))
-    (apply emit (put (bind-usage s token) 'last-used usage 'runs (cons run (get s 'runs)))
-           event (get leader 'id) token (operation-name op) (get run 'machine) duration qty
-           (get run 'worker) (role "fixture") (role "tool") (get leader 'recipe) extras))
+    (assign-unit
+      (apply emit (put (bind-usage s token) 'last-used usage 'runs (cons run (get s 'runs)))
+             event (get leader 'id) token (operation-name op) (get run 'machine) duration qty
+             (get run 'worker) (role "fixture") (role "tool") (get leader 'recipe) extras)
+      leader op token (get run 'machine)))
   (define (bound-timing s lot)
     (let ([timings (get (order-of s (get lot 'order)) 'timings)])
       (list-ref (cdr (assoc (get lot 'recipe) timings)) (get lot 'index))))
@@ -465,10 +477,12 @@
                       [else (stage f s id)])]
              [lot (lot-of s id)])
           (change s 'lots (put (unload lot) 'phase 'running 'reason "" 'remaining #f 'group #f 'target #f))))
-    (define next (fold-left begin-lot s ids))
+    (define next (fold-left begin-lot (enter-unit s leader op) ids))
     (define token (+ 1 (get next 'seq)))
     (define device? (device-dispatch? s op (role "machine")))
     (define run (row 'tracked (or (operation-visit op) (operation-release op))
+                     'assured (and (assurance-policy f) #t)
+                     'instructions (work-instructions f (get leader 'recipe) (operation-name op))
                      'device_controlled device? 'awaiting_start device?
                      'signal (and (member (operation-release op) '("signal" "independent")) #t)
                      'independent (equal? "independent" (operation-release op))
@@ -516,14 +530,20 @@
              (if (or (null? lots) (not (for-all eligible? lots)))
                  (wait "load" (operation-name op)) (start f s lots op crew)))])))
     (cond
+      [(lot-issue-blocker s lot #t) => (lambda (q) (wait "quality-review" (get q 'id)))]
+      [(and (assq 'rework-review lot) (get lot 'rework-review)) (wait "rework-review" (get lot 'id))]
+      [(exists (lambda (x) (and (equal? (get x 'wip) (get lot 'id))
+                                (equal? (get x 'state) "reserved"))) (get s 'rework-inputs))
+       (wait "rework-delivery" (get lot 'id))]
       [(member (get lot 'order) (get s 'holds)) (wait "hold" (get lot 'order))]
       [(exists (lambda (id) (member id (get s 'recalls)))
                (or (get lot 'group) (list (get lot 'id)))) (wait "quarantine" (get lot 'id))]
       [(and (operation-control op) (get (operation-control op) 'standard)
             (let ([gauge (get (get (operation-control op) 'standard) 'gauge)])
-              (and (not (gauge-current? f gauge (get s 'time))) gauge)))
+              (and (not (gauge-current? f s gauge)) gauge)))
        => (lambda (gauge) (wait "calibration" gauge))]
       [(not (gate-open? s lot)) (wait "first" (get lot 'sku))]
+      [(unit-full? s lot op) => (lambda (instance) (wait "unit-capacity" instance))]
       [(blocked-edge lot op (get s 'time)) => (lambda (e) (wait "wait-limit" (get e 'source)))]
       [(and pinned (or (and (get lot 'target) (not (equal? pinned (get lot 'target))))
                        (let ([lane (pending-lane f lot op)]) (and lane (not (equal? pinned (get lane 'to)))))))

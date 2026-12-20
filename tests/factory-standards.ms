@@ -187,7 +187,7 @@
   (define (change before after) (compile-factory (subst after before source)))
   (define strict (change "same-sku" "forbidden"))
   (assert (equal? (factory-ir wx) (factory-ir (compile-factory (json->instance factory-schema (instance->json factory-schema source))))))
-  (assert (equal? '("quality/nonconformance-v1" "material/line-kit-v1" "quality/first-article-v1") (map (lambda (p) (get p 'id)) (protocol-catalog))))
+  (assert (equal? '("manufacturing/closed-loop-v1" "manufacturing/assurance-v1" "quality/nonconformance-v1" "material/line-kit-v1" "quality/first-article-v1") (map (lambda (p) (get p 'id)) (protocol-catalog))))
   (audit-business-change! wx wx) (audit-business-change! wx strict)
   (deny (lambda () (audit-business-change! strict wx)))
   (deny (lambda () (audit-business-change! wx (without (cadddr route) 'kit-standard))))

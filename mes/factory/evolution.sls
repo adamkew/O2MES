@@ -4,7 +4,7 @@
   (import (chezscheme) (swish db) (swish json)
           (only (mes metamodel) read-one)
           (mes engine) (mes factory model) (mes factory manifest) (only (mes factory business) approved-standard? standard-successor?)
-          (mes factory flow) (mes factory domain))
+          (mes factory flow) (mes factory domain) (mes factory enterprise-standard))
 
   ;; Compare normalized source, not just the dispatch graph. Changes to
   ;; quantities, units, identities, inspections and policies are structural.
@@ -191,8 +191,30 @@
            (or (not first)
                (and (equal? first (value c 'firstStandard)) (protected? (get old 'control) c #f)
                     (equal? (upstream prior (get old 'recipe)) (upstream f route))))))
+    (when (assurance-policy prior)
+      (require! (assurance-policy f) "不可移除已生效制造运营保障标准"))
+    (when (site-standard-binding prior)
+      (require! (site-standard-binding f) "不可移除已生效企业标准采用约束"))
+    (for-each
+      (lambda (m)
+        ;; Unit definitions, like approved programs, identify immutable
+        ;; engineering bodies. Rebinding an instance is a structural change.
+        (for-each (lambda (x) (register! 'unit-definition (cadr x) (row 'revision (caddr x) 'body x)))
+                  (rows 'unit-definition (cdddr (factory-datum m))))
+        (when (factory-operational? m)
+          (for-each (lambda (key)
+                      (for-each (lambda (p) (register! key (get p 'id) p)) (get (factory-operations m) key)))
+                    '(spcPlans preventivePlans calibrationPlans workInstructions)))) (list prior f))
     ;; Authoring can inspect an archived snapshot without today's registry.
     ;; Commissioning checks that each declared package is locally approved.
+    (when (fulfillment-policy prior)
+      (require! (and (fulfillment-policy f)
+                     (equal? (get (fulfillment-policy prior) 'id) (get (fulfillment-policy f) 'id)))
+                "不能移除已发布的制造闭环标准"))
+    (for-each (lambda (model)
+                (when (factory-operational? model)
+                  (for-each (lambda (p) (register! 'incoming (get p 'part) p))
+                            (get (factory-operations model) 'incomingPlans)))) (list prior f))
     (when (eq? prior f)
       (for-each (lambda (entry)
                   (let ([pin (value (value entry 'control) 'stationStandard)])

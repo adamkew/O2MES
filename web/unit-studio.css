@@ -1,0 +1,110 @@
+:root{
+  --nu-primary:#1548B7;--nu-focus:#2864ED;--nu-ink:#18253B;--nu-text:#394860;--nu-muted:#455570;
+  --nu-paper:#FFFFFF;--nu-canvas:#F7F9FC;--nu-selected:#ECF3FF;--nu-rule:#E2E7EF;--nu-rail:#182B48;--nu-light:#D9E5FA;
+  --nu-review:#754000;--nu-pending:#FFF2DD;--nu-done:#07604B;--nu-recorded:#E4F6EF;
+  --nu-font:'PingFang SC','Microsoft YaHei',sans-serif;--nu-title:24px;--nu-section:16px;--nu-body:14px;--nu-caption:12px;
+  --nu-xs:4px;--nu-s:8px;--nu-m:16px;--nu-l:24px;--nu-xl:32px;--nu-control:40px;--nu-row:48px;
+  --nu-radius:8px;--nu-label:4px;--nu-line:2px;--nu-hair:1px;--nu-flat:none;
+  --nu-wide:1360px;--nu-left:232px;--nu-right:336px;--nu-height:656px;--nu-short:272px;--nu-number:88px
+}
+.wb-unit{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);font:400 var(--nu-body)/1.5 var(--nu-font);background:var(--nu-paper);color:var(--nu-ink)}
+.wb-unit .nu-heading{display:flex;gap:var(--nu-m);align-items:center;padding:var(--nu-s) var(--nu-m);flex-wrap:wrap}
+.wb-unit .nu-heading h2{font-size:var(--nu-title);margin:0}
+.wb-unit .nu-heading button{min-height:var(--nu-control);padding-inline:var(--nu-m);background:var(--nu-selected);color:var(--nu-primary);border-radius:var(--nu-radius)}
+.wb-unit .nu-heading [type=submit]{margin-left:auto;color:var(--nu-paper);background:var(--nu-primary)}
+.wb-unit .nu-heading button:hover,.wb-unit .nu-heading button:focus-visible{outline:var(--nu-line) solid var(--nu-focus)}
+.wb-unit .nu-heading button:active{background:var(--nu-rail);color:var(--nu-paper)}
+.wb-unit .nu-heading button:disabled{background:var(--nu-rule);color:var(--nu-text);cursor:not-allowed}
+.wb-unit [data-problem]:not(:empty){background:var(--nu-pending);color:var(--nu-review);padding:var(--nu-s) var(--nu-m)}
+#dialog:has(.nu){width:min(var(--nu-wide),96vw);box-shadow:var(--nu-flat);border-radius:var(--nu-radius);background:var(--nu-paper);color:var(--nu-ink)}
+#dialog:has(.nu)::backdrop{background:var(--nu-rail);opacity:.65}
+#dialog #modal-form:has(.nu) .modal-body{display:block;max-height:none;padding:0;overflow:auto}
+#dialog:has(.nu) :is(.panel-title,.modal-actions){padding:var(--nu-s) var(--nu-m);min-height:var(--nu-row)}
+#dialog:has(.nu) .panel-title b{font:600 var(--nu-title)/1.35 var(--nu-font);color:var(--nu-ink)}
+#dialog:has(.nu) #problem:not(:empty){margin:0;padding:var(--nu-s) var(--nu-m);color:var(--nu-review);background:var(--nu-pending)}
+:is(#dialog,.wb-unit) .nu{font:400 var(--nu-body)/1.5 var(--nu-font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--nu-text)}
+:is(#dialog,.wb-unit) .nu *{min-width:0;box-sizing:border-box}
+:is(#dialog,.wb-unit) .nu :is(h3,h4,p,dl,dt,dd){margin:0;padding:0}
+:is(#dialog,.wb-unit) .nu :is(h3,h4){font:600 var(--nu-section)/1.5 var(--nu-font);color:var(--nu-ink)}
+:is(#dialog,.wb-unit) .nu h4{font-size:var(--nu-body)}
+:is(#dialog,.wb-unit) .nu p{font:400 var(--nu-body)/1.5 var(--nu-font);color:var(--nu-muted)}
+:is(#dialog,.wb-unit) .nu small{display:block;font:400 var(--nu-caption)/1.5 var(--nu-font);color:var(--nu-text)}
+:is(#dialog,.wb-unit) .nu svg{width:var(--nu-m);height:var(--nu-m);flex:none;vertical-align:middle}
+:is(#dialog,.wb-unit) .nu :is(.nu-tools,.nu-row,.nu-bottom,.nu-terminal,.nu-source){display:flex;align-items:center;gap:var(--nu-s);flex-wrap:wrap}
+:is(#dialog,.wb-unit) .nu :is(.nu-tools,.nu-row){justify-content:space-between}
+:is(#dialog,.wb-unit) .nu .nu-tools[hidden]{display:none}
+:is(#dialog,.wb-unit) .nu :is(.nu-tools,.nu-bottom,.nu-source){padding:var(--nu-s) var(--nu-m)}
+:is(#dialog,.wb-unit) .nu .nu-tools{border-bottom:var(--nu-hair) solid var(--nu-rule)}
+:is(#dialog,.wb-unit) .nu .nu-bottom{border-top:var(--nu-hair) solid var(--nu-rule);gap:var(--nu-m)}
+:is(#dialog,.wb-unit) .nu [role=status]{flex:1;min-width:var(--nu-number)}
+:is(#dialog,.wb-unit) .nu .nu-source{color:var(--nu-text);background:var(--nu-selected)}
+:is(#dialog,.wb-unit) .nu .nu-tools .nu-sample label{display:flex;align-items:center;gap:var(--nu-s)}
+:is(#dialog,.wb-unit) .nu .nu-sample input{width:var(--nu-number)}
+:is(#dialog,.wb-unit) .nu .nu-body{display:grid;grid-template-columns:var(--nu-left) minmax(0,1fr) var(--nu-right);height:clamp(var(--nu-short),calc(90dvh - var(--nu-left) - var(--nu-row)),var(--nu-height));background:var(--nu-canvas)}
+:is(#dialog,.wb-unit) .nu .nu-body>*,:is(#dialog,.wb-unit) .nu .nu-right section{display:flex;flex-direction:column;align-items:stretch;gap:var(--nu-s);padding:var(--nu-m);overflow:auto;scroll-padding:var(--nu-m)}
+:is(#dialog,.wb-unit) .nu .nu-body>*>*{flex:none}
+:is(#dialog,.wb-unit) .nu .nu-right{background:var(--nu-paper);gap:var(--nu-s);scroll-padding-bottom:calc(var(--nu-control) + var(--nu-l))}
+:is(#dialog,.wb-unit) .nu .nu-right .nu-next{position:sticky;bottom:calc(-1 * var(--nu-m));background:var(--nu-paper);padding-block:var(--nu-s);margin-bottom:calc(-1 * var(--nu-m));border-top:var(--nu-hair) solid var(--nu-rule)}
+:is(#dialog,.wb-unit) .nu .nu-right section{padding:0 0 var(--nu-m);overflow:visible;border-bottom:var(--nu-hair) solid var(--nu-rule)}
+:is(#dialog,.wb-unit) .nu .nu-left{background:var(--nu-rail);color:var(--nu-light)}
+:is(#dialog,.wb-unit) .nu .nu-left :is(p,label,small,h3){color:inherit}
+:is(#dialog,.wb-unit) .nu .nu-route{display:grid;gap:var(--nu-xs)}
+:is(#dialog,.wb-unit) .nu label{display:grid;gap:var(--nu-xs);font:400 var(--nu-body)/1.5 var(--nu-font);color:var(--nu-text)}
+:is(#dialog,.wb-unit) .nu :is(select,input,button),#dialog:has(.nu) .modal-actions button{min-height:var(--nu-control);height:auto;margin:0;padding:var(--nu-s);border-radius:var(--nu-radius);font:500 var(--nu-body)/1.5 var(--nu-font);box-shadow:var(--nu-flat)}
+:is(#dialog,.wb-unit) .nu :is(select,input){width:100%;border:var(--nu-hair) solid var(--nu-muted);color:var(--nu-ink);background:var(--nu-paper)}
+:is(#dialog,.wb-unit) .nu input::placeholder{color:var(--nu-muted)}
+:is(#dialog,.wb-unit) .nu button,#dialog:has(.nu) .modal-actions button{display:inline-flex;align-items:center;justify-content:center;gap:var(--nu-s);padding-inline:var(--nu-m);color:var(--nu-primary);background:var(--nu-selected);border:none;white-space:normal}
+:is(#dialog,.wb-unit) .nu .nu-left button{background:transparent;color:var(--nu-light);justify-content:flex-start;text-align:left;padding:var(--nu-s);gap:var(--nu-xs);flex-wrap:wrap}
+:is(#dialog,.wb-unit) .nu .nu-left button span{flex:1}
+:is(#dialog,.wb-unit) .nu .nu-left :is(button[data-visit],button[data-definition]){display:grid}
+:is(#dialog,.wb-unit) .nu :is(button[aria-pressed=true],button[data-nu=apply],.nu-right button[data-nu=deploy],button[data-nu=preview],button[data-nu=new]),#dialog:has(.nu) .modal-actions button.primary{background:var(--nu-primary);color:var(--nu-paper)}
+:is(#dialog,.wb-unit) .nu .nu-left button[aria-pressed=true]{background:var(--nu-selected);color:var(--nu-primary)}
+:is(#dialog,.wb-unit) .nu :is(button,select,input):enabled:hover,#dialog:has(.nu) .modal-actions button:enabled:hover{outline:var(--nu-line) solid var(--nu-focus);outline-offset:calc(-1 * var(--nu-line))}
+#dialog:has(.nu) :is(button,select,input):focus-visible{outline:var(--nu-line) solid var(--nu-focus);outline-offset:var(--nu-line)}
+:is(#dialog,.wb-unit) .nu :is(button,input,select):enabled:active,#dialog:has(.nu) .modal-actions button:enabled:active{background:var(--nu-rail);color:var(--nu-light)}
+:is(#dialog,.wb-unit) .nu :is(button,select,input):disabled,:is(#dialog,.wb-unit) .nu button[data-nu]:disabled,#dialog:has(.nu) .modal-actions button.primary:disabled{color:var(--nu-muted);background:var(--nu-canvas);opacity:1;cursor:not-allowed}
+:is(#dialog,.wb-unit) .nu .nu-left button:disabled:not([aria-pressed=true]){background:transparent;color:var(--nu-light)}
+:is(#dialog,.wb-unit) .nu .nu-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:var(--nu-s)}
+:is(#dialog,.wb-unit) .nu .nu-id{grid-template-columns:minmax(0,1fr) var(--nu-number)}
+:is(#dialog,.wb-unit) .nu .nu-map{padding:var(--nu-m) var(--nu-l);gap:var(--nu-s)}
+:is(#dialog,.wb-unit) .nu .nu-edit-stage input{padding-block:var(--nu-xs)}
+:is(#dialog,.wb-unit) .nu .nu-edit-stage label:has(input){display:grid;grid-template-columns:auto 1fr;align-items:center;gap:var(--nu-s)}
+:is(#dialog,.wb-unit) .nu .nu-terminal{min-height:var(--nu-control);color:var(--nu-primary);font-weight:600}
+:is(#dialog,.wb-unit) .nu .nu-stage{display:grid;position:relative;grid-template-columns:var(--nu-xl) minmax(0,1fr) auto;justify-content:stretch;align-items:start;gap:var(--nu-m);padding:var(--nu-m);background:var(--nu-paper);color:var(--nu-ink);border-radius:var(--nu-label);text-align:left}
+:is(#dialog,.wb-unit) .nu .nu-stage>div{display:grid;gap:var(--nu-s)}
+:is(#dialog,.wb-unit) .nu .nu-stage.nu-edit-stage{grid-template-columns:var(--nu-xl) minmax(0,1fr)}
+:is(#dialog,.wb-unit) .nu .nu-num{display:grid;place-items:center;height:var(--nu-xl);width:var(--nu-xl);border-radius:var(--nu-radius);background:var(--nu-primary);color:var(--nu-paper);font-weight:600}
+:is(#dialog,.wb-unit) .nu .nu-stage:has(+.nu-stage)::after{content:'';position:absolute;left:calc(var(--nu-xl) - var(--nu-hair));top:var(--nu-row);height:calc(100% - var(--nu-l));width:var(--nu-line);background:var(--nu-primary)}
+:is(#dialog,.wb-unit) .nu .nu-gate{background:var(--nu-selected);padding:var(--nu-s);border-radius:var(--nu-label)}
+:is(#dialog,.wb-unit) .nu .nu-gate strong{color:var(--nu-primary)}
+:is(#dialog,.wb-unit) .nu .nu-proof{color:var(--nu-text)}
+:is(#dialog,.wb-unit) .nu .nu-warn,:is(#dialog,.wb-unit) .nu .nu-ok{padding:var(--nu-xs) var(--nu-s);border-radius:var(--nu-label);background:var(--nu-pending);color:var(--nu-review)}
+:is(#dialog,.wb-unit) .nu .nu-ok{background:var(--nu-recorded);color:var(--nu-done)}
+:is(#dialog,.wb-unit) .nu dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--nu-s)}
+:is(#dialog,.wb-unit) .nu dt{color:var(--nu-muted)}
+:is(#dialog,.wb-unit) .nu dd{font-weight:600;color:var(--nu-ink)}
+:is(#dialog,.wb-unit) .nu .nu-empty{align-self:center;display:grid;place-items:center;gap:var(--nu-m);max-width:var(--nu-right);margin:auto;text-align:center}
+:is(#dialog,.wb-unit) .nu .nu-empty svg{width:var(--nu-row);height:var(--nu-row);color:var(--nu-primary)}
+@media(max-width:1152px){:is(#dialog,.wb-unit) .nu{--nu-left:200px;--nu-right:296px}:is(#dialog,.wb-unit) .nu .nu-map{padding:var(--nu-m)}:is(#dialog,.wb-unit) .nu .nu-tools button{padding-inline:var(--nu-s)}}
+@media(max-width:960px){
+  :is(#dialog,.wb-unit) .nu .nu-body{display:flex;height:auto;flex-direction:column}
+  :is(#dialog,.wb-unit) .nu .nu-main{overflow:auto;max-height:50dvh}
+  :is(#dialog,.wb-unit) .nu .nu-right .nu-next{position:static}
+  :is(#dialog,.wb-unit) .nu .nu-body>.nu-left:has([data-filter]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--nu-s)}
+  :is(#dialog,.wb-unit) .nu .nu-left:has([data-filter]) :is(h3,p){display:none}
+  :is(#dialog,.wb-unit) .nu .nu-left button[data-visit]{grid-column:1/-1;display:flex}
+  :is(#dialog,.wb-unit) .nu .nu-left button[data-visit] span{flex:auto}
+  :is(#dialog,.wb-unit) .nu .nu-route{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(#dialog,.wb-unit) .nu .nu-tools .nu-row{justify-content:flex-start}
+  :is(#dialog,.wb-unit) .nu .nu-tools{gap:var(--nu-xs);padding:var(--nu-s)}
+  :is(#dialog,.wb-unit) .nu .nu-tools button{min-height:var(--nu-control);padding:var(--nu-xs) var(--nu-s)}
+  :is(#dialog,.wb-unit) .nu .nu-tools svg{display:none}
+  :is(#dialog,.wb-unit) .nu .nu-stage{grid-template-columns:var(--nu-xl) minmax(0,1fr);gap:var(--nu-s)}
+  :is(#dialog,.wb-unit) .nu .nu-stage>:nth-child(3){grid-column:2}
+  :is(#dialog,.wb-unit) .nu .nu-fields:not(.nu-id){grid-template-columns:minmax(0,1fr)}
+  :is(#dialog,.wb-unit) .nu .nu-sample{width:100%;justify-content:flex-start}
+  :is(#dialog,.wb-unit) .nu .nu-tools .nu-sample label{font-size:var(--nu-caption)}
+  :is(#dialog,.wb-unit) .nu .nu-bottom{padding:var(--nu-s);gap:var(--nu-s)}
+  :is(#dialog,.wb-unit) .nu [role=status]{font-size:var(--nu-caption)}
+}
+@media(prefers-reduced-motion:reduce){:is(#dialog,.wb-unit):has(.nu) *{animation:none;transition:none;scroll-behavior:auto}}

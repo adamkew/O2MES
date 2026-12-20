@@ -5,7 +5,7 @@ export async function checkPlayback(page,origin){
   const el=s=>page.locator(s)
   const act=a=>el('[data-act="'+a+'"]:visible').click()
   const open=async project=>{
-    await page.goto(origin+'/?project='+project)
+    await page.goto(origin+'/?project='+project+'&view=bom')
     await el(project==='default'?'.station':'.fac-graph .x6-node').first().waitFor()
     await el('[data-act=mode][data-arg=sim]').click()
     await el('#studio.sim').waitFor()

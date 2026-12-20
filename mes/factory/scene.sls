@@ -1,6 +1,6 @@
 (library (mes factory scene)
   (export scene-state)
-  (import (chezscheme) (swish json) (mes factory model) (mes factory flow)
+  (import (mes factory unit-history) (chezscheme) (swish json) (mes factory model) (mes factory flow)
           (only (mes factory operations) location-of)
           (only (mes factory resources) working-ms)
           (only (mes factory mom states) machine-state attempt-phase))
@@ -20,7 +20,7 @@
       (define r (find (lambda (r) (member (get l 'id) (get r 'members))) (get s 'runs)))
       ;; The visit can remain active after an explicit resource release.
       (define released (and r (not (member (get r 'machine) (get r 'assets)))))
-      (json:make-object [id (get l 'id)] [sku (get l 'sku)] [qty (get l 'qty)]
+      (unit-wip-info l (json:make-object [id (get l 'id)] [sku (get l 'sku)] [qty (get l 'qty)]
         [order (get l 'order)] [step (operation-name op)] [recipe (get l 'recipe)]
         [pool (operation-machine-pool op)] [reason (get l 'reason)]
         [detail (if (equal? (get l 'reason) "") "" (get l 'detail))]
@@ -32,7 +32,7 @@
                        [travel_ms (get lane 'ms)] [paused_ms (and (assq 'paused m) (get m 'paused))] [vehicle (get m 'vehicle)] [from (get m 'from)] [to (get m 'to)]
                        [start (get m 'start)] [due (get m 'due)] [token (get m 'token)])))]
         [token (and r (get r 'token))] [machine (and r (not released) (get r 'machine))]
-        [released (and released (get r 'machine))]))
+        [released (and released (get r 'machine))])))
     ;; Aggregate reserved slices by location AND material, never add units
     ;; of different products. Keep held stock separately within on-hand.
     (define (add bins b)

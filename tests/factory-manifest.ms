@@ -11,7 +11,7 @@
       p))
   (define line (package "examples/factory/electronics-line.scm"))
   (define current (json:ref line 'manifest #f))
-  (assert (= 21 (json:ref current 'metamodel #f)))
+  (assert (= 24 (json:ref current 'metamodel #f)))
   (for-each
     (lambda (path)
       (let* ([plain (package path)] [manifest (json:ref plain 'manifest #f)])

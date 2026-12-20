@@ -1,0 +1,66 @@
+/* Same command and inspector contracts as the process composer. */
+:root{--su-sheet:440px;--su-list:128px;--su-ring:3px;--su-dash:6px;--su-dot:4px}
+.su nav,.su-index{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cm-s);min-width:0}
+.su nav svg{width:var(--cm-m);height:var(--cm-m);color:var(--cm-muted)}
+#dialog .su nav button{background:var(--cm-paper);color:var(--cm-text)}
+#dialog .su :is(button[aria-current],button[aria-pressed=true],[data-su=enter],[data-su=add],[data-su=store]){background:var(--cm-blue);color:var(--cm-paper)}
+#dialog .su button[data-unit]{display:flex;align-items:center;justify-content:start;text-align:left;min-height:var(--cm-control);background:var(--cm-paper);color:var(--cm-ink);cursor:grab;flex:none}
+#dialog .su [data-unit] svg{flex:none;width:var(--cm-m);height:var(--cm-m);color:var(--cm-blue)}
+.su [data-unit] small{display:block;color:var(--cm-muted);font-size:var(--cm-small)}
+#dialog .su button:not(:disabled):hover{outline:var(--cm-hair) solid var(--cm-blue)}
+#dialog .su :is(button,input,select):focus-visible{outline:var(--cm-line) solid var(--cm-focus);outline-offset:var(--cm-line)}
+#dialog .su button:not(:disabled):active{background:var(--cm-rail);color:var(--cm-paper)}
+#dialog .su button:disabled{background:var(--cm-base);color:var(--cm-muted);cursor:not-allowed}
+.su-map{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+.su .cm-mapbar span,.su-diff{font-size:var(--cm-small);overflow-wrap:anywhere}
+.su-diff:not(:empty){background:var(--cm-select);padding:var(--cm-s)}
+.su-index{padding:var(--cm-s) var(--cm-m);max-height:var(--su-list);overflow:auto}
+.su-index p{flex-basis:100%}
+.su-drawing{min-height:0;position:relative;background:var(--cm-base)}
+.su-board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
+.su-board :is(rect,path){vector-effect:non-scaling-stroke;stroke-width:var(--cm-hair)}
+.su-sheet{fill:var(--cm-paper);stroke:var(--cm-muted)}
+.su-board pattern path{stroke:var(--cm-rule);fill:none;stroke-width:var(--cm-line)}
+.su-board text{fill:var(--cm-text);font:500 var(--su-type) var(--cm-font)}
+.su-device rect{fill:var(--cm-select);stroke:var(--cm-muted)}
+.su-device path{fill:none;stroke:var(--cm-muted);stroke-width:var(--cm-line)}
+.su-board .su-origin{fill:none;stroke:var(--cm-blue);stroke-width:var(--su-ring)}
+.su-other{opacity:.4;pointer-events:none}
+.su-region,.su-device{cursor:grab}
+.su-region:active,.su-device:active{cursor:grabbing}
+.su-region rect{fill:transparent;stroke:var(--cm-blue);stroke-dasharray:var(--su-dash) var(--su-dot);stroke-width:var(--cm-line)}
+.su-region text{fill:var(--cm-blue);font-weight:600}
+.su-board :is(.su-selected,.su-region:hover,.su-device:hover,.su-ghost) rect{stroke:var(--cm-blue);stroke-width:var(--su-ring);stroke-dasharray:none;fill:var(--cm-blue);fill-opacity:.12}
+.su-board .su-ghost{pointer-events:none}
+.su-board .su-conflict rect{fill:var(--cm-warning);stroke:var(--cm-warning)}
+.su-board .su-ghost rect:not(:first-child){fill-opacity:.32}
+.su .cm-panel .cm-row:last-child{background:var(--cm-paper)}
+.su .co-stop{display:grid;gap:var(--cm-s);padding:var(--cm-s);border-inline-start:var(--cm-line) solid var(--cm-blue);overflow-wrap:anywhere;min-width:0}
+.su .co-stop b{color:var(--cm-blue)}
+.su .co-summary:empty{display:none}
+.su .su-3d{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
+.su-lens{position:relative;min-height:0;container-type:inline-size}
+.su-sample{display:flex;align-items:center;gap:var(--cm-s);padding:var(--cm-s);flex-wrap:wrap;background:var(--cm-select);overflow-wrap:anywhere}
+#dialog .su .su-sample label{display:flex;align-items:center;white-space:nowrap;gap:var(--cm-s)}
+#dialog .su .su-sample select{width:auto;max-width:var(--cm-left)}
+#dialog .su .su-sample input{flex:1;min-width:var(--su-list);accent-color:var(--cm-blue);cursor:pointer;outline:none}
+#dialog .su .su-sample input:focus-visible{outline:var(--cm-line) solid var(--cm-focus)}
+.su-sample output{font-size:var(--cm-small);flex-basis:100%;max-height:var(--cm-control);overflow:auto}
+.su-sample output:empty{display:none}
+#dialog .su-lens :is(.space-tools,.lod-picker,.rig-status){border:none;background:var(--cm-paper);box-shadow:var(--cm-flat);border-radius:var(--cm-tight);padding:var(--cm-xs);gap:var(--cm-xs)}
+#dialog .su-lens .lod-picker select{display:none}
+#dialog .su-lens :is(button,.gpu-info,.rig-status small){font-size:var(--cm-small);color:var(--cm-text)}
+#dialog .su-lens .space-tag{min-height:var(--cm-l);background:var(--cm-paper);padding:var(--cm-xs)}
+#dialog .su-lens .space-tag.focus{outline:var(--cm-line) solid var(--cm-blue)}
+#dialog .su-lens button[aria-pressed=true]{background:var(--cm-blue);color:var(--cm-paper)}
+#dialog .su :is(input,select):not(:disabled):is(:hover,:active){outline-color:var(--cm-blue)}
+#dialog .su :is(input,select):disabled{color:var(--cm-muted);background:var(--cm-base);cursor:not-allowed}
+@media(max-width:840px){
+  .su-map{grid-row:1;grid-template-rows:auto min(76vw,var(--su-sheet)) auto}
+  .su .cm-mapbar label{max-width:100%}
+  #dialog .su .cm-mapbar select{max-width:60vw}
+  .su .cm-work{grid-template-columns:minmax(0,1fr)}
+  .su .cm-panel{overflow:visible}
+  .su-map:has(.su-3d){grid-template-rows:auto var(--su-sheet) auto}
+}
+@media(prefers-reduced-motion:reduce){.su *{transition:none;animation:none;scroll-behavior:auto}}

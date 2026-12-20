@@ -38,6 +38,10 @@
 
 工厂项目的单据、规则和岗位页面在[制造业务应用设计器](docs/business-apps.md)中配置。业务办理只能引用制造实绩，不能直接扣料、放行或回填设备完工。有关作业事务、跨请求流程和受控协议，见[业务 DSL](docs/business-dsl.md)及[标准作业](docs/standard-work.md)。
 
+**工程与运营**：工厂项目默认打开融合工作台。搜索设备会显示完整安装路径；选择工序时先核对所属产品及工艺版本。进入「制造运营」选任务，再选一次实际派工，可同时核对工序、岗位、质量与物料凭据。进入「分析追溯」后使用「返回原任务」保留批次和时点。要复用工程成果，进入「制造工程 → 单元资产」，按[提取、共享、绑定与受控升级](docs/ui-workflow/unit-assets/README.md)操作。
+
+**不写 DSL 组合制造单元**：从[里达模型工作台](http://127.0.0.1:7311/?project=lydia&product=studio)搜索并选中「整车合装」，打开「制造单元设计器」，选到「下线终检」。在定义中给槽位和输入、输出命名，选择「配置实例」，逐槽核对设备、技能、量具和逐端口物料。加入设计再预演，按 943、1050、1060 ms 检查待返工、出站、实收的差别。返回期末后才能保存工程草稿。详见[分步操作与履历核对](docs/ui-workflow/unit-studio/README.md)。
+
 | 阶段 | 工程入口 |
 |---|---|
 | P1 元建模 | [元模型语言](mes/metamodel.sls) · [制造元模型](metamodels/manufacturing.scm) |
@@ -117,7 +121,7 @@ make studio
 项目包 `o2mes-project/2` 包含名称、模型源码、场景、当前选择，以及适用时的参考工厂标识 `asset` 或建厂来源 `derivation`。制造业务应用随[工厂模型](metamodels/factory.scm)导出。导入参考工厂包时，本站按目录重新绑定完整验收条件。项目包不能用于恢复生产记录；停写后使用[整库备份](scripts/studio_backup.py) `o2mes-studio/2`，在新目录恢复并[核对回执与单据](tests/studio_backup.py)。只支持当前格式。已有旧开发目录时请用 `make studio STUDIO_DATA=.runtime/studio-clean` 等新目录。
 
 - 草稿与场景通过校验后写入服务端 SQLite。节点位置按项目保存在当前浏览器。运行仿真不会发布到生产。另建独立工作台时可指定启动参数，例如 `STUDIO_MODEL=examples/plant.scm STUDIO_SCENARIO=examples/shift.scm make studio STUDIO_DATA=.runtime/other`。
-- 开发模式在回环地址提供 HTTP `7311` 和 TCP JSON `7312`，同一个 Swish 进程持有两者。受控生产不开放 Studio TCP 端口。初始生产库为 `.runtime/studio/live.db`，后续发布由 `releases.db` 定位独立日志，仿真索引为 `studio-index.db`，每次保存的仿真都有独立 UUID 数据库。原有 `make serve` 使用的 `7310` 和 `.runtime/live.db` 保持独立。可在启动时指定 `STUDIO_PORT`、`STUDIO_TCP_PORT` 和 `STUDIO_DATA`。使用 Ctrl+C 停止前台进程。
+- 开发模式在回环地址提供 HTTP `7311` 和 TCP JSON `7312`，同一个 Swish 进程持有两者。受控生产不开放 Studio TCP 端口。开发模式默认使用新的 `.runtime/studio-v24`，初始现场库为 `.runtime/studio-v24/live.db`，后续发布由 `releases.db` 定位独立日志，仿真索引为 `studio-index.db`，每次保存的仿真都有独立 UUID 数据库。原有 `make serve` 使用的 `7310` 和 `.runtime/live.db` 保持独立。可在启动时指定 `STUDIO_PORT`、`STUDIO_TCP_PORT` 和 `STUDIO_DATA`。使用 Ctrl+C 停止前台进程。
 - 面向受信任的本机桌面用户，采用同源 HTTP JSON，未提供跨机认证和 TLS。不要将原始生产接口直接暴露到局域网。工作台不会把历史派工重新发送给设备。
 - [三维工厂](tests/space.mjs)使用 Goeteia 的 `gfx` 和 `gfx gltf`，通过 Chez 驱动构建 [scene.wasm](web/scene.ss)。`make test-space` 在临时项目中复验场景生成、下单、物流、追溯和方案对比。
 - [三级精度和设备机械动作](tests/twins.mjs)可在「工艺建模 → 制造空间 → 配置模型与动作」编辑。在仿真或历史中选择「设备 → 原速观察 1×」，查看工序、派工令牌和动作相位。`make test-twins` 使用独立数据目录验证两座工厂的模型、动作、现场和回放。

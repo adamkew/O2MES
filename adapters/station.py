@@ -1,6 +1,8 @@
 """Project model-bound tasks for the authenticated station. MES rechecks every write."""
 import time
 from policy import require, permissions, OPERATIONS, ACTIONS
+from fulfillment import fulfillment_tasks
+from assurance import assurance_tasks
 
 
 def field(label, options=None):
@@ -20,7 +22,7 @@ def dispatches(relay, person):
                 if r["state"] in ("dispatched", "accepted", "running", "paused")])
 
 
-PHASES = {"processed": "待转序", "dispatched": "待接单", "accepted": "待开工", "permitted": "已许可，待设备开工", "running": "执行中", "paused": "已暂停",
+PHASES = {"awaiting-stock": "待仓库实点接收", "processed": "待转序", "dispatched": "待接单", "accepted": "待开工", "permitted": "已许可，待设备开工", "running": "执行中", "paused": "已暂停",
           "inspecting": "待检", "unknown": "待核实", "pending": "待审批", "held": "已冻结",
           "scheduled": "待投放", "completed": "已完成", "cancelled": "已撤销", "waiting": "等待",
           "short_closed": "已短结", "open": "待维修", "working": "维修中", "review": "待验收",
@@ -162,7 +164,8 @@ def work(relay, actor):
                                + hints.get(strategy, hints["standard"]))
             add = card("工单", key, detail)
             if state == "scheduled":
-                add("投放工单", "release-job", key)
+                if not ops.get('fulfillment') or any(x['id'] == key and x['ready_to_release'] for x in ops['fulfillment']['jobs']):
+                    add("投放工单", "release-job", key)
                 add("撤单", "cancel-job", key, REASON)
             elif state in ("waiting", "running"):
                 add("挂起", "hold-job", key, REASON)
@@ -170,9 +173,9 @@ def work(relay, actor):
                 add("恢复", "resume-job", key)
             if state in ("scheduled", "held", "waiting", "running"):
                 add("调整优先级", "reprioritize-job", key, number("优先级", 0, 100), REASON)
-                if not job.get("makeup_for"):
+                if not job.get("makeup_for") and (state == 'scheduled' or not ops.get('fulfillment')):
                     add("调整数量", "resize-job", key, number("新计划数量", job["good"] + 1, 1000000), REASON)
-                if state != "scheduled" and job["can_withdraw"]:
+                if state != "scheduled" and job["can_withdraw"] and not ops.get('fulfillment'):
                     add("短结", "short-close-job", key, REASON)
             elif job["makeup_available_qty"] > 0:
                 add("下达补产", "makeup-job", key, field("补产工单号"), number("补产数量", 1, job["makeup_available_qty"]), REASON)
@@ -431,11 +434,12 @@ def work(relay, actor):
                     add("拆批", "split", w["id"], number("拆出数量", 1, w["qty"] - 1))
 
     if role == "warehouse":
-        add = card("库存", "到料登记", "扫描或输入物料批号，核对到料数量。")
-        inputs = [field("批号"), field("物料", [p["id"] for p in parts.values() if p["kind"] == "buy"]),
-                  number("到料数量", 1)]
-        add("登记到料", "receive", *inputs)
-        add("登记限期到料", "receive", *inputs, {"label": "失效时刻", "datetime": True})
+        plain = [p['id'] for p in parts.values() if p['kind'] == 'buy' and not any(x['part'] == p['id'] for x in org.get('incomingPlans', []))]
+        if plain:
+            add = card("库存", "到料登记", "扫描或输入物料批号，核对到料数量。")
+            inputs = [field("批号"), field("物料", plain), number("到料数量", 1)]
+            add("登记到料", "receive", *inputs)
+            add("登记限期到料", "receive", *inputs, {"label": "失效时刻", "datetime": True})
         for b in ops.get("physical_lots", []):
             lot = b["lot"]
             free = b["qty"] - sum(x["qty"] for x in b["owners"])
@@ -503,6 +507,8 @@ def work(relay, actor):
         review_tasks(card, execution, role, resource)
     if role in ("operator", "inspector", "auditor") and execution:
         lineage(card, status, control, resource)
+    fulfillment_tasks(card, status, model, actor, resource, role, field, number, PROOF, REASON)
+    assurance_tasks(card, status, actor, role, field, number)
     visible = OPERATIONS["roles"].get(role, {}).get("areas")
     return dict(ok=True, revision=revision, server_ms=time.time_ns() // 1000000, seq=status["seq"], name=status["name"],
                 manifest=active.get("manifest"),

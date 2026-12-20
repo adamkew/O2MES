@@ -13,9 +13,12 @@
     (and (assq 'components p) (member id (get p 'components))))
   (define (impact-of u source)
     (define parts (filter (lambda (p) (member source (get p 'sources))) (get u 'parts)))
+    (define process (filter (lambda (p) (equal? source (get p 'source))) (get u 'process_inputs)))
     (cond [(or (equal? source (get u 'id)) (equal? source (get u 'lot))
                (and (assq 'uid u) (equal? (get u 'uid) source))
                (exists (lambda (p) (component? p source)) (get u 'parts))) "confirmed"]
+          [(exists (lambda (p) (equal? "unit" (get p 'scope))) process) "confirmed"]
+          [(pair? process) "possible"]
           [(null? (get u 'parts)) "insufficient"]
           [(null? parts) "excluded"]
           [(exists (lambda (p) (and (assq 'confirmed p) (member source (get p 'confirmed)))) parts) "confirmed"]
@@ -43,6 +46,8 @@
     (define (matches? lot)
       (or (equal? (get lot 'id) source) (and (not (equal? source "")) (equal? (lot-uid lot) source)) (member source (lot-labels lot))
           (contains? (get lot 'pieces))
+          (exists (lambda (r) (and (equal? (get lot 'id) (get r 'wip)) (equal? source (get r 'source))
+                                   (member (get r 'state) '("reserved" "delivered")))) (get s 'rework-inputs))
           (and (pair? (get lot 'picked))
                (exists (lambda (b)
                          (or (equal? source (get b 'lot))
@@ -137,7 +142,7 @@
                           (and (equal? lot (get b 'lot)) (equal? (get b 'sku) (get old 'sku))
                                (member (get b 'owner) (list "" (get u 'order)))
                                (positive? (get b 'qty)) (not (expired? b (get s 'time)))
-                               (not (get b 'held)) (not (get b 'away))))
+                               (not (get b 'held)) (not (get b 'assurance-held)) (not (get b 'away))))
                         (get s 'stock)))
     (check-worker! f s u actor)
     (require! stock "备件不匹配、缺料或已隔离" lot)
@@ -156,7 +161,7 @@
         (require! (null? identity) "普通安装位按来源批号换件"))
     (let-values ([(s p) (reserve-piece (consume-one (register-evidence s ref) stock)
                                        lot (get old 'sku) slot)])
-      (let* ([history (row 'time_ms (get s 'time) 'revision rev 'slot slot 'actor actor
+      (let* ([history (row 'seq (+ 1 (get s 'seq)) 'time_ms (get s 'time) 'revision rev 'slot slot 'actor actor
                            'allocated_ms (get old 'allocated_ms) 'installed_ms (get old 'installed_ms)
                            'removed_ms (and (not (assq 'vacant old)) (get s 'time)) 'old_sources (get old 'sources)
                            'old_lot (get old 'lot) 'old_ordinal (get old 'ordinal) 'old_ref (get old 'reference)
@@ -210,7 +215,7 @@
     (require! (not (equal? "" (get c 'investigation))) "先完成召回调查")
     (let ([blocked (recall-blockers s c)])
       (require! (null? blocked) "当前装配版本缺少本次召回的合格复检记录" blocked))
-    (emit (refresh (change (register-evidence s ref) 'cases (put c 'closed (get s 'time) 'release ref)))
+    (emit (refresh (change (register-evidence s ref) 'cases (put c 'closed (get s 'time) 'closed_seq (+ 1 (get s 'seq)) 'release ref)))
           'case-closed id actor ref))
   (define (scrap f s sn actor ref)
     (define u (unit s sn))

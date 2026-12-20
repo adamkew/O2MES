@@ -1,12 +1,12 @@
 (library (mes factory inventory)
   (export opening-stock free-stock balance kit-shortages pick-kit replace-slice reserve-components
-          restore-kit add-stock hold-stock release-reservations expired? next-expiry substitute-kit)
+          restore-kit add-stock hold-stock release-reservations expired? next-expiry substitute-kit take-released)
   (import (chezscheme) (mes factory model) (only (mes metamodel) valid-id?))
 
   ;; One physical lot may have reserved slices for different orders. FIFO
   ;; follows receipt order. No sequence or balance changes on a failed pick.
   (define (bucket lot sku owner qty)
-    (row 'lot lot 'sku sku 'owner owner 'qty qty 'held #f 'away #f))
+    (row 'lot lot 'sku sku 'owner owner 'qty qty 'held #f 'assurance-held #f 'away #f 'quality "released"))
   (define (add-stock stock lot sku owner qty . expiry)
     (require! (and (valid-id? lot) (fixnum? qty) (<= 1 qty 1000000000)
                    (not (exists (lambda (b) (equal? lot (get b 'lot))) stock)))
@@ -32,8 +32,8 @@
   (define (balance stock sku)
     (total (map (lambda (b) (if (equal? sku (get b 'sku)) (get b 'qty) 0)) stock)))
   (define (eligible? b sku owner)
-    (and (not (and (assq 'expired b) (get b 'expired)))
-         (not (get b 'held)) (not (get b 'away)) (positive? (get b 'qty)) (equal? sku (get b 'sku))
+    (and (equal? "released" (get b 'quality)) (not (and (assq 'expired b) (get b 'expired)))
+         (not (get b 'held)) (not (get b 'assurance-held)) (not (get b 'away)) (positive? (get b 'qty)) (equal? sku (get b 'sku))
          (equal? owner (get b 'owner))))
   (define (free-stock stock sku owner)
     (total (map (lambda (b) (if (eligible? b sku owner) (get b 'qty) 0)) stock)))
@@ -59,6 +59,11 @@
            (loop (cdr rest) (cons (put b 'qty (- old amount)) out)
                  (cons (put b 'qty amount) slices) (- n amount)))]
         [else (loop (cdr rest) (cons (car rest) out) slices n)])))
+  (define (take-released stock source n)
+    (let ([b (find (lambda (b) (equal? source (get b 'lot))) stock)])
+      (require! (and b (eligible? b (get b 'sku) "") (fixnum? n) (<= 1 n (get b 'qty)))
+                "来源批未放行、不可用或数量不足" source)
+      (take-slices stock (get b 'sku) n "" (lambda (b) (equal? source (get b 'lot))))))
   (define (reserve-components stock sku n owner . matches)
     (let-values ([(next slices) (apply take-slices stock sku n "" matches)])
       ;; Combine repeated reservations for the same owner and lot.

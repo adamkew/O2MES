@@ -2,14 +2,14 @@
 ;; are observed at a verified command boundary, including simultaneous reports.
 (library (mes workbench)
   (export project-model model-family project-datum project-source project-compiled
-          project-preview project-playback project-check project-compile-json)
+          project-preview project-preview-through project-playback project-check project-compile-json)
   (import (chezscheme) (swish json) (mes metamodel) (mes representation)
           (mes protocol) (mes model) (mes analysis) (mes engine) (mes calendar) (mes journal)
           (only (mes factory model) factory? factory-schema compile-factory factory-datum get)
           (only (mes factory mom states) machine-state attempt-phase)
           (mes factory scene)
           (only (mes factory evolution) replay-versioned read-windows)
-          (only (mes factory runtime) simulate-factory!)
+          (only (mes factory runtime) simulate-factory-through!)
           (only (mes factory manifest) factory-manifest)
           (only (mes factory analysis) factory-result factory-ir-info))
 
@@ -31,8 +31,8 @@
                 (fprintf p "(factory ~s ~s" (cadr d) (caddr d))
                 (for-each
                   (lambda (x)
-                    (if (memq (car x) '(recipe ontology operations execution layout))
-                        (let ([n (case (car x) [(operations) 4] [(execution) 5] [else 3])])
+                    (if (memq (car x) '(recipe ontology operations execution layout unit-definition unit-instance invoke-unit))
+                        (let ([n (case (car x) [(operations invoke-unit) 4] [(execution) 5] [(unit-instance) 6] [else 3])])
                           (fprintf p "\n  (~s" (car x))
                           (for-each (lambda (v) (fprintf p " ~s" v)) (list-head (cdr x) (- n 1)))
                           (for-each (lambda (op) (fprintf p "\n    ~s" op)) (list-tail x n))
@@ -97,13 +97,20 @@
                            (json:make-object [revision (car w)]
                              [model (instance->json factory-schema (factory-datum (caddr w)))])) windows) '())]
             [status status] [events events] [frames (reverse frames)]))))
+  ;; Partial runs cannot be saved as archives or used as qualification results.
+  (define (project-preview-through m script through)
+    (unless (and (factory? m) (fixnum? through) (<= 0 through 9007199254740991))
+      (error 'studio "请选择工厂模型和非负的试制时刻（毫秒）"))
+    (preview "" ":memory:" m script #f through))
   (define (project-preview id path m script replay?)
+    (preview id path m script replay? #f))
+  (define (preview id path m script replay? through)
     (if (not (factory? m)) (run-scenario id path m script replay?)
         (let* ([input (and (not replay?) (read-scenario-port (open-input-string script) 'scenario))]
                [db ((if replay? open-existing-journal open-journal) path (factory-datum m) 'simulation)])
           (dynamic-wind void
             (lambda ()
-              (unless replay? (simulate-factory! m db input))
+              (unless replay? (simulate-factory-through! m db input through))
               (project-playback id db m script 'simulation))
             (lambda () (close-journal! db))))))
 

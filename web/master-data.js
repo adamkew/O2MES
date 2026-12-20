@@ -1,12 +1,15 @@
 import {$,esc,svg} from './ui.js'
 import './master-data.css'
 import {trialFields} from './trial-fields.js'
+import {objectKey} from './workbench-model.js'
 
 const groups=[
   ['产品与工艺','part need recipe op require identify feed dose handoff program program-image setting control release-rule substitute consume-at'],
   ['组织与资源','operations area place pool asset physical person certificate shift shift-override'],
+  ['制造闭环与来料','fulfillment-standard incoming-plan incoming-check rework-material'],
   ['生产与库存','schedule job stock batch optional-step wip-entry route-if parallel wait-limit dedicate'],
   ['质量与维护','standard applies inspection-plan specification calibration service-plan policy alternative strategy'],
+  ['运营保障与作业指导','assurance-standard spc-plan preventive-plan calibration-plan calibration-point work-instruction instruction-step standard-adoption standard-binding'],
   ['业务动作与规则','define-rule test use-rule define-quality-rule quality-rule define-operation input require-rule transaction effect argument emit'],
   ['状态与作业界面','define-application define-transition guard use-application station-standard station-panel field-caption kit-standard first-standard case-standard case-panel'],
   ['业务流程','workflow stage on-result after-ms hook'],
@@ -28,6 +31,7 @@ const term=(k,v)=>Object.hasOwn(terms[k]||{},v)?terms[k][v]:v
 const caption=(def,obj)=>def.fields.map(f=>term(f.key,obj[f.key])).filter(v=>v!==''&&v!=null).slice(0,3).join(' · ')||'新建'+def.label
 const limit=(array,c)=>c.max!=null&&array.length>=c.max
 
+import {hierarchy} from './hierarchy.js'
 // Use the same graph for rows, reference options and nested forms. New rows
 // can refer to one another before committing one validated project generation.
 export function masterData(run,modal,apply,initial='part'){
@@ -35,7 +39,7 @@ export function masterData(run,modal,apply,initial='part'){
   const defs=new Map(run.schema.entities.map(e=>[e.id,e]))
   const top=run.schema.entities[0],start=JSON.stringify(model)
   const typeOf=obj=>rows.find(x=>x.obj===obj)
-  let rows,parents,kind=defs.has(initial)?initial:'part',current,selectedParent
+  let rows,parents,paths,kind=defs.has(initial)?initial:'part',current,selectedParent
   const draft=()=>start!==JSON.stringify(model)||trial.changed()
   const form=modal('工厂主数据与业务流程',`<div id="md">
     <div class="md-bar"><label>业务对象<select id="md-kind"></select></label>
@@ -46,6 +50,7 @@ export function masterData(run,modal,apply,initial='part'){
   form.hasEdits=draft
   function index(){
     rows=[]
+    paths=hierarchy(model)
     parents=[]
     function walk(def,obj,parent,link,pos,recipe){
       const row={def,obj,parent,link,pos,recipe:def.id==='recipe'?obj:recipe}
@@ -58,7 +63,22 @@ export function masterData(run,modal,apply,initial='part'){
     walk(top,model)
   }
   function path(row){
-    return row?(row.parent?path(row.parent)+' / ':'')+caption(row.def,row.obj):''
+    if(!row)return ''
+    const trail=paths.trail[row.def.id]
+    if(trail&&row.obj.id)return trail(row.obj.id)
+    if(row.def.id==='invoke-unit')return paths.instance(row.obj.instance)+' / '+row.obj.id
+    return (row.parent?path(row.parent)+' / ':'')+caption(row.def,row.obj)
+  }
+  function owner(row){
+    const x=row.obj
+    switch(row.def.id){
+      case 'place':return paths.place(x.parent)
+      case 'asset':return paths.place(x.place)
+      case 'recipe':return paths.part(x.part)
+      case 'unit-instance':return `${x.definition} v${x.revision}`
+      case 'invoke-unit':return paths.instance(x.instance)
+      default:return path(row.parent)
+    }
   }
   function blank(def){
     const out={}
@@ -89,19 +109,33 @@ export function masterData(run,modal,apply,initial='part'){
   function field(f,row){
     const v=row.obj[f.key],attrs=`required name="md-${esc(f.key)}" data-field="${esc(f.key)}"`
     const values=f.type==='ref'&&choices(f,row)
+    const target=values&&f.targets.length===1&&f.targets[0]
+    const describe=k=>{
+      if(f.constants.includes(k))return k==='@factory'?paths.place(k):term(f.key,k)
+      if(paths.trail[target])return paths.trail[target](k)
+      if(target==='op')return [paths.recipe(row.recipe?.id||row.obj.recipe),k].filter(Boolean).join(' / ')
+      if(target==='stage'&&row.parent?.parent)return path(row.parent.parent)+' / '+k
+      return term(f.key,k)
+    }
+    if(target==='place')values.sort((a,b)=>paths.order(a)-paths.order(b))
     const input=values?`<select ${attrs}>${option('','请选择',!v)}
        ${v&&!values.includes(v)?option(v,v+'（引用待修正）',true):''}
-       ${values.map(k=>option(k,term(f.key,k),v===k)).join('')}</select>`:
+       ${values.map(k=>option(k,describe(k),v===k)).join('')}</select>`:
        `<input ${attrs} value="${esc(v)}" ${f.type==='integer'?`type="number" min="${f.min}" max="${f.max}" step="1"`:'maxlength="100"'}>`
     return `<label>${esc(f.label)}${input}</label>`
   }
   function list(){
+    paths=hierarchy(model)
     const q=$('md-query').value.trim().toLowerCase()
     const matches=rows.filter(x=>x.def.id===kind&&
       (!q||[path(x),...x.def.fields.map(f=>x.obj[f.key])].join(' ').toLowerCase().includes(q)))
+    if(kind==='place'||kind==='asset'){
+      const rank=r=>paths.order(kind==='place'?r.obj.id:r.obj.place)
+      matches.sort((a,b)=>rank(a)-rank(b))
+    }
     $('md-list').innerHTML=`<small>查询结果 · ${matches.length} 项</small>`+matches.map(x=>
       `<button type="button" data-md="go:${rows.indexOf(x)}" aria-pressed="${x.obj===current}">
-      <b>${esc(caption(x.def,x.obj))}</b><small>${esc(path(x.parent))}</small></button>`).join('')
+      <b>${esc(caption(x.def,x.obj))}</b><small>${esc(owner(x))}</small></button>`).join('')
     if(!matches.length)$('md-list').insertAdjacentHTML('beforeend','<p>没有匹配的记录</p>')
   }
   function status(){
@@ -182,7 +216,7 @@ export function masterData(run,modal,apply,initial='part'){
     const actions=siblings?button('parent','上级','ChevronLeft')+button('copy','复制','Copy',limit(siblings,row.link))+
       button('up','上移','ChevronUp',!row.pos)+button('down','下移','ChevronDown',row.pos===siblings.length-1)+
       button('remove','移除','Trash2',siblings.length<=row.link.min):''
-    $('md-edit').innerHTML=`<div class="md-tools">${actions}</div><small>${esc(path(row.parent))}</small>
+    $('md-edit').innerHTML=`<div class="md-tools">${actions}</div><small>${esc(owner(row))}</small>
        <h3>${esc(def.label)}</h3><div class="eng-grid">${def.fields.map(f=>field(f,row)).join('')}</div>${businessDiagram(row)}${nested}`
   }
   function go(obj,next){
@@ -275,5 +309,28 @@ export function masterData(run,modal,apply,initial='part'){
     const j=i+(key==='up'?-1:1)
     if(items[j]){items.splice(j,0,...items.splice(i,1));render()}
   })
+  // Resolve an engineering selection inside this editor's private clone. Never edit
+  // the first row as a fallback if the selected model object no longer exists.
+  if(initial.startsWith('@')){
+    const [operation,key]=JSON.parse(initial.slice(1))
+    index()
+    const row=rows.find(x=>objectKey(x.def.id,x.obj.id,x.def.id==='op'?x.recipe.id:'')===key)
+    if(!row){go(null,kind);return warn('对象已变更，请关闭并重新选择。')}
+    if(operation==='edit')return go(row.obj)
+    const rootPlace=['shop','store'].includes(operation)
+    const parent=operation==='op'?row:rows[0]
+    const link=parent.def.children.find(c=>c.entity===(rootPlace?'place':operation))
+    if(!link||limit(parent.obj[link.key],link)){go(row.obj);return warn('不能在这里继续新增。')}
+    const child=blank(defs.get(link.entity))
+    if(rootPlace){child.parent='@factory';child.kind=operation}
+    if(operation==='place'){
+      child.parent=row.obj.id
+      child.kind=({shop:'line',line:'station',store:'bin'})[row.obj.kind]||''
+    }
+    if(operation==='asset')child.place=row.obj.id
+    if(operation==='recipe')child.part=row.obj.id
+    parent.obj[link.key].push(child)
+    return go(child)
+  }
   go(null,kind)
 }

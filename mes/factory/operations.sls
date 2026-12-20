@@ -4,15 +4,18 @@
           capture-job-adjustments job-delivery job-adjustments settleable?)
   (import (chezscheme) (mes factory model) (only (mes factory resources) pending-releases)
           (mes factory mom production) (mes factory mom quality)
-          (mes factory mom warehouse) (mes factory mom maintenance))
+          (mes factory mom warehouse) (mes factory mom maintenance) (mes factory mom fulfillment) (mes factory mom assurance))
 
   ;; The four operation libraries share one state transition and journal.
   (define (operations-settled? s . pin)
     ;; Never erase active owners before distinguishing them from late releases.
     (and (or (and (pair? pin) (car pin)) (and (null? (get s 'lots)) (null? (get s 'runs))))
          (null? (pending-releases s))
+         (assurance-settled? s)
          (null? (get s 'offline)) (null? (get s 'recalls))
          (for-all (lambda (d) (get d 'closed)) (get s 'documents))
+         (for-all (lambda (r) (not (equal? (get r 'state) "pending"))) (get s 'incoming))
+         (for-all (lambda (r) (member (get r 'state) '("consumed" "returned" "waived"))) (get s 'rework-inputs))
          (for-all (lambda (c) (get c 'closed)) (get s 'cases))
          (null? (get s 'holds)) (null? (active-repairs s)) (null? (count-discrepancies s))))
 
@@ -22,6 +25,11 @@
       (apply fn f s (cdr cmd)))
     (require! (factory-operational? f) "this command requires an operations model" (car cmd))
     (case (car cmd)
+      [(open-quality investigate-quality review-quality execute-quality reopen-quality verify-quality open-capa amend-capa plan-capa-task review-capa
+        complete-capa-task verify-capa open-calibration record-calibration review-calibration ack-instruction)
+       (assurance-command f s cmd)]
+      [(receive-material inspect-material release-material return-material authorize-job authorize-rework
+        deliver-rework consume-rework return-rework receive-output reconcile-job) (fulfillment-command f s cmd)]
       [(schedule-job) (invoke schedule-job 9)]
       [(release-job) (invoke release-job 1)] [(cancel-job) (invoke cancel-job 2)]
       [(reprioritize-job) (invoke reprioritize-job 3)] [(resize-job) (invoke resize-job 3)]

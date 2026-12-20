@@ -78,6 +78,8 @@
        (apply kit-command f s cmd)]
       [(receive)
        (one (lambda (id sku n . expiry)
+              (require! (not (ops-find (factory-operations f) 'incomingPlans 'part sku))
+                        "该物料必须登记待检来料并独立放行")
               (require! (and (external-lot? id) (available-uid? s id)
                              (equal? "buy" (part-kind (product f sku)))) "invalid supplier receipt")
               (require! (or (null? expiry) (and (null? (cdr expiry)) (fixnum? (car expiry))
@@ -129,6 +131,8 @@
                 (when (pair? (get l 'picked))
                   (for-each (lambda (b) (hashtable-set! h (get b 'lot) #t)) (get l 'picked))))
               (get s 'lots))
+    (for-each (lambda (r) (when (member (get r 'state) '("reserved" "delivered"))
+                           (hashtable-set! h (get r 'source) #t))) (get s 'rework-inputs))
     h)
   (define (accessible? s staged id)
     (and (not (member id (get s 'recalls))) (not (hashtable-contains? staged id))))
@@ -139,12 +143,12 @@
     (define (summary id)
       (let* ([bs (reverse (hashtable-ref groups id '()))] [b (car bs)]
              [part (product f (get b 'sku))] [qty (count-qty bs)] [bin (location-of f b)]
-             [held (exists (lambda (x) (get x 'held)) bs)]
-             [ready (and (accessible? s staged id) (not held))]
+             [held (exists (lambda (x) (or (get x 'held) (get x 'assurance-held))) bs)]
+             [ready (and (accessible? s staged id) (not held) (equal? "released" (get b 'quality)))]
              [owners (filter (lambda (x) (and (positive? (get x 'qty))
                                               (not (equal? "" (get x 'owner))))) bs)])
         (row 'lot id 'sku (get b 'sku) 'unit (part-unit part) 'bin bin 'qty qty
-             'held held 'expired (expired? b (get s 'time))
+             'held held 'quality (get b 'quality) 'expired (expired? b (get s 'time))
              'owners (map (lambda (x) (row 'job (get x 'owner) 'qty (get x 'qty))) owners)
              'can_move (and ready (positive? qty)
                             (for-all (lambda (x) (equal? bin (location-of f x))) bs))
@@ -171,7 +175,8 @@
   (define (stock-lot f s id employee)
     (actor f s employee (get (factory-operations f) 'warehouse))
     (let ([bs (filter (lambda (b) (equal? id (get b 'lot))) (get s 'stock))])
-      (require! (and (pair? bs) (accessible? s (staged-sources s) id))
+      (require! (and (pair? bs) (not (exists (lambda (b) (get b 'assurance-held)) bs))
+                     (equal? "released" (get (car bs) 'quality)) (accessible? s (staged-sources s) id))
                 "unknown, recalled or staged lot" id)
       bs))
   (define (update-stock s bs fn)

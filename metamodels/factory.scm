@@ -1,5 +1,5 @@
 ;; One language for the factory, its operations and execution contracts.
-(metamodel factory 21
+(metamodel factory 24
   (entity factory "制造工厂"
     (field name "工厂" id)
     (field version "模型版本" (integer 1 2147483647))
@@ -23,7 +23,46 @@
     (contains releaseRules release-rule 0 *)
     (contains operations operations 0 1)
     (contains executions execution 0 1)
-    (contains attributes attribute 0 *))
+    (contains attributes attribute 0 *)
+    (contains unitDefinitions unit-definition 0 128)
+    (contains unitInstances unit-instance 0 512)
+    (contains unitCalls invoke-unit 0 512))
+  ;; Unit contracts do not introduce a second recipe. Execution slots are
+  ;; linked to a contiguous span of native operations by the compiler.
+  (entity unit-definition "制造单元定义"
+    (field id "定义编号" id) (field revision "定义版次" (integer 1 2147483647))
+    (contains stages unit-stage 1 32)
+    (contains inputs unit-input 0 128)
+    (contains outputs unit-output 1 1))
+  (entity unit-stage "工序槽位"
+    (field id "槽位" id) (field kind "行为" (ref "run" "inspect"))
+    (field start "开工模式" (ref "uncontrolled" "confirmed" "direct"))
+    (field rework "段内回退" (ref unit-stage "-")) (field limit "返工上限" (integer 0 100))
+    (contains checks unit-check 0 1))
+  (entity unit-check "单元末检要求"
+    (field standard "实测规范" text) (field type "证据类型" text) (field revision "规范版次" (integer 1 2147483647))
+    (field unit "计量单位" text) (field lower "下限" (integer -2147483648 2147483647))
+    (field upper "上限" (integer -2147483648 2147483647))
+    (field inspector "全检指派" (ref "fixed" "pool")) (field recheck "兼作换件及召回复检" (ref "yes" "no")))
+  (entity unit-input "用料端口"
+    (field id "端口" id) (field kind "类别" (ref "buy" "make")) (field unit "单位" text)
+    (contains uses unit-dose 1 32))
+  (entity unit-dose "分次用料约束"
+    (field stage "用料槽位" (ref unit-stage)) (field qty "单件用量" (integer 1 1000000)) (field timing "实耗时点" (ref "begin" "scan" "manual" "finish")))
+  (entity unit-output "在制输出端口"
+    (field id "端口" id) (field kind "工艺产出类别" (ref "make" "finish")) (field unit "单位" text))
+  (entity unit-instance "制造单元实例"
+    (field id "单元" id) (field definition "单元定义" (ref unit-definition))
+    (field revision "锁定版次" (integer 1 2147483647)) (field place "所属空间" (ref place))
+    (field wipLimit "在制批位上限" (integer 1 10000))
+    (contains equipment unit-asset 1 32))
+  (entity unit-asset "单元设备绑定"
+    (field stage "槽位" text) (field asset "指定设备" (ref asset)) (field skill "所需技能" (ref pool "-")))
+  (entity invoke-unit "制造单元调用"
+    (field id "调用编号" id) (field instance "单元" (ref unit-instance)) (field recipe "工艺" (ref recipe))
+    (contains links unit-link 1 32) (contains materials unit-material 0 128))
+  (entity unit-link "工序映射" (field stage "槽位" text) (field step "工序" text))
+  (entity unit-material "用料映射" (field port "端口" text) (field part "目标物料" (ref part)))
   ;; A durable application owns documents. Bound manufacturing actions and
   ;; case decisions are evidence dependencies, never client-defined writes.
   (entity business-app "制造业务应用"
@@ -417,6 +456,15 @@
     (field id "站点" id)
     (field enterprise "企业" text)
     (field warehouse "库存作业资格" (ref pool))
+    (contains fulfillmentStandards fulfillment-standard 0 1)
+    (contains assuranceStandards assurance-standard 0 1)
+    (contains standardAdoptions standard-adoption 0 1)
+    (contains spcPlans spc-plan 0 *)
+    (contains preventivePlans preventive-plan 0 *)
+    (contains calibrationPlans calibration-plan 0 *)
+    (contains workInstructions work-instruction 0 *)
+    (contains incomingPlans incoming-plan 0 *)
+    (contains reworkMaterials rework-material 0 *)
     (contains areas area 1 *)
     (contains physicalAssets physical 1 *)
     (contains people person 1 *)
@@ -424,6 +472,69 @@
     (contains specifications specification 0 *)
     (contains services service-plan 0 *)
     (contains schedules schedule 1 *))
+  (entity fulfillment-standard "制造闭环标准"
+    (field id "标准" (ref "manufacturing/closed-loop-v1"))
+    (field planner "准入与对账资格" (ref pool)))
+  (entity assurance-standard "制造运营保障标准"
+    (field id "标准" (ref "manufacturing/assurance-v1"))
+    (field quality "质量调查资格" (ref pool))
+    (field reviewer "独立审批资格" (ref pool))
+    (field engineer "工程与标准资格" (ref pool)))
+  (entity standard-adoption "企业制造标准采用"
+    (field id "企业标准" id) (field revision "标准版次" (integer 1 2147483647))
+    (contains bindings standard-binding 1 *))
+  (entity standard-binding "站点角色映射"
+    (field kind "对象类别" (ref "asset" "pool" "place"))
+    (field logical "企业逻辑角色" text) (field local "本站对象标识" text))
+  (entity spc-plan "个体值控制图"
+    (field id "控制图" id) (field revision "版次" (integer 1 2147483647))
+    (field recipe "工艺" (ref recipe)) (field step "工序" text)
+    (field characteristic "实测特性" text) (field unit "单位" text)
+    (field lower "三西格玛下控制限" (integer -2147483648 2147483647))
+    (field center "中心线" (integer -2147483648 2147483647))
+    (field upper "三西格玛上控制限" (integer -2147483648 2147483647))
+    (field baseline "控制限资格验证证据" text))
+  (entity preventive-plan "预防性维护"
+    (field id "保养计划" id) (field revision "版次" (integer 1 2147483647))
+    (field service "维修作业" (ref service-plan))
+    (field start "周期起点 ms" (integer 0 9007199254740991))
+    (field calendar "日历间隔 ms，0 表示不用" (integer 0 9007199254740991))
+    (field runtime "实际运行间隔 ms，0 表示不用" (integer 0 9007199254740991))
+    (field cycles "完成次数间隔，0 表示不用" (integer 0 2147483647)))
+  (entity calibration-plan "计量校准计划"
+    (field id "计划" id) (field revision "版次" (integer 1 2147483647))
+    (field gauge "计量器具" (ref asset))
+    (field technician "校准资格" (ref pool)) (field verifier "独立复核资格" (ref pool))
+    (field interval "有效期 ms" (integer 1 9007199254740991))
+    (contains points calibration-point 1 32))
+  (entity calibration-point "校准点"
+    (field id "点位" id) (field unit "单位" text)
+    (field nominal "标准值" (integer -2147483648 2147483647))
+    (field tolerance "允许误差" (integer 0 2147483647)))
+  (entity work-instruction "受控作业指导书"
+    (field id "文件" id) (field revision "版次" (integer 1 2147483647))
+    (field recipe "工艺" (ref recipe)) (field step "工序" text)
+    (field title "标题" text) (field content "受控内容或文档标识" text)
+    (contains steps instruction-step 1 64))
+  (entity instruction-step "作业指导步骤"
+    (field id "步骤" id) (field phase "确认时机" (ref "before" "after"))
+    (field text "操作说明" text))
+  (entity incoming-plan "来料检验计划"
+    (field part "采购物料" (ref part))
+    (field revision "检验版次" (integer 1 2147483647))
+    (field samples "抽样件数" (integer 1 1000000))
+    (field inspector "检验资格" (ref pool))
+    (field approver "独立放行资格" (ref pool))
+    (contains checks incoming-check 1 32))
+  (entity incoming-check "来料检验特性"
+    (field id "特性" id) (field unit "单位" text)
+    (field lower "下限" (integer -2147483648 2147483647))
+    (field upper "上限" (integer -2147483648 2147483647))
+    (field gauge "量具或 -" (ref asset "-")))
+  (entity rework-material "返工追加用料范围"
+    (field recipe "工艺" (ref recipe)) (field step "返工工序" text)
+    (field part "物料" (ref part))
+    (field maximum "本次每件追加上限" (integer 1 1000000)))
   (entity area "区域"
     (field id "区域" id)
     (field root "所属位置树" (ref place)))

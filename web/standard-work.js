@@ -29,7 +29,7 @@ export async function standardWork(run,modal,fail,apply){
   if(!root.isConnected)return
   if(!library.ok)return fail(library.error)
   if(library.generation!==workspace().generation)return fail('草稿已变化，请刷新后再设计。')
-  const catalog=[...library.packages,...library.protocols.filter(p=>p.kind!=='execution').map(p=>({...p,protocol:true,applications:[]}))],model=run.model
+  const catalog=[...library.packages,...library.protocols.filter(p=>['run','first'].includes(p.kind)).map(p=>({...p,protocol:true,applications:[]}))],model=run.model
   const steps=model.recipes.flatMap(route=>route.steps.map(step=>({route,step,
     ir:run.status.ir.find(i=>i.recipe===route.id&&i.op===step.id)})))
   const first=Math.max(0,steps.findIndex(s=>s.step.stationStandards.length))

@@ -45,7 +45,16 @@
                                 (cons* 'station-standard id (get pkg 'digest) (if (null? (cddr x)) '("inherit") (cddr x)))))))
                   (list x))) (list-tail op 8)))) op))
     (define (expand x)
-      (cond [(and (list? x) (>= (length x) 5) (eq? 'execution (car x)))
+      (cond [(and (list? x) (>= (length x) 4) (eq? 'operations (car x)))
+             (append (list-head x 4)
+               (map (lambda (child)
+                      (if (and (pair? child) (eq? (car child) 'apply-standard))
+                          (cond [(and (= (length child) 3) (equal? (cadr child) "manufacturing/closed-loop-v1"))
+                                 (cons 'fulfillment-standard (cdr child))]
+                                [(and (= (length child) 5) (equal? (cadr child) "manufacturing/assurance-v1"))
+                                 (cons 'assurance-standard (cdr child))]
+                                [else (error 'factory "不是受信的运营标准或参数不符")]) child)) (list-tail x 4)))]
+            [(and (list? x) (>= (length x) 5) (eq? 'execution (car x)))
              (append (list-head x 5)
                (map (lambda (child)
                       (if (and (pair? child) (eq? (car child) 'apply-standard))

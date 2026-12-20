@@ -8,7 +8,7 @@ async function openArchive(page,origin,project,source,{id,scenario}){
     {data:{source,scenario,selected:id}})
   const run=await resp.json()
   assert.ok(run.ok,run.error)
-  await page.goto(origin+'/?project='+project)
+  await page.goto(origin+'/?project='+project+'&view=bom')
   await page.locator('#studio[data-family=factory] .fac-tabs').waitFor()
   await page.locator('[data-act=mode][data-arg=history]').click()
   await page.locator('.run[data-arg="'+run.id+'"]').click()

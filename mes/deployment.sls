@@ -8,7 +8,7 @@
           (mes protocol) (mes representation) (mes analysis) (mes workbench) (mes production)
           (only (mes factory model) factory? get stocks parts part-id part-bin part-unit
                 factory-operations factory-execution factory-apps place-path)
-          (mes forecast) (mes factory evolution) (mes factory rollout) (mes factory manifest) (only (mes factory operations) operations-settled? location-of)
+          (mes forecast) (mes factory enterprise-standard) (mes factory evolution) (mes factory rollout) (mes factory manifest) (only (mes factory operations) operations-settled? location-of)
           (only (mes factory runtime) restore-factory)
           (only (mes factory resources) watchdog-boundary)
           (only (mes factory equipment) devices-covered?)
@@ -251,7 +251,7 @@
     (define active
       (let ([n (latest)])
         (if (zero? n)
-            (and (not production?)
+            (and (not production?) (not (and factory-mode? (site-standard-binding initial)))
                  (install 1 initial scenario "live.db" "initial" 0 "启动模型" (json:make-object) '()
                           (lambda (name activate!) (activate!))))
             (apply open n (append (row n) (list open-existing-journal '()))))))

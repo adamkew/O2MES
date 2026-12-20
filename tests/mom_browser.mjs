@@ -13,7 +13,7 @@ export async function checkMom(page,origin){
     }})
     const project=await reply.json()
     assert.equal(project.ok,true,project.error)
-    await page.goto(origin+'/?project='+project.id)
+    await page.goto(origin+'/?project='+project.id+'&view=bom')
     await el('.fac-graph .x6-node').first().waitFor()
     return (await (await page.request.get(origin+'/api/projects/'+project.id+'/workspace')).json()).status
   }

@@ -7,11 +7,13 @@
     (define used (assoc id (get s 'allocations)))
     (define n (+ 1 (if used (cdr used) 0)))
     (define source (assoc id (get s 'origins)))
+    (define process (assoc id (get s 'process-origins)))
     (define parents (if source (list-ref (cdr source) (- n 1)) '()))
     (values (put s 'allocations (cons (cons id n) (remove used (get s 'allocations))))
             (row 'slot slot 'lot id 'ordinal n 'sku sku 'reference ""
                  'allocated_ms (get s 'time) 'installed_ms #f
-                 'sources (cons id (apply append (map (lambda (p) (get p 'sources)) parents))))))
+                 'sources (append (list id) (if process (cdr process) '())
+                                  (apply append (map (lambda (p) (get p 'sources)) parents))))))
   ;; The slot number is in the complete product, not in the current issue.
   (define (planned-slots f lot)
     (define plan (operation-feeds (list-ref (recipe-ops (recipe-of f (get lot 'recipe))) (get lot 'index))))
@@ -106,10 +108,14 @@
                           (take next (+ i 1) (- n 1))))))))))))
   (define (register-origin s lot)
     (require! (= (length (get lot 'pieces)) (get lot 'qty)) "入库单件谱系不完整")
-    (put s 'origins (cons (cons (get lot 'id) (get lot 'pieces)) (get s 'origins))))
+    (put s 'origins (cons (cons (get lot 'id) (get lot 'pieces)) (get s 'origins))
+           'process-origins (cons (cons (get lot 'id)
+                                 (map (lambda (p) (get p 'source))
+                                      (cond [(assq 'process_inputs lot) => cdr] [else '()]))) (get s 'process-origins))))
   (define (serial-record s sn lot i)
     (let ([unit (row 'id sn 'lot (get lot 'id) 'order (get lot 'order) 'sku (get lot 'sku)
                      'recipe (get lot 'recipe) 'revision 1 'parts (list-ref (get lot 'pieces) i)
-                     'history '() 'rechecks '() 'needs_check #f 'scrapped #f)])
+                     'history '() 'rechecks '() 'needs_check #f 'scrapped #f
+                     'process_inputs (cond [(assq 'process_inputs lot) => cdr] [else '()]))])
       (let ([uid (if (pair? (lot-labels lot)) (list-ref (lot-labels lot) i) (lot-uid lot))])
         (put s 'units (cons (if (equal? "" uid) unit (put unit 'uid uid)) (get s 'units)))))))

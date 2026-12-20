@@ -2,8 +2,8 @@
   (export can-withdraw? immediate-order schedule-job release-job cancel-job hold-job resume-job resize-job
           reprioritize-job short-close-job makeup-job withdraw-dispatch settle-kit settleable?
           job-delivery job-adjustments capture-job-adjustments)
-  (import (chezscheme) (mes factory model) (mes factory flow) (mes factory resources)
-          (mes factory inventory) (only (mes factory organization) incoming-job)
+  (import (chezscheme) (mes factory unit-runtime) (mes factory model) (mes factory flow) (mes factory resources)
+          (mes factory inventory) (only (mes factory mom fulfillment) admission-check!) (only (mes factory organization) incoming-job)
           (only (mes factory evidence) register-evidence) (only (mes metamodel) valid-id?))
 
   ;; Receipts remain historical facts. Frozen and scrapped units reduce
@@ -17,7 +17,7 @@
     (define scrapped (length (filter (lambda (u) (and (get u 'scrapped)
                                                        (equal? id (get u 'order)))) (get s 'units))))
     (define held
-      (count-qty (filter (lambda (b) (and (equal? (get b 'owner) id) (get b 'held)
+      (count-qty (filter (lambda (b) (and (equal? (get b 'owner) id) (or (get b 'held) (get b 'assurance-held))
                                          (equal? (get job 'part) (get b 'sku)))) (get s 'stock))))
     (define usable (- good held scrapped))
     ;; A makeup order is an independent job. Only its usable receipts
@@ -25,11 +25,12 @@
     ;; the same rule when a replacement itself is later scrapped.
     (define replacements
       (if (zero? scrapped) '()
-          (filter (lambda (j) (and (assq 'makeup_for j) (equal? (get j 'makeup_for) id)))
+          (filter (lambda (j) (and (assq 'makeup_for j) (equal? (get j 'makeup_for) id)
+                                   (not (member (get j 'id) (get s 'cancelled)))))
                   (get s 'jobs))))
     (define allocated
-      (total (map (lambda (j) (let ([o (order-of s (get j 'id))])
-                               (if (get o 'closed) (get o 'good) (get o 'qty)))) replacements)))
+      (total (map (lambda (j) (let ([o (ops-find s 'orders 'id (get j 'id))])
+                               (cond [(not o) (get j 'qty)] [(get o 'closed) (get o 'good)] [else (get o 'qty)]))) replacements)))
     (define restored
       (total (map (lambda (j)
                     (let ([d (job-delivery s j)]) (+ (get d 'deliverable_qty) (get d 'makeup_qty))))
@@ -83,6 +84,7 @@
   (define (immediate-order f s id part qty priority due)
     (define schedules (get (factory-operations f) 'schedules))
     (define recipe (assoc part (get s 'recipes)))
+    (require! (not (fulfillment-policy f)) "闭环工单须先创建作业请求、批准准入，再投放")
     (require! (and recipe (= 1 (length schedules))) "select a schedule and recipe explicitly")
     (let ([next (admit-job f s (get (car schedules) 'id) id
                   (list part (part-unit (product f part)) qty priority 0 due (cdr recipe)))])
@@ -95,6 +97,7 @@
     (define part (get j 'part))
     (define versions (cons (cons part (get j 'recipe))
                        (remp (lambda (v) (equal? part (car v))) (get s 'recipes))))
+    (admission-check! f s id)
     (require! (and (>= (get s 'time) (get j 'earliest)) (not (member id (get s 'cancelled))))
               "job not releasable" id)
     (book-with-versions f (emit s 'job-released id (get j 'schedule) (get j 'recipe)
@@ -136,7 +139,7 @@
   ;; A reduction cannot erase work in progress. Only untouched lots may
   ;; be removed. Return staged kits before releasing component reservations.
   (define (untouched? s lot)
-    (and (eq? 'waiting (get lot 'phase)) (not (eq? 'consumed (get lot 'picked)))
+    (and (not (unit-visit lot)) (eq? 'waiting (get lot 'phase)) (not (eq? 'consumed (get lot 'picked)))
          (zero? (get lot 'index)) (null? (lot-labels lot))
          (not (and (pair? (get lot 'picked)) (exists (lambda (b) (assq 'ticket b)) (get lot 'picked))))
          (not (and (assq 'charged lot) (pair? (get lot 'charged))))
@@ -157,6 +160,7 @@
              'stock (release-reservations (get s 'stock) id (get o 'sku)))))
   (define (short-close-job f s id reason)
     (define o (editable-order s id reason))
+    (require! (not (fulfillment-policy f)) "闭环工单须经实点入库与数量对账关闭")
     (require! o "job has not been released" id)
     (let ([next (withdraw-lots s o)])
       (emit (change (put next 'holds (remove id (get next 'holds))) 'orders
@@ -166,6 +170,7 @@
     (define j (find-row (get s 'jobs) id))
     (define o (editable-order s id reason))
     (define old (get j 'qty))
+    (require! (or (not o) (not (fulfillment-policy f))) "闭环工单已投放；新增需求须另建工单并准入" id)
     (require! (and (fixnum? qty) (<= 1 qty 1000000) (not (= old qty))
                    (or (not o) (> qty (get o 'good)))
                    (not (assq 'makeup_for j))) "invalid job quantity, use short close at receipt quantity" id)
@@ -190,7 +195,8 @@
            [next (admit-job f s (get j 'schedule) replacement
                             (list (get j 'part) (get j 'unit) qty (get j 'priority) 0 due (get j 'recipe)))]
            [linked (put (find-row (get next 'jobs) replacement) 'makeup_for id)])
-      (release-job f (emit (change next 'jobs linked) 'job-makeup id replacement qty reason) replacement)))
+      (let ([pending (emit (change next 'jobs linked) 'job-makeup id replacement qty reason)])
+        (if (fulfillment-policy f) pending (release-job f pending replacement)))))
 
   ;; The planner has verified that the machine stopped. Withdraw only
   ;; unconsumed dispatches and keep the whole job held until reviewed.
@@ -256,6 +262,7 @@
                                    "退回来源不明确、物料已冻结、移库或过期" source)
                          (put b 'qty (div (* amount returned) qty)))) kit))]
            [next (close-dispatch f s r actor ref "settle")]
+           [next (let-values ([(s item) (exit-unit next (lot-of next id) (op-of f lot) "settled")]) s)]
            [next (put (drop-lot next lot) 'stock (restore-kit stock slices) 'scrap (+ lost (get s 'scrap)))]
            [next (emit next 'kit-settled id token actor returned lost ref)]
            [next (fold-left (lambda (s b)
@@ -274,6 +281,6 @@
                               (map (lambda (n) (* lost (charged-per lot (car n))))
                                    (part-bom (product f (get lot 'sku))))) next)]
              [lot (if (assq 'charged lot) (put lot 'charged '()) lot)])
-        (new-lot next (put (remp (lambda (p) (memq (car p) '(consumption labels))) lot)
+        (new-lot next (put (remp (lambda (p) (memq (car p) '(consumption labels manufacturing-visit))) lot)
                            'picked #f 'pieces '() 'remaining #f 'group #f 'target #f)))))
 )

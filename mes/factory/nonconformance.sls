@@ -162,4 +162,4 @@
                [else (require! (and (equal? stage "close")
                                     (for-all (lambda (i) (not (get (find-row (get s 'units) (get i 'id)) 'needs_check))) items))
                                "仍有单件待复检")
-                     (commit out (put c 'closed (get s 'time) 'release ref) #f "close" (car args) "-")]))])))
+                     (commit out (put c 'closed (get s 'time) 'closed_seq (+ 1 (get out 'seq)) 'release ref) #f "close" (car args) "-")]))])))

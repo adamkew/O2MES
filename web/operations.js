@@ -1,7 +1,10 @@
+import {hierarchy} from './hierarchy.js'
 import {labels,startHints} from './actions.js'
 import {casePage,decisions} from './case-board.js'
 import {allocation,dispositionOf,machineLabel} from './mom.js'
 import {esc,clock} from './ui.js'
+import {fulfillmentActions,fulfillmentView,fulfillmentAction} from './fulfillment.js'
+import {assuranceActions,assuranceView,assuranceAction} from './assurance.js'
 
 const wait={prepare:'待仓管备料',delivery:'待逐批送达',returning:'待退清余料',material:'缺料',offline:'资源离线',busy:'占用中',first:'待首件放行',calibration:'校准已过期',expired:'物料过期',
   load:'待组批',choice:'待选做决策',shift:'待开班',qualification:'缺有效资质',hold:'工单挂起',quarantine:'已隔离'}
@@ -25,9 +28,10 @@ const actionsFor=(r,key)=>r.operations.jobs.filter(j=>{
   const open=['held','running','waiting'].includes(j.phase)
   const planned=j.phase==='scheduled'
   switch(key){
+    case 'release-job':return planned&&(!r.operations.fulfillment||r.operations.fulfillment.jobs.some(x=>x.id===j.id&&x.ready_to_release))
     case 'makeup-job':return ['completed','short_closed'].includes(j.phase)&&j.makeup_available_qty>0
-    case 'short-close-job':return open&&j.can_withdraw
-    case 'resize-job':return (open||planned)&&!j.makeup_for&&!r.device_cycles?.some(x=>x.job===j.id)
+    case 'short-close-job':return open&&j.can_withdraw&&!r.operations.fulfillment
+    case 'resize-job':return (planned||(open&&!r.operations.fulfillment))&&!j.makeup_for&&!r.device_cycles?.some(x=>x.job===j.id)
     case 'reprioritize-job':return open||planned
     case 'hold-job':return open&&j.phase!=='held'
     case 'resume-job':return j.phase==='held'
@@ -74,7 +78,7 @@ export function operationsView(el,r,live,{ctrl,table,standalone=false},area){
     const items=live&&keys.map(key=>ctrl('ops-task',labels[key],key)).join('')
     return items?`<div class="fac-actions">${items}</div>`:''
   }
-  const actions=buttons(Object.keys(labels).filter(key=>key==='schedule-job'||(key.endsWith('-job')&&actionsFor(r,key).length)))
+  const actions=buttons(Object.keys(labels).filter(key=>!fulfillmentActions.has(key)&&(key==='schedule-job'||(key.endsWith('-job')&&actionsFor(r,key).length))))
   const supply=buttons([...kitKeys.filter(key=>kitTasks(r,key).length),...['issue','return','scan-material','withdraw-dispatch'].filter(key=>
     (key==='issue'||key==='return'?lotsFor(r,key):stagedFor(r,key)).length),
     ...(r.runs?.some(x=>x.settleable)?['settle-kit']:[]),
@@ -118,7 +122,7 @@ export function operationsView(el,r,live,{ctrl,table,standalone=false},area){
   const jobs=o.jobs.map(j=>[j.id,j.part,jobPhase(j),j.qty+' '+j.unit,j.good,j.deliverable_qty,
     j.uncovered_qty,j.priority,j.recipe,j.held_qty,j.scrapped_qty,j.makeup_qty,j.schedule,j.makeup_for||'—'])
   const allocationRows=(o.physical_lots||[]).map(b=>[b.lot,b.sku,b.bin,b.qty+' '+b.unit,allocation(b),
-    b.held?'隔离':b.expired?'已过期':b.can_move?'可整批移库':'不可移库'])
+    b.held?'隔离':b.quality==='pending'?'待检':b.quality==='rejected'?'拒收':b.expired?'已过期':b.can_move?'可整批移库':'不可移库'])
   const staged=(o.staged||[])
   const running=new Map((r.runs||[]).flatMap(t=>(t.members||[]).map(id=>[id,t])))
   const readiness=r.wip.map(w=>{
@@ -198,11 +202,13 @@ export function operationsView(el,r,live,{ctrl,table,standalone=false},area){
   el.innerHTML=`<div class="mom"><div class="mom-bar">
     <div><b>${esc(o.enterprise)} · ${esc(o.site)}</b><small>${esc(context)} · 事件 #${r.seq||0}</small></div>
     <div role="group" aria-label="制造运营模块">${nav}</div></div>
-    ${area?views[area]():Object.values(views).map(view=>view()).join('')}</div>`
+    ${fulfillmentView(r,live,ctrl,table,area)}${assuranceView(r,live,ctrl,table,area)}${area?views[area]():Object.values(views).map(view=>view()).join('')}</div>`
 
 }
 
 export function operationsAction(key,r,{modal,command,choose,number}){
+  if(assuranceActions.has(key))return assuranceAction(key,r,{modal,command})
+  if(fulfillmentActions.has(key))return fulfillmentAction(key,r,{modal,command,choose,number})
   const org=ports(r),o=r.operations
   const title=key==='schedule-job'&&!org.schedules.every(x=>x.id==='ERP')?'新建工单':labels[key]
   const reason=input('reason','原因或依据')
@@ -224,7 +230,7 @@ export function operationsAction(key,r,{modal,command,choose,number}){
     const tip='按工艺批量和工序容量拆批，逐批派工、检验与追溯。设备首次认领后，工单总量锁定。'
     return preview((linked?'<p class="ex-note">'+tip+'</p>':'')+
       choose('schedule','生产计划',org.schedules.map(s=>s.id))+input('job','工单号')+
-      choose('recipe','主工艺',r.model.recipes.map(x=>x.id))+number('qty','数量',1,1,1000000)+number('priority','优先级',10,0,100)+h,d=>{
+      choose('recipe','主工艺',hierarchy(r.model).routes())+number('qty','数量',1,1,1000000)+number('priority','优先级',10,0,100)+h,d=>{
         const recipe=r.model.recipes.find(x=>x.id===d.recipe),part=r.model.parts.find(p=>p.id===recipe.part)
         return [d.schedule,d.job.trim(),part.id,part.unit,+d.qty,+d.priority,0,Date.now()+d.hours*3600000,d.recipe]
       },'recipe',id=>{
@@ -365,9 +371,9 @@ export function operationsAction(key,r,{modal,command,choose,number}){
       return [d.lot,b.bin,+d.qty,b.unit,d.actor]
     })
   if(key==='move-stock'){
-    const bins=r.model.places.filter(p=>p.kind==='bin')
+    const bins=r.model.places.filter(p=>p.kind==='bin'),paths=hierarchy(r.model)
     const choices=rows.flatMap(b=>bins.filter(p=>p.id!==b.bin).map(p=>({
-      label:`${b.lot} · ${b.sku} · 整批 ${b.qty} ${b.unit} · ${b.bin} → ${p.id} · ${allocation(b)}`,
+      label:`${b.lot} · ${b.sku} · 整批 ${b.qty} ${b.unit} · ${paths.place(b.bin)} → ${paths.place(p.id)} · ${allocation(b)}`,
       args:[b.lot,b.bin,p.id],qty:b.qty})))
     if(!choices.length)return empty()
     return preview(choose('choice','实物批 · 整批数量 · 来源 → 目标 · 预留归属',choices.map(c=>c.label))+staff+

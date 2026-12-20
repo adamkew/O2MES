@@ -30,7 +30,7 @@ try {
   const close=()=>click('dialog .tool[data-act=close]')
   const shot=name=>page.screenshot({path:'test-results/'+name+'.png'})
   await mkdir('test-results',{recursive:true})
-  await page.goto(origin+'/?project=factory')
+  await page.goto(origin+'/?project=factory&view=bom')
   await wait('.fac-graph .x6-node')
   assert.equal(await el('#scene option').count(),25)
   await act('project')

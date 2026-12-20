@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process'
 import {roller} from './roller.mjs'
 import {buildTwins} from './twins.mjs'
 import { build } from 'esbuild'
-import { copyFile, mkdir, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, unlink, writeFile } from 'node:fs/promises'
 
 await mkdir('web/dist', {recursive:true})
 const rigs=await buildTwins()
@@ -19,4 +19,10 @@ await Promise.all([
     define:{__O2_RIGS__:JSON.stringify(rigs)},
     outfile:'web/dist/studio.js', format:'esm', legalComments:'eof'})
 ])
+// Discard superseded generated twins only after a successful build. Source
+// assets and meshes outside the generated, content-addressed set are not ours.
+const current=new Set(rigs.map(r=>r.url))
+for(const file of await readdir('web/dist')){
+  if(/^[a-z0-9-]+-v\d+-[0-9a-f]{12}\.glb$/.test(file)&&!current.has('/'+file))await unlink('web/dist/'+file)
+}
 console.log('Built Goeteia WASM + X6 + ECharts → web/dist')

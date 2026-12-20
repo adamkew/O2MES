@@ -1,0 +1,20 @@
+(library (mes factory mom instructions)
+  (export acknowledge-instruction)
+  (import (chezscheme) (mes factory model) (mes factory flow) (mes factory resources)
+          (mes factory assurance-state) (only (mes factory evidence) register-evidence))
+  (define (acknowledge-instruction f s token document revision step worker ref)
+    (define run (run-by-token s token))
+    (require! run "作业指导派工令牌已失效")
+    (let* ([d (find-row (get run 'instructions) document)] [item (find-row (get d 'steps) step)]
+           [before? (equal? (get item 'phase) "before")]
+           [prior (let loop ([xs (get d 'steps)]) (if (eq? (car xs) item) '() (cons (car xs) (loop (cdr xs)))))]
+           [done? (lambda (x) (exists (lambda (r) (and (= token (get r 'token)) (equal? document (get r 'instruction))
+                                                       (= revision (get r 'revision)) (equal? (get x 'id) (get r 'step))
+                                                       (equal? worker (get r 'worker)))) (get s 'instruction-receipts)))])
+      (require! (and (eqv? revision (get d 'revision)) (equal? worker (get run 'worker)) (on-duty? f s worker)
+                     (if before? (equal? (get run 'state) "accepted") (equal? (get run 'state) "running"))
+                     (not (done? item)) (for-all done? prior)) "作业指导版本、顺序、操作人或派工阶段不符")
+      (let ([r (row 'token token 'instruction document 'revision revision 'step step 'phase (get item 'phase)
+                    'content (get d 'content) 'text (get item 'text) 'worker worker 'reference ref 'time_ms (get s 'time))])
+        (emit (put (register-evidence s ref) 'instruction-receipts (cons r (get s 'instruction-receipts)))
+              'instruction-acknowledged token document revision step worker ref)))))

@@ -26,7 +26,7 @@ try {
   const scenario=await readFile('examples/factory/transfer-shift.scm','utf8')
   const {id}=await api('',{name:'板件加工',source,selected:'T1',cases:[{id:'T1',title:'共享搬运',scenario}]})
   const sample=await api('/'+id+'/workspace')
-  assert.equal(sample.schema.version,21)
+  assert.equal(sample.schema.version,24)
   assert.equal(sample.status.activity.deliveries,4)
   assert.equal(sample.status.serial,6)
   assert.equal(sample.status.activity.closed,8)
@@ -44,7 +44,7 @@ try {
     await el('dialog[open]').waitFor({state:'hidden'})
   }
   const openStep=()=>click('#fac-active button:has-text("剪切")')
-  await page.goto(origin+'/?project='+id)
+  await page.goto(origin+'/?project='+id+'&view=bom')
   await el('.fac-graph .x6-node').first().waitFor()
   await click('[data-act=mode][data-arg=live]:visible')
   await click('[data-act=primary]:has-text("下达订单")')

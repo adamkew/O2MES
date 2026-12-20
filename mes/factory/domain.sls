@@ -1,9 +1,10 @@
 (library (mes factory domain)
   (export factory-tasks factory-transition factory-prepare related-lots remaining-rework)
-  (import (mes factory documents) (mes factory actions) (mes factory workflow) (mes factory setup) (mes factory equipment) (mes factory constraints) (mes factory transport) (chezscheme) (mes factory mom states) (mes behavior) (mes factory model) (mes factory flow) (mes factory resources)
+  (import (mes factory unit-runtime) (mes factory documents) (mes factory actions) (mes factory workflow) (mes factory setup) (mes factory equipment) (mes factory constraints) (mes factory transport) (chezscheme) (mes factory mom states) (mes behavior) (mes factory model) (mes factory flow) (mes factory resources)
           (mes factory inventory) (mes factory routing) (mes factory verification) (mes factory operations)
           (mes factory recovery) (mes factory evidence) (mes factory inspection) (mes factory lineage)
-          (only (mes metamodel) valid-id?))
+          (mes factory assurance-state) (only (mes factory mom assurance) refresh-assurance)
+          (only (mes factory mom fulfillment) check-rework-complete!) (only (mes metamodel) valid-id?))
 
   ;; Traverse actual consumption and split edges, never infer genealogy from
   ;; planned BOMs or a shared furnace. A physical lot is the trace unit.
@@ -44,28 +45,11 @@
           [trial (and (get lot 'trial) (not first?))])
       (advance-route f s (remp (lambda (x) (eq? (car x) 'decision)) lot) trial)))
 
-  (define (remaining-rework op lot)
-    (let ([prior (assoc (operation-name op) (get lot 'retry))])
-      (- (operation-limit op) (if prior (cdr prior) 0))))
-  (define (retry f s lot)
-    (define op (op-of f lot))
-    (define ops (recipe-ops (recipe-of f (get lot 'recipe))))
-    (define key (operation-name op))
-    (define left (remaining-rework op lot))
-    (define tries (+ 1 (- (operation-limit op) left)))
-    (define qty (get lot 'qty))
-    (require! (positive? left) "rework limit exceeded" key)
-    (let* ([target (operation-back op)]
-           [index (- (length ops) (length (member target (map operation-name ops))))]
-           [next (put (remp (lambda (x) (eq? (car x) 'decision)) lot) 'retry (take-edge key (operation-limit op) (get lot 'retry))
-                      'phase 'waiting 'index index 'ready (get s 'seq) 'reason "")])
-      (emit (change (put s 'reworked (+ qty (get s 'reworked))) 'lots (rewind-edges next ops index))
-            'reworked (get lot 'id) qty target tries)))
-
   (define (replace-scrap f s lot)
     (define qty (get lot 'qty))
     (define order (order-of s (get lot 'order)))
-    (define next (emit (put (drop-lot s lot) 'scrap (+ qty (get s 'scrap)))
+    (define-values (released ignored) (exit-unit s lot (op-of f lot) "scrapped"))
+    (define next (emit (put (drop-lot released lot) 'scrap (+ qty (get s 'scrap)))
                        'scrapped (get lot 'id) (get lot 'sku) qty))
     (when (assq 'charged lot)
       (set! next (apply emit next 'scrap-scope (get lot 'id) (get lot 'sku) (lot-uid lot) qty
@@ -85,12 +69,25 @@
     (define run (run-by-token s token))
     (define (passed f s x)
       (let-values ([(next marked) (remember-output f s x run)])
-        (let ([out (from-machine f marked (get run 'machine))])
+        (let* ([out (from-machine f marked (get run 'machine))]
+               [kind (operation-kind (op-of f out))]
+               [out (if (not (fulfillment-policy f)) out
+                        (cond [(member kind '("inspect" "test"))
+                               (let ([d (find (lambda (d) (= token (get d 'token))) (get next 'decisions))])
+                                 (require! d "闭环质量放行必须关联实测处置" token)
+                                 (put out 'warehouse_quality (list (get d 'reference))))]
+                              [(equal? kind "pack") out]
+                              [else (remp (lambda (p) (eq? 'warehouse_quality (car p))) out)]))])
           (if (operation-handoff (op-of f out))
               (emit (change next 'lots (put out 'phase 'processed 'exit-token token))
                     'processed (get out 'id) token (operation-name (op-of f out)))
-              (advance f next out)))))
+              (let-values ([(s item) (exit-unit next out (op-of f out) "passed")])
+                (advance f s item))))))
     (require! run "stale report token" token)
+    (require! (not (exists (lambda (id) (lot-issue-blocker s (lot-of s id) #t)) (get run 'members)))
+              "质量审理尚未批准执行处置")
+    (require! (null? (instruction-gaps s run "after")) "完工作业指导尚未确认")
+    (check-rework-complete! s (get run 'members))
     (check-device-report! s run)
     (let* ([s (fold-left (lambda (s id) (if (eq? (get (lot-of s id) 'picked) 'consumed) s
                                             (consume f s id "finish"))) s (get run 'members))]
@@ -111,12 +108,12 @@
         (cond
           [(pair? (cdr lots)) (fold-left (lambda (s x) (passed f s x)) s lots)]
           [(= n good (get lot 'qty)) (passed f s lot)]
-          [(= n rw (get lot 'qty)) (retry f s lot)]
+          [(= n rw (get lot 'qty)) (retry-route f s lot)]
           [(= n bad (get lot 'qty)) (replace-scrap f s lot)]
           [else
            (let loop ([s (drop-lot s lot)] [offset 0]
                       [sizes (list good rw bad left)]
-                      [actions (list passed retry replace-scrap (lambda (f s x) s))])
+                      [actions (list passed retry-route replace-scrap (lambda (f s x) s))])
              (cond [(null? sizes) s]
                    [(zero? (car sizes)) (loop s offset (cdr sizes) (cdr actions))]
                    [else
@@ -134,6 +131,7 @@
     (define lots (map (lambda (id) (lot-of s id)) (get run 'members)))
     (define next (emit s 'work-completed token))
     (check-resources! f s run)
+    (require! (null? (instruction-gaps s run "after")) "完工作业指导尚未确认")
     (check-device-report! s run)
     (if (equal? target "inspecting")
         (emit (update-run next run 'state target 'deadline #f)
@@ -227,12 +225,13 @@
               "invalid step decision" id step)
     (let ([s (emit (register-evidence s ref) 'step-decided id step policy action reason ref)])
       (cond [(equal? action "skip") (advance f (emit s 'skipped id step policy reason ref) lot)]
-            [(equal? action "return") (retry f (emit s 'skipped id step policy reason ref) lot)]
+            [(equal? action "return") (retry-route f (emit s 'skipped id step policy reason ref) lot)]
             [else (change s 'lots (put lot 'decision step 'reason ""))])))
   (define (apply-command f s cmd)
     (define (one proc) (apply proc (cdr cmd)))
     (case (car cmd)
       [(adopt-wip)
+       (require! (not (fulfillment-policy f)) "闭环工单须从准入与实际投料开始，不能导入未核清的在制")
        (require! (memv (length cmd) '(12 15)) "expected opening WIP or a running visit")
        (let ([next (apply adopt-wip f (register-evidence s (list-ref cmd 9)) (list-head (cdr cmd) 11))])
          (if (= (length cmd) 12) next
@@ -384,8 +383,10 @@
                       (let ([lot (lot-of result (list-ref command 5))])
                         (require! (null? (opening-gaps (recipe-ops (recipe-of f (get lot 'recipe))) (get lot 'index)))
                                   "在制接管缺少跨工序等待或专机凭证")))]
-           [next (if allocate (dispatch f (expire-waits result)) result)]
+           [assured (refresh-assurance f result)]
+           [next (if allocate (dispatch f (expire-waits assured)) assured)]
            [events (reverse (get next 'out))])
       (require! (null? (get next 'unbound-usage)) "实耗未关联派工")
+      (when (pair? (factory-unit-calls f)) (verify-unit-wip! f next))
       (verify-dispatches! f next events)
       (values (put (capture-job-adjustments f state next) 'out '()) events))))

@@ -1,3 +1,4 @@
+import {hierarchy} from './hierarchy.js'
 import {experiment,ruleFields,collectRules} from './engineering.js'
 import {assembly} from './assembly.js'
 import {selection,selectOperation,focusLabel} from './selection.js'
@@ -25,10 +26,13 @@ const serialUnit=r=>{
   const units=new Set(r.model.parts.filter(p=>p.kind==='finish'&&r.orders.some(o=>o.sku===p.id)).map(p=>p.unit))
   return units.size===1?[...units][0]:'个序列号'
 }
-const reason = {prepare:'待仓管备料',delivery:'待逐批送达',returning:'待退清余料','wait-limit':'超期，等待复核',dedication:'需要原机',calibration:'量具校准已过期',expired:'物料已过期',material:'缺料',offline:'资源离线',busy:'资源占用',first:'等待首件放行',
+const reason = {'unit-capacity':'等待单元批位',warehouse:'待仓库实点接收','rework-review':'待返工用料复核','rework-delivery':'待返工追加配送',prepare:'待仓管备料',delivery:'待逐批送达',returning:'待退清余料','wait-limit':'超期，等待复核',dedication:'需要原机',calibration:'量具校准已过期',expired:'物料已过期',material:'缺料',offline:'资源离线',busy:'资源占用',first:'等待首件放行',
   load:'等待组批',choice:'等待选做决策',shift:'等待开班',qualification:'等待有效资质',hold:'作业挂起',quarantine:'质量隔离','':'待处置'}
 
 const text = {
+  'material-received':'待检来料','material-inspected':'来料实测','material-disposition':'来料处置','material-returned':'拒收退供',
+  'job-authorized':'工单准入批准','rework-authorized':'返工用料批准','rework-delivered':'返工配送','rework-consumed':'返工实耗','rework-returned':'返工余料退回',
+  'output-awaiting-receipt':'完工待入库','warehouse-received':'仓库实点接收','job-reconciled':'工单对账关闭',
   'wait-opened':'开始等待计时','wait-expired':'等待超期','wait-cleared':'复核放行','wait-met':'按期开工',
   'wait-exceeded':'超期开工','machine-bound':'登记来源设备','machine-match':'沿用来源设备',
   ...executionEvents,departed:'搬运出发',arrived:'到站',
@@ -167,6 +171,7 @@ export function observeMachine(id){
 
 function projectTree(r,mode,reset=false){
   const q=$('search').value.trim().toLowerCase()
+  if(mode==='model'&&page==='layout'&&diagram?.tree)return diagram.tree($('tree'),q)
   const group=(id,name,items,render,open=true)=>{
     const visible=items.map((x,i)=>[x,i]).filter(([x])=>[x.id,x.label,x.pool,x.sku].join(' ').toLowerCase().includes(q))
     if(!visible.length)return ''
@@ -193,6 +198,7 @@ function inspect(r,p,edit){
     <div class="prop-heading"><span class="badge">${esc(p.id)}</span><strong>${esc(p.label)}</strong></div>
     <small>${esc(p.bin)} · 转移批量 ${p.lot} ${esc(p.unit)}</small>
     ${edit?ctrl('edit-part','编辑物料与用量',r.model.parts.indexOf(p),'SquarePen')+ctrl('master-data','物料主数据','part','Database')+ctrl('master-data','工艺维护','recipe','Workflow'):''}
+    ${edit&&paths.length&&!workspace().production?ctrl('composition','制造组合设计器',JSON.stringify([paths[0].id]),'Component')+ctrl('unit-studio','制造单元设计器',JSON.stringify([paths[0].id]),'Boxes'):''}
     ${edit&&paths.length?ctrl('route-policy','路线与入库条件',r.model.parts.indexOf(p),'GitBranch'):''}
     ${edit&&r.model.executions.length?ctrl('quality-design','管理检验规范','','ClipboardList'):''}
     ${paths.map(path=>`<h4>${esc(path.id)} ${chosen.has(path.id)?' · 场景使用':''}</h4>
@@ -223,6 +229,7 @@ function resultView(el,r){
   el.innerHTML=`<div class="fac-kpi" id="fac-kpi">${small(mode==='live'?'生产进度':'终态',summaryLabel)}
     ${small('订单实收 / 需求',r.orders.map(o=>o.good+' / '+o.qty).join(' · ')||'—')}
     ${small(serialized?'成品入库':'交付批次',serialized?r.serial:r.trace.length)}${small('返工 / 报废',r.reworked+' / '+r.scrap)}</div>
+    ${r.unit_executions?.length||r.model.unitInstances?.length?`<article><h3>制造单元　${r.unit_executions.length} 次执行　${r.wip.filter(x=>x.unit_visit).length} 批占用　${ctrl('unit-history','单元执行履历','','History')}</h3></article>`:''}
     ${wait.length?`<article><h3>待处理批次</h3>${table(['批次','物料','数量','工序','原因','明细'],
       wait.map(x=>[x.id,label(x.sku),x.qty,x.step,lotStatus(r,x),summary(r,x)]))}</article>`:''}
     <article><h3>订单交付${held?'<small>实收含已隔离成品，请核对可用库存</small>':''}</h3>${table(['订单','产品','需求','实收','交期','关闭时间','状态'],r.orders.map(o=>[
@@ -285,7 +292,7 @@ function drawPage(v){
     diagram=assembly(el,$('space-inspect'),r,traceInput)
   }else if(page==='layout'){
     $('inspector').innerHTML=head('布局属性')+'<div id="space-inspect"></div>'
-    diagram=layoutEditor(el,$('space-inspect'),v.run,spaceTools)
+    diagram=layoutEditor(el,$('space-inspect'),v.run,spaceTools,preferences.layout??={})
   }else if(page==='semantics'){
     if(mode==='live')sidebar(r)
     else $('inspector').innerHTML=head('执行验证')+semanticInspector(r)
@@ -306,6 +313,7 @@ function drawPage(v){
       executionView(el,r,mode,{table})
     }
   }
+  if(page==='layout'||$('tree').querySelector('.plan-tree'))projectTree(r,mode)
   const summary=['sim','history'].includes(mode)&&!['board','semantics'].includes(page)
   $('factory').dataset.period=summary?'final':mode==='live'?'live':'cursor'
   if(summary)el.insertAdjacentHTML('afterbegin',`<div class="period-note">
@@ -419,7 +427,10 @@ export function factoryTables(v){
     x.seq,mode==='live'?new Date(x.time_ms).toLocaleTimeString():clock(x.time_ms),text[x.event[0]]||x.event[0],
     x.event.slice(1).join(' · '),x.request_id]))
 }
-const opts=(items,active)=>items.map(x=>`<option value="${esc(x)}" ${x===active?'selected':''}>${esc(x)}</option>`).join('')
+const opts=(items,active)=>items.map(row=>{
+  const [id,label]=Array.isArray(row)?row:[row,row]
+  return `<option value="${esc(id)}" ${id===active?'selected':''}>${esc(label)}</option>`
+}).join('')
 const number=(name,label,val,min=0,max=1000000)=>`<label>${esc(label)}<input required type="number" name="${name}" min="${min}" max="${max}" value="${val}"></label>`
 const choose=(name,label,items,value)=>`<label>${esc(label)}<select ${items.includes('')?'':'required'} name="${name}">${opts(items,value)}</select></label>`
 // The draft's own schema supplies field ranges and enum choices. Quantities
@@ -431,7 +442,7 @@ function numericField(type,key,value,label,name=key){
 }
 
 function behavior(model,modal,apply){
-  const recipes=model.recipes
+  const recipes=model.recipes,paths=hierarchy(model),locationOptions=paths.spaces(model.places)
   const uses=events(record,'job').map(e=>e[4])
   const matching=recipes.findIndex(x=>x.part===partId&&(recipeId?x.id===recipeId:uses.includes(x.id)))
   let current=matching>=0?matching:Math.max(0,recipes.findIndex(x=>x.part===partId))
@@ -442,7 +453,7 @@ function behavior(model,modal,apply){
       if(data['back'+i]!==undefined)Object.assign(s,{rework:data['back'+i],limit:+data['limit'+i]})
     })
     modal('行为建模 · 工艺版本',`<label>制造工艺<select id="recipe-choice">${recipes.map((r,i)=>
-      `<option value="${i}" ${current===i?'selected':''}>${esc(r.id)} · ${esc(r.part)}${uses.includes(r.id)?' · 场景使用':''}</option>`).join('')}</select></label>
+      `<option value="${i}" ${current===i?'selected':''}>${esc(paths.recipe(r.id))}${uses.includes(r.id)?' · 场景使用':''}</option>`).join('')}</select></label>
       <p>展开各工序可修改节拍、最长等待时间和专机继承。条件按顺序匹配。并行分批在指定工序汇合。${path.steps.some(x=>x.kind==='first')?'首件放行后其余批次跳过首件检验。':''}${path.steps.some(x=>x.kind==='heat')?'热处理按整炉计时。':''}检验不合格可按设定回退，报废触发同版补产。</p>
       <div class="behavior-recipe">${path.steps.map((op,i)=>{
         const qa=['inspect','test'].includes(op.kind)
@@ -459,7 +470,7 @@ function behavior(model,modal,apply){
         return `<div class="recipe-op"><div><b>${i+1}　${esc(op.id)} · ${kind[op.kind]}</b>
           <small>${esc(destination)} · 场景派工 ${count} 次</small></div>
           ${qa?choose('back'+i,'返工目标',[...field('op','rework').constants,...previous],op.rework)+numericField('op','limit',op.limit,'返工上限','limit'+i):
-            `<small>${esc(op.requires.map(x=>x.pool).join(' · '))}</small>`}${ruleFields(path,i,model.places)}</div>`
+            `<small>${esc(op.requires.map(x=>x.pool).join(' · '))}</small>`}${ruleFields(path,i,locationOptions)}</div>`
       }).join('')}</div>
       <p>返工目标选择「-」时上限须为 0。修改资源、启动确认、分支和检验计划，请在物料与工艺中点选工序。</p>`,'校验并应用',data=>{
       collect(data)
@@ -534,7 +545,7 @@ function factoryEditor(name,arg,model,modal,apply){
   if(name==='edit-part'){
     const p=parts[+arg]
     modal('物料 · '+p.id,`<label>名称<input name="label" required maxlength="100" value="${esc(p.label)}"></label>
-      ${numericField('part','lot',p.lot)}${choose('bin','库位',model.places.filter(x=>x.kind==='bin').map(x=>x.id),p.bin)}
+      ${numericField('part','lot',p.lot)}${choose('bin','库位',hierarchy(model).spaces(model.places.filter(x=>x.kind==='bin')),p.bin)}
       ${p.bom.map((n,i)=>numericField('need','qty',n.qty,'单位用量 · '+n.part,'need'+i)).join('')}`,'校验并应用',d=>{
       Object.assign(p,{label:d.label,lot:+d.lot,bin:d.bin})
       p.bom.forEach((n,i)=>n.qty=+d['need'+i])
@@ -543,6 +554,8 @@ function factoryEditor(name,arg,model,modal,apply){
   }
 }
 function liveAction(name,arg,r,modal,command){
+  if(r.operations?.fulfillment&&['receive','primary'].includes(name))
+    return operationsAction(name==='receive'?'receive-material':'schedule-job',r,{modal,command,choose,number})
   const {parts,recipes,assets}=r.model
   if(r.operations&&((name==='release'&&r.operations.jobs.some(j=>j.phase==='scheduled'))||name==='ops-task'))
     return operationsAction(name==='release'?'release-job':arg,r,{modal,command,choose,number})
@@ -565,7 +578,7 @@ function liveAction(name,arg,r,modal,command){
     if(!lots.length)return modal('批次召回','没有可召回的物料批次。')
     return modal('召回并隔离',choose('lot','来源批号',lots)+'<p>将隔离该批次及其受影响的在制品和已入库成品。此操作无法直接撤销。</p>','确认隔离',d=>command(['recall',d.lot]))
   }
-  if(name==='activate-recipe')return modal('切换工艺版本',choose('recipe','工艺版本',recipes.map(x=>x.id))+
+  if(name==='activate-recipe')return modal('切换工艺版本',choose('recipe','工艺版本',hierarchy(r.model).routes())+
     '<p>仅影响后续订单。已有订单继续使用已绑定的工艺。</p>','确认切换',d=>command(['activate',d.recipe]))
   if(name==='lot-list')return modal('在制批次',r.wip.map(w=>`<div class="release-row">
       <div><b>${esc(w.id)}　${esc(w.sku)} × ${w.qty}</b><small>${esc(w.step)} · ${esc(lotStatus(r,w))}　${esc(summary(r,w))}</small></div>
@@ -609,7 +622,14 @@ export function factoryAction(v,name,arg,{modal,command,apply,api,fail,seek,save
     page='operations'
     return drawPage(v)
   }
+  if(name==='locate-layout'&&edit){
+    preferences.layout={target:arg}
+    page='layout'
+    return drawPage(v)
+  }
   if(name==='part'||name==='fac-page'){
+    // The spatial editor and all its draft gestures only exist in Studio.
+    if(name==='fac-page'&&arg==='layout'&&!edit)return
     if(name==='part') partId=r.model.parts[+arg].id
     page=name==='part'?'bom':arg
     const url=new URL(location.href)
@@ -634,6 +654,10 @@ export function factoryAction(v,name,arg,{modal,command,apply,api,fail,seek,save
     const o=r.orders[+arg],at=v.jobs.find(x=>x.id===o.id)
     return modal('订单 · '+o.id+(!live&&!edit?' · 回放 #'+(v.batch?.seq??0):''),`<p>${esc(o.sku)} × ${o.qty}</p><b>${at?titleFor(at,live||edit?r:null)+' · 已入库 '+at.good:'尚未下达'}</b>`+
       (at?'<h3>已生成的生产工单</h3>'+workOrders(r,live||edit?r.seq:v.batch?.seq??0,o.id):''),null,null,true)
+  }
+  if(edit&&page==='layout'&&(name==='place'||name==='asset')){
+    const obj=(name==='place'?r.model.places:r.model.assets)[+arg]
+    if(obj&&diagram?.locate(name,obj.id))return
   }
   if(name==='place'){
     const x=r.model.places[+arg]
@@ -735,9 +759,10 @@ export function factoryAction(v,name,arg,{modal,command,apply,api,fail,seek,save
   if(name==='validation')return experiment(v.run,modal,api,apply,saveScenario,inventory(r),tracksSerials(r)?serialUnit(r):null)
   if(name==='study'){
     if(!r.fulfilled)return modal('增配对比','请先选择结清且无成品隔离的基准场景。缺料可在「仿真预览」查看待处理批次，再通过「编辑场景」补料。')
+    const paths=hierarchy(r.model)
     const form=modal('增配对比',`<p>按等待排行试算前五个能力组，或指定一个资源。每次仅增加一个同类资源，沿用正常班次。试算不会改动草稿。</p>
       <div class="eng-heading"><label>试算对象<select name="extra"><option value="">等待时间前五组</option>
-      ${r.model.assets.map((a,i)=>`<option value="${i}">${esc(a.id+' · '+a.pool)}</option>`).join('')}</select></label>
+      ${r.model.assets.map((a,i)=>`<option value="${i}">${esc(paths.asset(a.id)+' · '+a.pool)}</option>`).join('')}</select></label>
       <button class="btn" type="button" data-study>重新计算</button><span id="study-config"></span></div>
       <div id="factory-check" aria-live="polite"></div>`,null,null,true)
     const el=$('factory-check'),select=form.elements.extra,run=form.querySelector('[data-study]')

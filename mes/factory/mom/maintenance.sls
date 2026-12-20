@@ -84,7 +84,7 @@
     (require! (and (eq? (get r 'phase) 'review) (not (member employee (get r 'technicians)))
                    (member result '("pass" "fail")) (valid-id? reason)) "invalid maintenance review" id)
     (let* ([reviewed (put r 'phase (if ok 'closed 'open) 'verifier employee 'result result
-                          'reviewed (get s 'time) 'review reason)]
+                          'reviewed (get s 'time) 'reviewed_seq (+ 1 (get s 'seq)) 'review reason)]
            [next (emit (change s 'repairs reviewed) 'repair-reviewed id employee result reason)])
       (if ok (restore-asset next (get r 'machine)) next)))
 )

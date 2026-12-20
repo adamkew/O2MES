@@ -1,6 +1,10 @@
 ;; Static modules. (use-library "...") imports definitions, not a file path.
 (;; These protocols span dispatches. Their reducers are part of the
  ;; versioned kernel, not actions that can be invoked on a run token.
+ ("manufacturing/closed-loop-v1" (protocol fulfillment-standard "来料到入库对账" "operations"
+   "待检来料 → 独立放行 → 工单准入 → 工序备料与实耗 → 返工追加核验 → 实点入库 → 数量对账关闭。"))
+ ("manufacturing/assurance-v1" (protocol assurance-standard "制造运营保障" "operations"
+   "质量审理与实际处置 → CAPA 效果验证；SPC 实测报警 → 隔离；保养与计量 → 独立验收；作业指导绑定现场派工。"))
  ("quality/nonconformance-v1" (protocol case-standard "成品不合格品审理" "execution"
    "隔离 → 调查 → 逐件双特性实测 → 提议 → 独立复核 → 返工复检、报废或放行 → 结案。让步只限次要特性。"))
  ("material/line-kit-v1" (protocol kit-standard "工序配送与退换批" "run"

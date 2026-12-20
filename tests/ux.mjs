@@ -36,7 +36,7 @@ async function stage(n){
       await el('#modal-form').waitFor({state:'hidden'})
     }
     const go=async(id,product='studio',more='')=>{
-      await p.goto(url+'/?project='+id+(product?'&product='+product:'')+more)
+      await p.goto(url+'/?project='+id+(product?'&product='+product:'&view=bom')+more)
       await wait(product?'.desk-root[data-product='+product+']':'#factory .fac-tabs')
     }
     const product=async id=>{await click('#desks [data-product='+id+']');await wait('.desk-root[data-product='+id+']')}
@@ -108,7 +108,7 @@ async function stage(n){
         await el('#connection-warning').waitFor({state:'hidden'})
         await click('.drill-back');await wait('.ops-workspace')
         assert.equal((await state(id)).seq,0)
-        await go(id);await act('mode','sim');await wait('#studio.sim')
+        await go(id);await task('mode','sim');await wait('#studio.sim')
         await act('reset');await product('runtime')
         const before=await el('.desk-root').getAttribute('data-seq')
         assert.ok(Number(before)>0)
@@ -125,9 +125,9 @@ async function stage(n){
         await area('quality');await wait('[data-area=quality]')
         await p.goBack()
         await wait('[data-role=planner][data-area=production]')
-        assert.equal(await el('#mode-strip button:visible').count(),1)
+        assert.equal(await el('[data-task=mode][data-arg=live]:visible').count(),1)
         await capture(id)
-        await act('mode','live');await wait('#studio.live:not(:has(.desk-root))')
+        await task('mode','live');await wait('#studio.live:not(:has(.desk-root))')
         await p.waitForURL(/source=live/)
         await p.reload();await wait('#studio.live')
         await product('runtime');await wait('.desk-root[data-seq="0"]')
@@ -276,7 +276,7 @@ async function stage(n){
       for(const id of factories){
         const base=await api('/'+id+'/workspace')
         const runs=async()=>(await api('/'+id+'/runs')).runs
-        await go(id);await act('mode','sim');await wait('#studio.sim #factory-progress')
+        await go(id);await task('mode','sim');await wait('#studio.sim #factory-progress')
         await act('reset')
         const pos=async()=>Number(await el('#scrub').inputValue())
         const assertFrame=async()=>{
@@ -391,7 +391,7 @@ async function stage(n){
         const s=await state(id)
         assert.equal(s.seq,written.seq);assert.equal(s.operations.jobs.length,1)
         await product('runtime')
-        await act('mode','history');await act('archive',1)
+        await task('mode','history');await act('archive',1)
         await wait('#studio.history')
         await product('runtime')
         await wait('.desk-root[data-mode=history]')
@@ -400,7 +400,7 @@ async function stage(n){
         await p.reload();await wait('.desk-root[data-mode=history]')
         assert.equal(Number(await el('.desk-root').getAttribute('data-seq')),s.seq)
         await capture(id+'-archive')
-        await go(id);await act('mode','sim')
+        await go(id);await task('mode','sim')
         await wait('#studio.sim #factory-progress');await act('end')
         await product('runtime');await wait('#trace-job')
         const endSeq=Number(await el('.desk-root').getAttribute('data-seq'))

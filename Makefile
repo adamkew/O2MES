@@ -4,7 +4,7 @@ SEMANTICS = $(addprefix tests/,metamodel.ms model.ms plan.ms domain.ms semantics
 # Keep missing suites visible to make while picking up newly added .ms files.
 REQUIRED_MATS = $(SEMANTICS) $(addprefix tests/,calendar.ms journal.ms engine.ms protocol.ms studio.ms \
                 factory-model.ms factory-space.ms factory-twins.ms factory-activity.ms factory-constraints.ms factory-equipment.ms factory-device-contract.ms factory-engine.ms factory-ontology.ms factory-verification.ms factory-manifest.ms \
-                factory-operations.ms factory-proof.ms checkpoint.ms forecast.ms shared-flow.ms smt-parity.ms \
+                factory-operations.ms factory-proof.ms factory-units.ms checkpoint.ms forecast.ms shared-flow.ms smt-parity.ms \
                 engine-integrity.ms factory-integrity.ms factory-simulation.ms factory-inspection.ms factory-routing.ms factory-transactions.ms factory-mom.ms)
 ALL_MATS = $(sort $(REQUIRED_MATS) $(wildcard tests/*.ms))
 FACTORY_MATS = $(filter tests/factory-%.ms,$(ALL_MATS))
@@ -27,11 +27,21 @@ serve:
 
 test: test-mat test-cli test-factory-cli test-network
 
-.PHONY: test-factory factory
+.PHONY: test-factory factory test-units
+test-units:
+	$(SWISH_TEST) tests/factory-units.ms tests/factory-manifest.ms
+
 factory:
 	./bin/mes factory examples/factory/precision.scm examples/factory/S01.scm
 
 .PHONY: test-mat test-cli test-factory-cli test-factory-mat test-core-mat
+.PHONY: test-assurance
+test-assurance: web-build
+	@mkdir -p test-results/p1
+	$(SWISH_TEST) --progress suite-verbose --report test-results/p1/assurance.json tests/factory-assurance.ms
+	node --test tests/assurance.test.mjs
+	"$(PYTHON)" -B tests/assurance_gateway.py
+
 test-mat: $(ALL_MATS)
 	@mkdir -p test-results
 	$(SWISH_TEST) --progress suite-verbose --report test-results/mat.json $^
@@ -59,6 +69,7 @@ test-cli:
 	"$(PYTHON)" tests/cli.py
 
 test-network: web-build
+	"$(PYTHON)" -B tests/fulfillment_gateway.py
 	"$(PYTHON)" -B tests/execution_consistency.py
 	"$(PYTHON)" -B tests/business_gateway.py
 	"$(PYTHON)" -B tests/standard_work.py
@@ -74,9 +85,17 @@ test-network: web-build
 	"$(PYTHON)" -B tests/route_release.py
 	"$(PYTHON)" -B tests/derivation.py
 
+.PHONY: test-p0
+test-p0:
+	@mkdir -p test-results/p0
+	$(SWISH_TEST) --progress suite-verbose --report test-results/p0/mat.json tests/factory-fulfillment.ms
+	"$(PYTHON)" -B tests/fulfillment_gateway.py
+	node --test tests/fulfillment.test.mjs
+
 STUDIO_PORT ?= 7311
 STUDIO_TCP_PORT ?= 7312
-STUDIO_DATA ?= .runtime/studio
+# bin/studio owns the development and production directory defaults.
+STUDIO_DATA ?=
 .PHONY: bootstrap-web web-build studio test-web test-space test-all
 
 bootstrap-web:
@@ -99,6 +118,14 @@ test-web: web-build
 	node tests/standard-work.mjs
 	node tests/business-app.mjs
 	node tests/products.mjs
+	node tests/model-workbench.mjs
+	node tests/composition.mjs
+	node tests/space-studio.mjs
+	node tests/coordination.mjs
+	node tests/cells.mjs
+	node tests/unit-studio.mjs
+	node tests/unit-assets.mjs
+	node tests/layout-editor.mjs
 	node tests/work-order.mjs
 	node tests/space.mjs
 	node tests/twin-assets.mjs
@@ -153,8 +180,40 @@ test-industrial-plc: web-build test-plc test-industrial-station
 demo-industrial-plc: web-build test-plc
 	node tests/industrial-line.mjs --plc --serve
 
+.PHONY: test-unit-studio
+test-unit-studio: web-build
+	node --test tests/unit-model.test.mjs
+	node tests/unit-studio.mjs
+
+.PHONY: test-unit-assets
+test-unit-assets: web-build
+	node tests/unit-assets.mjs
+	node tests/model-workbench.mjs
+
+.PHONY: test-cells
+test-cells: web-build
+	node --test tests/coordination.test.mjs tests/space-units.test.mjs
+	node tests/cells.mjs
+
+.PHONY: test-coordination
+test-coordination: web-build
+	node --test tests/coordination.test.mjs
+	node tests/coordination.mjs
+
+.PHONY: test-space-studio
+test-space-studio: web-build
+	node --test tests/space-units.test.mjs
+	node tests/space-studio.mjs
+
+.PHONY: test-composition
+test-composition: web-build
+	node --test tests/composition.test.mjs
+	node tests/composition.mjs
+
 test-space: web-build
 	$(SWISH_TEST) tests/factory-space.ms tests/factory-activity.ms tests/factory-engine.ms tests/smt-parity.ms
+	node --test tests/layout-model.test.mjs
+	node tests/layout-editor.mjs
 	node tests/space.mjs
 
 # swish-test writes beside each .ms file. The platform checks rerun

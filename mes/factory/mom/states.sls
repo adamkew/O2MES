@@ -1,6 +1,6 @@
 (library (mes factory mom states)
   (export attempt-transition attempt-phase machine-state restore-allowed? gauge-current? repair-plan)
-  (import (chezscheme) (mes factory model))
+  (import (chezscheme) (mes factory model) (mes factory assurance-state))
 
   ;; An attempt (procedure), a machine and a job have different lifetimes.
   ;; These are MES observations, never PLC control or safety commands.
@@ -59,7 +59,4 @@
          (ops-find (factory-operations f) 'services 'machine id)))
   (define (restore-allowed? f s id)
     (and (assoc id (get s 'offline)) (not (repair-plan f id))))
-  (define (gauge-current? f id t)
-    (let ([cal (and (factory-controlled? f)
-                    (ops-find (factory-execution f) 'calibrations 'gauge id))])
-      (or (not cal) (< t (get cal 'until))))))
+  (define (gauge-current? f s id) (calibration-current? f s id)))

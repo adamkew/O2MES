@@ -1,5 +1,5 @@
 (library (mes factory execution-sim)
-  (export simulate-execution project-execution)
+  (export simulate-execution simulate-execution-through project-execution)
   (import (only (mes factory pieces) pending-slots) (mes factory activity) (mes factory constraints) (mes factory transport) (chezscheme) (mes calendar) (mes engine) (mes factory model)
           (mes factory flow) (mes factory resources))
 
@@ -8,14 +8,17 @@
   ;; ack, begin-work, finish-work, reading and quality commands.
   (define (simulate-execution f scenario restore . branch)
     (let ([seed (and (pair? branch) (car branch))])
-      (drive f scenario restore seed (and seed (cadr branch)) #f #f)))
+      (drive f scenario restore seed (and seed (cadr branch)) #f #f #f)))
+
+  (define (simulate-execution-through f scenario restore through)
+    (drive f scenario restore #f #f #f #f through))
 
   ;; A recovery branch has an immutable starting projection and the domain
   ;; transition, but no journal, device port, measurement fixtures or operator.
   (define (project-execution f seed advance arrived?)
-    (drive f '() #f (put seed 'out '()) #f advance arrived?))
+    (drive f '() #f (put seed 'out '()) #f advance arrived? #f))
 
-  (define (drive f scenario restore seed adjust advance arrived?)
+  (define (drive f scenario restore seed adjust advance arrived? through)
     (define clock (if seed (get seed 'time) 0))
     (define q (make-calendar))
     (define carry! (make-virtual-carrier q))
@@ -288,7 +291,11 @@
     (let loop ([limit (if advance 2000 50000)])
       (unless (or (calendar-empty? q) (and advance (or (zero? limit) (arrived? projection))))
         (require! (positive? limit) "仿真超出事件上限")
-        (apply step (calendar-pop! q))
-        (loop (- limit 1))))
-    (require! (and (null? feedback) (null? silent)) "存在未使用的反馈或静默指令")
+        ;; A preview includes every callback at the boundary, but no later ones.
+        (let ([item (calendar-pop! q)])
+          (when (or (not through) (<= (car item) through))
+            (apply step item)
+            (loop (- limit 1))))))
+    (unless through
+      (require! (and (null? feedback) (null? silent)) "存在未使用的反馈或静默指令"))
     (state)))

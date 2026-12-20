@@ -246,7 +246,7 @@ export function operationsProduct({run,mode},{task,table,card,stat,dispatch}){
     <div class="ops-content">
       <div class="eng-heading"><h2>${spec.title} · ${areas[area].name}${spec.commands.length?'':' · 只读'}</h2><small>${esc(o.enterprise)} / ${esc(o.site)}</small></div>
       ${spec.commands.length?receiptView(projectId,run.revision):''}
-      ${orderFollow(r,role,area,projectId,workspace().production)}
+      ${role==='manager'?'':orderFollow(r,role,area,projectId,workspace().production)}
       ${['manager','supervisor'].includes(role)?management(r,role==='supervisor'):''}
       ${role==='manager'?overview:summary(area)+(workspace().production?'<p class="write-context">生产环境为只读视图。请登录岗位终端，核验身份后处理任务。</p>':assigned(r,task,card,dispatch))+'<div class="ops-query"><label for="ops-query">查询当前业务表格</label><input id="ops-query" type="search" placeholder="工单、批号、实物号、凭据或状态，可组合多个关键词"><small role="status" id="ops-matches"></small></div><div class="ops-tables">'+detail(area)+team+history+'</div>'}
     </div></section>`

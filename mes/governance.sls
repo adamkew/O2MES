@@ -1,12 +1,13 @@
 (library (mes governance)
   (export init-gates! qualify! release-evidence! with-project-generation)
   (import (chezscheme) (swish db) (swish json) (only (swish erlang) erlang:now match)
-          (mes projects) (mes production) (only (mes derivation) commissioning-review)
+          (mes projects) (mes production) (mes enterprise) (only (mes derivation) commissioning-review)
           (only (mes assets) check-facts) (mes workbench) (mes protocol) (mes calendar) (mes journal)
-          (only (mes metamodel) valid-id?) (only (mes factory model) factory? factory-apps factory-datum get parts part-bom part-id
+          (only (mes metamodel) valid-id?) (only (mes factory model) factory? factory-apps factory-datum assurance-policy get parts part-bom part-id
                 recipes recipe-id recipe-part recipe-ops operation-needs assets asset-eligible? asset-id)
           (mes factory manifest) (mes factory analysis) (mes factory runtime) (mes factory rollout))
   (define (init-gates! db)
+    (init-enterprise! db)
     (transaction db
       (execute "CREATE TABLE IF NOT EXISTS gates(
         id TEXT PRIMARY KEY, project TEXT NOT NULL, generation INTEGER NOT NULL,
@@ -133,6 +134,9 @@
     (define author (json:ref obj 'author "studio"))
     (define suite (policy db project obj))
     (define site (and production? (commissioning-review project m obj (erlang:now))))
+    (define assured? (and (factory? m) (assurance-policy m)))
+    (define standards (if assured? (enterprise-check! db m) '()))
+    (when assured? (governance-actor! m author 'engineer))
     (unless (and (pair? (cdr suite)) (valid-id? author) (valid-id? (field obj 'note))
                  (or (not production?) (hashtable-contains? obj 'author))
                  (eqv? (field obj 'expected) (field active 'revision)))
@@ -155,7 +159,8 @@
                                      (if prior (control (list 'review-wip revision)) '(0))))]
            [report (json:make-object [ok #t] [id id] [author author] [created_ms (erlang:now)]
                     [generation (field project 'generation)] [revision (field active 'revision)]
-                    [approval (or (car suite) (pair? changes) apps?)] [appCoverage coverage] [upgrades upgrades] [siteReview site]
+                    [approval (or (car suite) (pair? changes) apps? (and assured? #t))]
+                    [enterprise_standards standards] [appCoverage coverage] [upgrades upgrades] [siteReview site]
                     [manifest (and (factory? m) (factory-manifest m))] [impact delta] [reviewScope scope] [results results]
                     [pass (for-all (lambda (r) (field r 'pass)) results)])]
            [bound (binding m obj)] [encoded (render-json report)])
@@ -169,6 +174,7 @@
   (define (release-evidence! db project obj m control candidate)
     (define gate (json:ref obj 'gate #f))
     (define suite (policy db project obj))
+    (define assured? (and (factory? m) (assurance-policy m)))
     (define (approve)
       (let ([reviewer (field obj 'reviewer)] [bound (binding m obj)])
         (match (with-project-generation db project
@@ -177,13 +183,14 @@
                             gate (field project 'id) (field project 'generation) bound)))
           [(#(,report))
            (let ([qa (parse-json report)])
+             (when assured? (governance-actor! m reviewer 'reviewer) (enterprise-check! db m))
              (unless (and (valid-id? reviewer) (not (equal? reviewer (field qa 'author))))
                (error 'studio "复核人与申请人须不同"))
              (json:extend-object qa [reviewer reviewer] [reviewed_ms (erlang:now)]))]
           [,_ (error 'studio "验收已失效，请重新申请")])))
     (when production? (commissioning-review project m obj (erlang:now)))
     (cond
-      [(and (or (car suite) (and (factory? m) (pair? (factory-apps m)))) (not gate))
+      [(and (or (car suite) assured? (and (factory? m) (pair? (factory-apps m)))) (not gate))
        (error 'studio "需要回归验收及独立复核")]
       [(or gate (and (factory? m) (exists (lambda (c) (json:ref c 'expect #f)) (cdr suite))))
        (let ([qa (if gate (approve) (qualify! db project obj m control))])

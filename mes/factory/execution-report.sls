@@ -1,7 +1,7 @@
 (library (mes factory execution-report)
   (export attach-execution)
   (import (mes factory documents) (mes factory nonconformance) (mes factory workflow) (chezscheme) (swish json) (mes factory model)
-          (mes factory resources) (mes factory recovery) (mes factory lineage) (mes factory domain))
+          (mes factory resources) (mes factory recovery) (mes factory lineage) (mes factory domain) (mes factory assurance-state))
 
   (define (object x)
     (let ([out (json:make-object)])
@@ -9,7 +9,7 @@
         (lambda (p)
           (json:set! out (car p)
             (case (car p)
-              [(lines cells header entries results related receipts proofs actions blocks graph routes items case_log readings panels tasks parts history rechecks options settings stages outcomes deadlines) (map object (cdr p))]
+              [(lines cells header entries results related receipts proofs actions blocks graph routes items case_log readings panels tasks parts process_inputs history rechecks options settings stages outcomes deadlines) (map object (cdr p))]
               [(page selected) (object (cdr p))]
               [else (cdr p)])))
         x)
@@ -17,7 +17,12 @@
   (define (attach-execution f s obj)
     (define (items k) (reverse (get s k)))
     (define (unit u)
-      (define holds (unit-reasons s u))
+      (define holds (append (unit-reasons s u)
+        (map (lambda (q) (get q 'id))
+             (filter (lambda (q)
+                       (let ([s (put s 'quality-issues (list q))])
+                         (or (issue-blocker s 'unit (get u 'id) #f) (issue-blocker s 'lot (get u 'lot) #f)
+                             (job-issue-blocker s (get u 'order) #f)))) (get s 'quality-issues)))))
       (json:extend-object (object u)
         [holds holds]
         [held (and (not (get u 'scrapped)) (or (get u 'needs_check) (pair? holds)))]))

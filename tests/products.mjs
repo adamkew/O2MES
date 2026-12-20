@@ -216,6 +216,8 @@ try{
   await runtime.locator('.job-history[data-job="J2"]').waitFor()
   assert.equal(await runtime.locator('.job-history tbody tr').count(),0)
   assert.doesNotMatch(await runtime.locator('.job-history').innerText(),/10001/)
+  await runtime.locator('[data-tab-name=history]').click()
+  assert.equal(await runtime.locator('[data-pick=job]').inputValue(),'J2')
   await runtime.reload()
   await runtime.locator('.job-history[data-job="J2"]').waitFor()
   await pick.selectOption('J1')

@@ -3,10 +3,10 @@
   (import (chezscheme) (swish db) (swish json)
           (only (swish erlang) erlang:now match)
           (only (swish io) path-combine)
-          (mes derivation) (mes governance) (mes metamodel) (mes representation) (mes protocol)
+          (mes derivation) (mes governance) (mes enterprise) (mes space-library) (mes unit-library) (mes metamodel) (mes representation) (mes protocol)
           (only (mes shadow run) shadow-catalog) (mes calendar) (mes projects) (mes workbench) (mes production)
           (mes shadow evidence) (mes shadow experiment)
-          (only (mes factory model) factory-schema)
+          (only (mes factory model) factory-schema factory?)
           (mes factory standard-work)
           (only (mes factory service) factory-study))
 
@@ -149,7 +149,7 @@
         (writer
           (if (equal? id "default") msg
               (list 'project id (field project 'initial) (field project 'script) msg))))
-      (define (deployment obj command)
+      (define (deployment obj command model)
         (define pin?
           (case (string->symbol (json:ref obj 'wip "block"))
             [(pin) #t] [(block) #f]
@@ -157,13 +157,16 @@
         (define (commit! journal activate!)
           (with-project-generation index project
             (lambda ()
+              (when (factory? model) (enterprise-check! index model #t))
               ;; The independent index is also the recovery inventory. A
               ;; crash between commits is detected before admitting input.
               (when production?
                 (execute "INSERT INTO commissions(project,revision,journal,gate) VALUES(?,?,?,?)"
                          id (+ 1 (field obj 'expected)) journal (field obj 'gate)))
               (activate!))))
-        (control (append command (list pin? commit!))))
+        (let ([result (control (append command (list pin? commit!)))])
+          (when (field result 'ok) (sync-enterprise! index project control))
+          result))
       (define (release-input obj)
         (if (hashtable-contains? obj 'target)
             (let ([run (control (list 'archive (field obj 'target)))])
@@ -180,12 +183,18 @@
           [(GET)
            (cond
              [(equal? path "/api/workspace") (workspace)]
+             [(and (not production?) (equal? family "factory") (equal? path "/api/space-templates"))
+              (space-catalog index project)]
+             [(and (not production?) (equal? family "factory") (equal? path "/api/unit-assets"))
+              (unit-catalog index project)]
              [(equal? path "/api/releases") (control '(releases))]
              [(equal? path "/api/active") (control '(active))]
              [(and (> (string-length path) 14) (equal? (substring path 0 14) "/api/releases/"))
               (control (list 'archive (string->number (substring path 14 (string-length path)))))]
              [(equal? path "/api/routes") (route-options project)]
              [(equal? path "/api/standards") (standard-index project)]
+             [(equal? path "/api/engineering-changes") (engineering-index index project control)]
+             [(equal? path "/api/enterprise-standards") (enterprise-index index project)]
              [(equal? path "/api/standards/active")
               (unless (equal? family "factory") (error 'studio "工序标准只适用于工厂项目"))
               (let ([active (control '(active))])
@@ -202,6 +211,12 @@
               (shadow-evidence (or (getenv "O2MES_SHADOW_DIR") ".runtime/shadow") (parse-json body))]
              [(and (not production?) (equal? path "/api/validation"))
               (validate-variant project (control '(active)) (parse-json body))]
+             [(and (not production?) (equal? family "factory") (equal? path "/api/space-templates"))
+              (capture-space! index project (parse-json body))]
+             [(and (not production?) (equal? family "factory") (equal? path "/api/unit-assets"))
+              (capture-unit! index project (parse-json body))]
+             [(and (not production?) (equal? family "factory") (equal? path "/api/unit-assets/prepare"))
+              (prepare-unit index project (parse-json body))]
              [(equal? path "/api/derive")
               (let ([obj (parse-json body)])
                 (let-values ([(m cases trace) (derive-factory project (field obj 'name) (field obj 'derive))])
@@ -216,6 +231,7 @@
                   (read-scenario-port (open-input-string (field obj 'scenario)) "scenario") (field obj 'asset)))]
              [(equal? path "/api/compile") (compile-request project (parse-json body))]
              [(equal? path "/api/standards") (trial-standard project (parse-json body))]
+             [(equal? path "/api/enterprise-standards") (enterprise-command index project (parse-json body))]
              [(equal? path "/api/standards/upgrade") (trial-upgrade project (parse-json body))]
              [(equal? path "/api/standards/application") (trial-application project (parse-json body))]
              [(equal? path "/api/standards/review") (trial-review project (parse-json body))]
@@ -223,7 +239,9 @@
              [(equal? path "/api/standards/compose") (trial-action project (parse-json body))]
              [(equal? path "/api/preview")
               (let ([obj (parse-json body)])
-                (project-preview "" ":memory:" (read-input obj 'source) (preview-script obj) #f))]
+                (if (hashtable-contains? obj 'through_ms)
+                    (project-preview-through (read-input obj 'source) (field obj 'scenario) (field obj 'through_ms))
+                    (project-preview "" ":memory:" (read-input obj 'source) (preview-script obj) #f)))]
              [(equal? path "/api/validate")
               (let ([obj (parse-json body)])
                 (project-check (read-input obj 'source) (field obj 'scenario)
@@ -240,11 +258,11 @@
                 (when (hashtable-contains? obj 'target) (error 'studio "发布不接受回滚目标"))
                 (when (field report 'publishable)
                   (release-evidence! index project obj model control report))
-                (deployment obj (list 'publish (field obj 'expected) model script (field obj 'note) report)))]
+                (deployment obj (list 'publish (field obj 'expected) model script (field obj 'note) report) model))]
              [(equal? path "/api/rollback")
               (let* ([obj (parse-json body)] [m (release-input obj)]
                      [report (release-evidence! index project obj m control (json:make-object))])
-                (deployment obj (list 'rollback (field obj 'expected) (field obj 'target) (field obj 'note) report)))]
+                (deployment obj (list 'rollback (field obj 'expected) (field obj 'target) (field obj 'note) report) m))]
              [(equal? path "/api/forecast")
               (let ([reply (control (list 'forecast (parse-json body)))])
                 (if (procedure? reply) (reply) reply))]
@@ -255,6 +273,7 @@
           [else (json-error "unsupported method")]))
     (init-projects! index m scenario)
     (init-gates! index)
+    (unless production? (init-space-library! index) (init-unit-library! index))
     (when production?
       (let ([rows (transaction index
                     (execute "CREATE TABLE IF NOT EXISTS commissions(

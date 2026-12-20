@@ -33,7 +33,7 @@ try {
   await mkdir('test-results',{recursive:true})
   const check=n=>!process.argv[2]||Number(process.argv[2])===n
   const open=async id=>{
-    await page.goto(origin+'/?project='+id)
+    await page.goto(origin+'/?project='+id+'&view=bom')
     await wait('.fac-graph .x6-node')
   }
   const choose=(a,k)=>click(`[data-act="${a}"][data-arg="${k}"]:visible`)

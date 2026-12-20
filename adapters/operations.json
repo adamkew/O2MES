@@ -1,16 +1,16 @@
 {
   "areas": {
-    "production": {"name":"生产管理", "home":"operator",
-      "indicators":{"jobs":"工单","completed":"已完成","wip":"在制批次","dispatches":"活动派工"}},
-    "quality": {"name":"质量管理", "home":"inspector",
-      "indicators":{"readings":"实测记录","out_of_spec":"超差记录","decisions":"处置次数","open_cases":"未结召回"}},
-    "inventory": {"name":"库存管理", "home":"warehouse",
-      "indicators":{"lots":"实物批","held":"隔离批","shortages":"缺料种类","pending_counts":"待复核盘差"}},
-    "maintenance": {"name":"维护管理", "home":"maintenance",
-      "indicators":{"outstanding":"未结维修","review":"待验收","closed":"已验收","offline":"离线资源"}}
+    "production": {"name":"生产管理","home":"operator","indicators":{"jobs":"工单","completed":"已完成","wip":"在制批次","dispatches":"活动派工"}},
+    "quality": {"name":"质量管理","home":"inspector","indicators":{"readings":"实测记录","out_of_spec":"超差记录","decisions":"处置次数","open_cases":"未结召回"}},
+    "inventory": {"name":"库存管理","home":"warehouse","indicators":{"lots":"实物批","held":"隔离批","shortages":"缺料种类","pending_counts":"待复核盘差"}},
+    "maintenance": {"name":"维护管理","home":"maintenance","indicators":{"outstanding":"未结维修","review":"待验收","closed":"已验收","offline":"离线资源"}}
   },
   "orderChanges": ["cancel-job","short-close-job","resize-job","reprioritize-job","makeup-job"],
-  "startHints": {"confirmed":"派工后待接单，再确认开工","direct":"派工后自动开工","standard":"按工序要求执行"},
+  "startHints": {
+    "confirmed": "派工后待接单，再确认开工",
+    "direct": "派工后自动开工",
+    "standard": "按工序要求执行"
+  },
   "attention": [
     ["delivery","overdue","逾期未覆盖工单","planner"],
     ["delivery","disputed","派工待核实或审批","planner"],
@@ -25,6 +25,17 @@
   ],
   "actions": {
     "schedule-job": {"label":"接收计划","tone":"primary","receipt":"计划已接收","target":2},
+    "receive-material": {"label":"登记待检来料","tone":"normal","receipt":"登记待检来料已记录","target":1},
+    "inspect-material": {"label":"登记来料实测","tone":"normal","receipt":"登记来料实测已记录","target":1},
+    "release-material": {"label":"独立处置来料","tone":"normal","receipt":"独立处置来料已记录","target":1},
+    "return-material": {"label":"拒收退供","tone":"normal","receipt":"拒收退供已记录","target":1},
+    "authorize-job": {"label":"批准工单准入","tone":"normal","receipt":"批准工单准入已记录","target":1},
+    "authorize-rework": {"label":"复核返工用料","tone":"normal","receipt":"复核返工用料已记录","target":1},
+    "deliver-rework": {"label":"实点配送返工料","tone":"normal","receipt":"实点配送返工料已记录","target":1},
+    "consume-rework": {"label":"确认返工实耗","tone":"normal","receipt":"确认返工实耗已记录","target":1},
+    "return-rework": {"label":"退回返工余料","tone":"normal","receipt":"退回返工余料已记录","target":1},
+    "receive-output": {"label":"实点接收入库","tone":"normal","receipt":"实点接收入库已记录","target":1},
+    "reconcile-job": {"label":"核对并关闭工单","tone":"normal","receipt":"核对并关闭工单已记录","target":1},
     "release-job": {"label":"投放工单","tone":"primary","receipt":"工单已投放","target":1},
     "hold-job": {"label":"挂起","tone":"danger","receipt":"挂起已确认","target":1},
     "resume-job": {"label":"恢复作业","tone":"normal","receipt":"恢复作业已确认","target":1},
@@ -100,16 +111,32 @@
     "activate": {"label":"切换工艺","tone":"normal","receipt":"切换工艺已确认","target":1},
     "tick": {"label":"核对时限","tone":"normal","receipt":"时限已核对","target":0},
     "confirm-arrival": {"label":"确认到站","tone":"normal","receipt":"确认到站已确认","target":1},
-    "reject-first": {"label":"首件不合格","tone":"danger","receipt":"首件不合格已确认","target":1}
+    "reject-first": {"label":"首件不合格","tone":"danger","receipt":"首件不合格已确认","target":1},
+    "reopen-quality": {"label":"重新调查","tone":"normal","receipt":"已退回调查，须重新独立审批","target":1},
+    "open-quality": {"label":"登记质量问题","tone":"normal","receipt":"登记质量问题已记录","target":1},
+    "investigate-quality": {"label":"调查与处置建议","tone":"normal","receipt":"调查与处置建议已记录","target":1},
+    "review-quality": {"label":"独立审批处置","tone":"normal","receipt":"独立审批处置已记录","target":1},
+    "verify-quality": {"label":"核验并结案","tone":"normal","receipt":"核验并结案已记录","target":1},
+    "open-capa": {"label":"建立CAPA","tone":"normal","receipt":"建立CAPA已记录","target":1},
+    "amend-capa": {"label":"调整CAPA计划","tone":"normal","receipt":"调整CAPA计划已记录","target":1},
+    "plan-capa-task": {"label":"编制纠正预防任务","tone":"normal","receipt":"编制纠正预防任务已记录","target":1},
+    "review-capa": {"label":"审批CAPA计划","tone":"normal","receipt":"审批CAPA计划已记录","target":1},
+    "complete-capa-task": {"label":"记录措施执行","tone":"normal","receipt":"记录措施执行已记录","target":1},
+    "verify-capa": {"label":"验证措施效果","tone":"normal","receipt":"验证措施效果已记录","target":1},
+    "open-calibration": {"label":"登记校准","tone":"normal","receipt":"登记校准已记录","target":1},
+    "record-calibration": {"label":"录入校准实测","tone":"normal","receipt":"录入校准实测已记录","target":1},
+    "review-calibration": {"label":"独立批准校准","tone":"normal","receipt":"独立批准校准已记录","target":1},
+    "ack-instruction": {"label":"确认作业指导步骤","tone":"normal","receipt":"确认作业指导步骤已记录","target":1},
+    "execute-quality": {"label":"执行处置","tone":"primary","receipt":"已重新派发复检或返工","target":1}
   },
   "roles": {
-    "operator": {"name":"操作工", "title":"工位任务", "areas":["production","inventory","quality"], "commands":["release-job","correct","confirm-part","remove-part","replace-part"]},
-    "leader": {"name":"班组长", "title":"班组派工", "areas":["production","maintenance"], "commands":["release-job","hold-job","resume-job","split","absent"]},
-    "planner": {"name":"计划员", "title":"计划与调度", "areas":["production","inventory","maintenance"], "commands":["correct-first","release-job","hold-job","resume-job","verify","confirm-wip","approve-recovery","clear-wait","step-choice","move-next","withdraw-dispatch","settle-kit","split","absent","restore","verify-repair"]},
-    "inspector": {"name":"质检员", "title":"检验与处置", "areas":["quality","maintenance","inventory"], "commands":["measure","disposition","reading","quality","signal","verify-repair","recall","isolate","investigate","recheck","close-case","scrap-unit","approve-substitute"]},
-    "warehouse": {"name":"仓管员", "title":"收发与盘点", "areas":["inventory"], "commands":["prepare-kit","deliver-input","exchange-input","return-input","receive","issue","return","count-stock","reconcile","move-stock"]},
-    "maintenance": {"name":"设备人员", "title":"设备维修", "areas":["maintenance"], "commands":["open-repair","start-repair","finish-repair","maintenance","restore","fault"]},
-    "supervisor": {"name":"车间主任", "title":"车间生产看板", "areas":["production","quality","inventory","maintenance"], "commands":[]},
-    "manager": {"name":"工厂管理者", "title":"工厂运营驾驶舱", "areas":["production","quality","inventory","maintenance"], "commands":[]}
+    "operator": {"name":"操作工","title":"工位任务","areas":["production","inventory","quality"],"commands":["release-job","correct","confirm-part","remove-part","replace-part","consume-rework","complete-capa-task"]},
+    "leader": {"name":"班组长","title":"班组派工","areas":["production","maintenance"],"commands":["release-job","hold-job","resume-job","split","absent","complete-capa-task"]},
+    "planner": {"name":"计划员","title":"计划与调度","areas":["production","inventory","maintenance"],"commands":["correct-first","release-job","hold-job","resume-job","verify","confirm-wip","approve-recovery","clear-wait","step-choice","move-next","withdraw-dispatch","settle-kit","split","absent","restore","verify-repair","authorize-job","authorize-rework","release-material","reconcile-job","review-quality","verify-quality","review-capa","verify-capa","review-calibration","complete-capa-task"]},
+    "inspector": {"name":"质检员","title":"检验与处置","areas":["quality","maintenance","inventory"],"commands":["reopen-quality","measure","disposition","reading","quality","signal","verify-repair","recall","isolate","investigate","recheck","close-case","scrap-unit","approve-substitute","inspect-material","release-material","open-quality","investigate-quality","open-capa","amend-capa","plan-capa-task","open-calibration","record-calibration","review-quality","verify-quality","review-capa","verify-capa","review-calibration","complete-capa-task","execute-quality"]},
+    "warehouse": {"name":"仓管员","title":"收发与盘点","areas":["inventory"],"commands":["prepare-kit","deliver-input","exchange-input","return-input","receive","issue","return","count-stock","reconcile","move-stock","receive-material","return-material","deliver-rework","return-rework","receive-output","complete-capa-task"]},
+    "maintenance": {"name":"设备人员","title":"设备维修","areas":["maintenance"],"commands":["open-repair","start-repair","finish-repair","maintenance","restore","fault","open-calibration","record-calibration","complete-capa-task"]},
+    "supervisor": {"name":"车间主任","title":"车间生产看板","areas":["production","quality","inventory","maintenance"],"commands":[]},
+    "manager": {"name":"工厂管理者","title":"工厂运营驾驶舱","areas":["production","quality","inventory","maintenance"],"commands":[]}
   }
 }

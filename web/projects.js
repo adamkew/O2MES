@@ -53,7 +53,7 @@ export async function request(path,body,callback){
 function enter(id) {
   const url=new URL(location.href)
   url.hash=''
-  for(const name of ['view','job','shadow','check','source','at','record','generation','machine','page','focus'])url.searchParams.delete(name)
+  for(const name of ['view','panel','through','job','shadow','check','source','at','record','generation','machine','page','focus'])url.searchParams.delete(name)
   url.searchParams.set('project',id)
   if(url.href===location.href)location.reload()
   else location.assign(url)

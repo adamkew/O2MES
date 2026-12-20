@@ -42,6 +42,17 @@
         (when (and bind (equal? primary pool) (member role '("machine" "skill")))
           (check (qualified? role a) "派工不满足工艺能力或人员资质" role id))))
     (for-each verify-assignment assignments)
+    ;; Check the actual machine independently against the authored links,
+    ;; not only the compiled candidate filter used by the scheduler.
+    (for-each
+      (lambda (call)
+        (when (equal? (cadddr call) (cadr recipe))
+          (let ([link (find (lambda (x) (equal? (caddr x) (cadr op))) (rows 'unit-link (cddddr call)))])
+            (when link
+              (let* ([instance (named 'unit-instance (caddr call))]
+                     [asset (find (lambda (x) (equal? (cadr x) (cadr link))) (list-tail instance 6))])
+                (check (and asset (equal? (caddr asset) (list-ref e 4))) "单元设备与设计绑定不符" (cadr call)))))))
+      (factory-unit-calls f))
     (check (<= 1 (list-ref e 6) (list-ref op 5)) "派工超出工序容量")
     bind)
 

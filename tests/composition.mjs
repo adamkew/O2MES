@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {mkdtemp,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {createInterface} from 'node:readline'
+import {chromium} from 'playwright-core'
+
+const dir=await mkdtemp(join(tmpdir(),'o2mes-composition-'))
+const proc=spawn('./bin/studio',['0','0',dir],{stdio:['ignore','pipe','inherit']})
+let browser,page
+try{
+  const [line]=await once(createInterface({input:proc.stdout}),'line',{signal:AbortSignal.timeout(25000)})
+  const root=`http://127.0.0.1:${JSON.parse(line).port}`
+  browser=await chromium.launch(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{channel:'chrome'})
+  page=await browser.newPage({viewport:{width:1440,height:900}})
+  page.setDefaultTimeout(12000)
+  const errors=[],writes=[]
+  page.on('pageerror',e=>{errors.push(e);console.error(e)})
+  page.on('request',r=>{if(r.url().endsWith('/draft'))writes.push(r.postDataJSON())})
+  const get=async path=>(await page.request.get(root+'/api/projects/lydia/'+path)).json()
+  const el=s=>page.locator(s),click=s=>el(s).click(),btn=k=>el(`[data-cm="${k}"]`),act=k=>btn(k).click()
+  const field=k=>el(`.cm [name="${k}"]`),pick=k=>el(`[data-cm-op="${k}"]`)
+  const fill=async values=>{for(const [key,value] of Object.entries(values))await field(key).fill(String(value))}
+  const choose=(key,value)=>field(key).selectOption(value)
+  const save=el('#modal-form [type=submit]'),message=el('.cm [role=status]')
+  const snap=async name=>{if(process.env.COMPOSE_SHOTS)await page.screenshot({path:join(process.env.COMPOSE_SHOTS,name+'.png')})}
+  async function preview(reject=false){
+    const result=page.waitForResponse(r=>r.url().endsWith('/preview')||r.url().endsWith('/compile')&&r.status()>=400)
+    await act('preview')
+    const r=await (await result).json()
+    await page.waitForSelector('.cm:not([inert])')
+    assert.equal(r.ok,!reject,r.error)
+    return r
+  }
+  await page.goto(root+'/?project=lydia&product=studio')
+  await el('[data-search]').fill('整车合装')
+  await el('.wb-tree [data-object]').filter({hasText:'整车合装'}).click()
+  await click('.wb [data-task=composition]');await pick('整车合装').waitFor()
+  assert.equal(await field('selected').inputValue(),'整车合装')
+  const original=await get('workspace')
+  assert.equal(await save.isDisabled(),true)
+  await snap('composer')
+  const station=el('[data-template=station]')
+  await station.dragTo(pick('整车合装'))
+  assert.equal(await field('parent').inputValue(),'整车装配线')
+  await fill({name:'装配复核',prefix:'GA-01',serial:'SIM-CHECK',cycle:3});await act('accept')
+  assert.match(await message.innerText(),/重复/)
+  await fill({prefix:'CK-02'});await snap('station');await act('accept')
+  assert.equal(await el('.cm-graph .x6-node').count(),7)
+  await act('undo');assert.equal(await el('.cm-graph .x6-node').count(),6)
+  await act('redo')
+  // A branch skipping a mandatory material gate is rejected by the compiler.
+  await pick('白车身焊装').click();await act('branch');await pick('整车合装').click();await act('accept')
+  await preview(true);assert.match(await message.innerText(),/条件分支/);assert.ok(await save.isDisabled());await act('undo')
+  await pick('整车合装').click();await act('branch');await pick('前照灯调整').click();await act('accept')
+  const skipped=await preview()
+  assert.ok(skipped.events.some(e=>e.event[0]==='routed'&&e.event[3]==='前照灯调整'))
+  assert.ok(!skipped.events.some(e=>e.event[0]==='dispatched'&&e.event[3]==='装配复核'))
+  await snap('branch');await act('undo');assert.ok(await save.isDisabled())
+  await pick('下线终检').click();await act('rework');await fill({limit:2});await act('accept')
+  await pick('装配复核').click();await act('params');await fill({cycle:200});await act('accept')
+  await preview(true);assert.ok(await save.isDisabled());await act('undo')
+  const trial=await preview()
+  assert.ok(trial.status.fulfilled);assert.equal(trial.events.length,104)
+  const task=trial.events.find(e=>e.event[0]==='dispatched'&&e.event[3]==='装配复核')
+  assert.equal(task.time_ms,843);assert.equal(task.event[4],'CK-02')
+  assert.match(await el('.cm-evidence').innerText(),/CK-02/)
+  assert.equal(writes.length,0);assert.equal((await get('workspace')).source,original.source)
+  await snap('trial')
+  await save.evaluate(button=>{button.click();button.click()})
+  await el('#dialog').waitFor({state:'hidden'})
+  assert.equal(writes.length,1);assert.equal(writes[0].source,trial.source)
+  const saved=await get('workspace'),m=saved.model
+  assert.equal(saved.source,trial.source)
+  assert.deepEqual(m.recipes[0].steps.map(o=>o.id).slice(3),['整车合装','装配复核','前照灯调整','下线终检'])
+  assert.equal(m.recipes[0].steps.at(-1).limit,2)
+  assert.equal(m.operations[0].physicalAssets.find(p=>p.equipment==='CK-02').serial,'SIM-CHECK')
+  assert.equal(m.layouts[0].machines.find(o=>o.asset==='CK-02').twins[0].profile,'bench-v1')
+  assert.equal(m.assets.find(a=>a.id==='CK-02').place,'CK-02站')
+  assert.equal((await get('active')).revision,1);assert.deepEqual((await get('runs')).runs,[])
+  await click('.wb [data-task=locate-layout]');await el('.plan-item[aria-label="CK-02"]').waitFor()
+  await click('[data-act=undo]');await el('[data-act=undo]:disabled').waitFor()
+  assert.equal((await get('workspace')).source,original.source)
+  console.log('Lydia: rejected duplicates and invalid timing, conditional skip, rework limit, real dispatch, one draft + undo OK')
+  await click('.plan-editor [data-act=composition]');await click('[data-template=line]')
+  await choose('position','resource');assert.ok(await field('cycle').isHidden())
+  await choose('parent','总装车间');await fill({prefix:'LAB',serial:'SIM-LAB'});await act('accept')
+  await click('[data-template=lane]');await choose('origin','LAB-1');await choose('destination','LAB-2')
+  await fill({name:'LAB-MOVE'});await choose('enabled','on');await act('accept')
+  await preview(true);assert.match(await message.innerText(),/相邻工序/);await act('undo')
+  await click('[data-template=lane]');await choose('origin','LAB-1');await choose('destination','LAB-2')
+  await fill({name:'LAB-MOVE'});await act('accept')
+  const built=await preview();assert.equal(built.model.layouts[0].lanes[0].enabled,'off')
+  assert.deepEqual(built.model.recipes,original.model.recipes);assert.deepEqual(built.events,original.events)
+  await pick('整车合装').click();await click('[data-template=step]');await choose('pool','LAB-1能力')
+  await fill({name:'单元复核',cycle:2});await act('accept')
+  const reused=await preview();assert.ok(reused.events.some(e=>e.event[0]==='dispatched'&&e.event[4]==='LAB-1'))
+  assert.equal(writes.length,2)
+  page.once('dialog',d=>d.accept());await page.keyboard.press('Escape');await el('#dialog').waitFor({state:'hidden'})
+  console.log('Lydia: standalone two-station line + lane, unchanged route and events, subsequent pool reuse OK')
+
+  await page.goto(root+'/?project=factory&view=bom')
+  await click('#fac-route [data-act=composition]');await choose('recipe','法兰-A')
+  await click('[data-template=lane]');await choose('origin','SAW-2');await choose('destination','CNC-1')
+  await fill({name:'LAB-MOVE'});await choose('enabled','on');await act('accept')
+  const moved=await preview()
+  for(const event of ['departed','arrived'])assert.ok(moved.events.some(e=>e.event[0]===event&&e.event.includes('LAB-MOVE')))
+  await act('undo')
+  for(const name of ['第一路','第二路']){
+    await click('[data-template=step]');await fill({name,cycle:1});await choose('pool','加工中心');await choose('skill','数控工');await act('accept')
+  }
+  await pick('钢板下料').click();await act('parallel')
+  await choose('join','钻孔');await pick('第二路').click();await pick('铣端面').click()
+  assert.equal(await field('join').inputValue(),'铣端面');await act('accept')
+  const parallel=await preview()
+  const tasks=parallel.events.map(e=>e.event).filter(e=>e[0]==='dispatched'&&['第一路','第二路'].includes(e[3]))
+  const joined=parallel.events.map(e=>e.event).filter(e=>e[0]==='joined'&&tasks.some(t=>t[1]===e[1]))
+  assert.ok(tasks.length>=2&&tasks.every(e=>e[6]===5))
+  assert.equal(joined.length,tasks.length)
+  for(const id of new Set(joined.map(e=>e[2])))assert.equal(joined.filter(e=>e[2]===id).reduce((n,e)=>n+e[3],0),10)
+  await snap('parallel');assert.equal(writes.length,2)
+  page.once('dialog',d=>d.accept());await page.keyboard.press('Escape');await el('#dialog').waitFor({state:'hidden'})
+  console.log('Factory: split and join',tasks.length,'half-lots, preserving 10 units per merged lot; discarded without write')
+  const empty=await (await page.request.post(root+'/api/projects',{data:{name:'无工单的设计草稿',source:original.source,
+    cases:[{id:'empty',title:'空工单',scenario:'(scenario)'}],selected:'empty'}})).json()
+  assert.ok(empty.ok,empty.error)
+  await page.goto(root+'/?project='+empty.id+'&view=layout')
+  await click('.plan-editor [data-act=composition]');await act('params');await fill({cycle:123});await act('accept')
+  assert.equal((await preview()).status.fulfilled,false)
+  await act('params');await act('cancel');assert.match(await message.innerText(),/未全部履约/)
+  assert.equal(await save.innerText(),'保存未履约草稿')
+  let warning='';page.once('dialog',d=>{warning=d.message();return d.dismiss()});await save.click()
+  assert.match(warning,/未全部履约/);assert.equal(writes.length,2)
+  assert.deepEqual(errors,[])
+  console.log('Unfulfilled trial stays visibly marked after cancel; refusing draft confirmation writes nothing')
+}finally{
+  await browser?.close();if(proc.exitCode===null){proc.kill();await once(proc,'exit')}
+  await rm(dir,{recursive:true,force:true})
+}
