@@ -1,8 +1,11 @@
 (library (mes factory data)
-  (export require! total get put row rows)
+  (export require! total get put row rows source-asset-kind gauge-asset?)
   (import (chezscheme))
   (define (require! ok . detail)
     (unless ok (apply error 'factory (car detail) (cdr detail))))
+  (define (source-asset-kind named id)
+    (caddr (named 'pool (caddr (named 'asset id)))))
+  (define (gauge-asset? named id) (equal? "machine" (source-asset-kind named id)))
   (define (total quantities) (fold-left + 0 quantities))
   ;; Immutable projections. Missing keys are errors, never zeroes.
   (define (get obj key)

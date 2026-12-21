@@ -1,5 +1,5 @@
 ;; One language for the factory, its operations and execution contracts.
-(metamodel factory 24
+(metamodel factory 27
   (entity factory "制造工厂"
     (field name "工厂" id)
     (field version "模型版本" (integer 1 2147483647))
@@ -230,7 +230,12 @@
     (field kind "类别" (ref "buy" "make" "finish"))
     (field bin "库位" (ref place))
     (field lot "转移批量" (integer 1 1000000))
-    (contains bom need 0 *))
+    (contains bom need 0 *)
+    (contains fixedYields fixed-yield 0 1))
+  (entity fixed-yield "固定板位产出"
+    (field carrier "整拼来料（按有效位计）" (ref part)) (field step "分离工序" text)
+    (contains sites yield-site 2 64))
+  (entity yield-site "载体固定坐标" (field id "坐标" id))
   (entity need "单位用量"
     (field part "子件" (ref part))
     (field qty "数量" (integer 1 1000000)))
@@ -275,7 +280,11 @@
     (contains identities identify 0 1)
     (contains feeds feed 0 *)
     (contains doses dose 0 *)
+    (contains selections fit-spec 0 1)
     (contains handoffs handoff 0 1)
+    (contains outsideProcesses outside-process 0 1)
+    (contains gearTrains gear-train 0 1)
+    (contains continuities continuity 0 1)
     (contains programs program 0 1)
     (contains qualityBindings quality-rule 0 1)
     (contains applicationBindings use-application 0 1)
@@ -379,6 +388,32 @@
     (field part "BOM 行" (ref part))
     (field qty "每件本次用量" (integer 1 1000000))
     (field timing "实耗时点" (ref "begin" "scan" "manual" "finish")))
+  (entity fit-spec "实测选配"
+    (field id "选配规范" id) (field revision "规范版次" (integer 1 2147483647))
+    (field unit "统一单位" text) (field offset "常数项" (integer -2147483648 2147483647))
+    (field lower "下限" (integer -2147483648 2147483647)) (field upper "上限" (integer -2147483648 2147483647))
+    (contains terms fit-term 2 4))
+  (entity fit-term "选配依据"
+    (field part "投料" (ref part)) (field mode "取值口径" (ref "unit" "single-lot"))
+    (field step "来源工序（来料填 -）" text) (field feature "特性" text)
+    (field revision "测量规范或来料计划版次" (integer 1 2147483647))
+    (field coefficient "系数" (integer -10000 10000)))
+  (entity outside-process "单件委外协议"
+    (field id "协议" id) (field revision "版次" (integer 1 2147483647)) (field supplier "供应方" text))
+  (entity gear-train "平行轴外啮合传动链"
+    (field id "设计" id) (field revision "版次" (integer 1 2147483647)) (field ratio "速比特性（千分值）" text)
+    (contains meshes gear-mesh 1 8))
+  (entity gear-mesh "斜齿轮副"
+    (field driver "主动件工艺" (ref recipe)) (field driven "从动件工艺" (ref recipe))
+    (field teethSum "设计齿数和" (integer 2 2147483647))
+    (field driverCount "主动齿数规范" text) (field driverHand "主动旋向规范" text)
+    (field drivenCount "从动齿数规范" text) (field drivenHand "从动旋向规范" text))
+  (entity continuity "无源通断网络（插合面）"
+    (field id "配置" id) (field revision "版次" (integer 1 2147483647)) (field gauge "通断仪" (ref asset))
+    (field programCode "测试程序" text) (field programRevision "程序版次" (integer 1 2147483647))
+    (field fixture "夹具能力" (ref pool)) (field pinCount "图纸测点数" (integer 2 32))
+    (contains pins net-pin 2 32))
+  (entity net-pin "连接器腔位" (field id "实例与孔位" id) (field net "电气网络" text))
   (entity handoff "出站后转序"
     (field mode "转序确认" (ref "manual")))
   (entity program "批准设备程序"

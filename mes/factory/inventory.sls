@@ -1,5 +1,5 @@
 (library (mes factory inventory)
-  (export opening-stock free-stock balance kit-shortages pick-kit replace-slice reserve-components
+  (export opening-stock free-stock balance kit-shortages pick-kit pick-specified replace-slice reserve-components
           restore-kit add-stock hold-stock release-reservations expired? next-expiry substitute-kit take-released)
   (import (chezscheme) (mes factory model) (only (mes metamodel) valid-id?))
 
@@ -31,10 +31,18 @@
     (map (lambda (b) (if (equal? lot (get b 'lot)) (put b 'held #t) b)) stock))
   (define (balance stock sku)
     (total (map (lambda (b) (if (equal? sku (get b 'sku)) (get b 'qty) 0)) stock)))
-  (define (eligible? b sku owner)
+  (define (released? b sku owner)
     (and (equal? "released" (get b 'quality)) (not (and (assq 'expired b) (get b 'expired)))
-         (not (get b 'held)) (not (get b 'assurance-held)) (not (get b 'away)) (positive? (get b 'qty)) (equal? sku (get b 'sku))
-         (equal? owner (get b 'owner))))
+         (not (get b 'held)) (not (get b 'assurance-held)) (not (get b 'away))
+         (equal? sku (get b 'sku)) (equal? owner (get b 'owner))))
+  (define (eligible? b sku owner)
+    (and (positive? (get b 'qty)) (released? b sku owner)))
+  ;; One source per feed. Rechecking an issued slice must not require a
+  ;; second free quantity, but must still use the current bucket's holds.
+  (define (pick-specified stock source sku owner qty issued?)
+    (define b (find (lambda (x) (and (equal? source (get x 'lot)) (released? x sku owner))) stock))
+    (require! (and b (or issued? (>= (get b 'qty) qty))) "选配来源不可用、归属不符或单批数量不足" source)
+    (values (if issued? stock (subst-balance stock b (- (get b 'qty) qty))) (put b 'qty qty)))
   (define (free-stock stock sku owner)
     (total (map (lambda (b) (if (eligible? b sku owner) (get b 'qty) 0)) stock)))
   (define (kit f p qty owner)

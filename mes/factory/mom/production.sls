@@ -141,7 +141,7 @@
   (define (untouched? s lot)
     (and (not (unit-visit lot)) (eq? 'waiting (get lot 'phase)) (not (eq? 'consumed (get lot 'picked)))
          (zero? (get lot 'index)) (null? (lot-labels lot))
-         (not (and (pair? (get lot 'picked)) (exists (lambda (b) (assq 'ticket b)) (get lot 'picked))))
+         (not (and (pair? (get lot 'picked)) (exists (lambda (b) (or (assq 'ticket b) (assq 'selection b))) (get lot 'picked))))
          (not (and (assq 'charged lot) (pair? (get lot 'charged))))
          (not (and (assq 'uid lot) (not (equal? "" (get lot 'uid)))))
          (not (member (get lot 'id) (get s 'recalls)))))
@@ -229,7 +229,10 @@
     (and r (equal? "pending" (get r 'state)) (null? (cdr (get r 'members)))
          (let* ([id (car (get r 'members))] [lot (lot-of s id)]
                 [bom (part-bom (product f (get lot 'sku)))])
-           (and (not (operation-kit (op-of f lot))) (zero? (get lot 'index)) (null? (get lot 'retry))
+           ;; A consumed carrier is indivisible. Ordinary kit settlement
+           ;; cannot recreate any of its sites as raw material.
+           (and (not (assq 'fixed lot)) (not (operation-kit (op-of f lot)))
+                (zero? (get lot 'index)) (null? (get lot 'retry))
                 (not (member id (get s 'recalls)))
                 (assq 'consumption lot) (equal? id (car (get lot 'consumption)))
                 (for-all (lambda (b)

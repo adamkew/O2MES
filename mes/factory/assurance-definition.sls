@@ -1,8 +1,7 @@
 (library (mes factory assurance-definition)
   (export check-assurance-definition!)
   (import (chezscheme) (mes factory data))
-  (define (check-assurance-definition! o source skill! unique!)
-    (define (named tag id) (find (lambda (x) (equal? id (cadr x))) (rows tag source)))
+  (define (check-assurance-definition! o source named skill! unique!)
     (define (step p)
       (let ([r (named 'recipe (get p 'recipe))])
         (or (find (lambda (x) (equal? (cadr x) (get p 'step))) (cdddr r))
@@ -51,8 +50,7 @@
     (unique! (get o 'calibrationPlans) 'gauge)
     (for-each
       (lambda (p)
-        (let* ([a (named 'asset (get p 'gauge))] [pool (named 'pool (caddr a))])
-          (require! (equal? (caddr pool) "machine") "校准目标须为物理计量器具"))
+        (require! (gauge-asset? named (get p 'gauge)) "校准目标须为物理计量器具" (get p 'id) (get p 'gauge))
         (skill! (get p 'technician)) (skill! (get p 'verifier)) (unique! (get p 'points) 'id))
       (get o 'calibrationPlans))
     (for-each

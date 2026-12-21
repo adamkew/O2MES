@@ -146,6 +146,7 @@
                         (get s 'stock)))
     (check-worker! f s u actor)
     (require! stock "备件不匹配、缺料或已隔离" lot)
+    (require! (not (assq 'sites stock)) "固定产出余件不得直接作为换件备料" lot)
     (if (assq 'uid old)
         (let ([board (assoc lot (get s 'identities))])
           (require! (and (= 2 (length identity)) (equal? (car identity) (get old 'station))

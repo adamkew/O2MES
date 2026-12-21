@@ -377,6 +377,8 @@
                  (if (eq? 'consumed (car e))
                      (let ([u (hashtable-ref usage (car r) #f)])
                        (require! (and u (equal? (get u 'wip) id) (get u 'token)) "实耗与工序记录不匹配")
+                       (when (assq 'allocated_sites u) (json:set! entry 'allocated_sites (get u 'allocated_sites)))
+                       (when (assq 'selection u) (json:set! entry 'selection (get u 'selection)))
                        (when (get u 'delivery)
                          (json:set! entry 'delivery
                            (debit! (get u 'delivery) id (caddr e) (cadddr e) (get u 'recipe) (get u 'step) (list-ref e 4) #f)))
@@ -416,6 +418,8 @@
                                       (filter (lambda (x) (member (json:ref x field #f) sources)) (json:ref flow key '())))])
                   (json:set! j 'fulfillment
                     (json:make-object [standard (json:ref flow 'standard #f)]
+                      [outside (mine 'outside)]
+                      [outside_qty (length (filter (lambda (r) (not (json:ref r 'receipt #f))) (mine 'outside)))]
                       [admissions (mine 'admissions)] [incoming (source-rows 'incoming 'id)]
                       [rework (mine 'rework)] [receipts (mine 'receipts)]
                       [balances (source-rows 'balances 'lot)] [reconciliations (mine 'reconciliations)]))))))

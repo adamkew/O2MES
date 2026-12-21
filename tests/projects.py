@@ -44,7 +44,7 @@ with TemporaryDirectory() as directory:
         car = api('lydia/workspace')
         schema = api('lydia/metamodel')
         assert schema == composed['schema'] == car['schema'] == api('smt/metamodel')
-        assert schema['version'] == 24 and not car['model']['unitCalls']
+        assert schema['version'] == 27 and not car['model']['unitCalls']
         draft = api('lydia/compile', dict(model=dict(composed['model'], version=2)))
         request = dict(source=draft['source'], scenario=car['scenario'])
         for ms in (641, 943, 1050):
@@ -104,7 +104,7 @@ with TemporaryDirectory() as directory:
         assert [r["id"] for r in proof["results"]] == [c["id"] for c in w["project"]["cases"]]
         assert proof["pass"] and all(r["pass"] for r in proof["results"])
         assert prior["manifest"] == history["manifest"]
-        assert latest["manifest"]["metamodel"] == history["schema"]["version"] == 24
+        assert latest["manifest"]["metamodel"] == history["schema"]["version"] == 27
         assert latest["carried_through_seq"] == 1
         assert api("factory/releases/2")["events"] == history["events"]
         assert api("factory/live", dict(receipt, revision=2))["duplicate"]
@@ -206,7 +206,7 @@ with TemporaryDirectory() as directory:
         assert active["revision"] == 1
         assert active.get("manifest"), "factory releases must expose the bound manifest"
         initial = active["manifest"]
-        assert initial["model"] == 3 and initial["metamodel"] == 24
+        assert initial["model"] == 3 and initial["metamodel"] == 27
         assert initial["ontology"] == "mfg" and initial["ontology_version"] == 2
         assert all(initial[k] for k in ("rules", "compiler", "runtime", "digest"))
         assert api("factory/active")["revision"] == 1

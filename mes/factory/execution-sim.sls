@@ -1,6 +1,6 @@
 (library (mes factory execution-sim)
   (export simulate-execution simulate-execution-through project-execution)
-  (import (only (mes factory pieces) pending-slots) (mes factory activity) (mes factory constraints) (mes factory transport) (chezscheme) (mes calendar) (mes engine) (mes factory model)
+  (import (only (mes factory pieces) pending-slots) (only (mes factory selection) pending-batches) (mes factory activity) (mes factory constraints) (mes factory transport) (chezscheme) (mes calendar) (mes engine) (mes factory model)
           (mes factory flow) (mes factory resources))
 
   ;; Only the virtual device knows the lab fixtures. A missing reading leaves
@@ -47,6 +47,7 @@
           (exists (lambda (b) (member (get b 'timing) '("scan" "manual"))) (operation-feeds (op r)))
           (and (operation-program (op r)) (not (assq 'program-ref r)))
           (and (operation-identity (op r)) (equal? "" (get (leader r) 'uid)))
+          (pair? (pending-batches (leader r)))
           (pair? (pending-slots f (leader r)))))
     (define (resolve cmd)
       (if (not (eq? (car cmd) 'for-run)) cmd
@@ -55,7 +56,7 @@
                  [action (string->symbol (cadddr cmd))])
             (require! (and (= (length rs) 1)
                            (memq action '(ack begin-work suspend continue-work lost verify approve-recovery
-                                          finish-work report reading quality bind-unit fit-input prove-program divert invoke-operation consume-input)))
+                                          finish-work report reading quality bind-unit fit-input verify-batch prove-program divert invoke-operation consume-input)))
                       "必须指向唯一活动工序和有效动作" target)
             (cons* action (get (car rs) 'token) (cddddr cmd)))))
     ;; Virtual callbacks use the same evidence commands as the Live port.
@@ -77,7 +78,9 @@
                         (send finish (list 'record-unit token id (car p) "end")))) units)
           (do ([i (length units) (+ i 1)]) ((>= i n))
             (let* ([lot (lot-of (state) id)] [labels (lot-labels lot)]
+                   [sites (separation-sites f lot (op-of f lot))]
                    [unit (cond [(< i (length labels)) (list-ref labels i)]
+                               [sites (list-ref sites i)]
                                [(not (equal? "" (lot-uid lot))) (lot-uid lot)]
                                [else (format "@piece-~a-~a" id (+ 1 i))])])
               (send (+ clock (div (* i (- finish clock)) n)) (list 'record-unit token id unit "begin"))

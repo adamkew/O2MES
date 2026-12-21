@@ -37,11 +37,24 @@
   (assert (= 2 (length (rows 'joined events))))
   (assert (equal? '("开料" "左" "交付") (map cadddr (rows 'dispatched (drive f 1 1))))))
 
+(mat physical-handoff-outside-conditional-detour (factory routing)
+  ;; The return leg has a different origin. It is not the sole predecessor
+  ;; of machining; the two mandatory devices downstream are consecutive.
+  (define raw (factory-datum (read-factory "examples/factory/industrial-line.scm")))
+  (define bad (subst '(device-contract "process" "cnc_in" "ins_in" "残余毛刺" "nm" "verified" "onsite")
+                     '(device-contract "process" "deb_in" "ins_in" "残余毛刺" "nm" "verified" "onsite") raw))
+  (define d (factory-diagnostic (lambda () (compile-factory bad))))
+  (assert (equal? '(device-handoff "缸孔机加工" "机器人去毛刺" "deb_in" "cnc_in")
+                  (map (lambda (k) (get d k)) '(code producer step destination origin))))
+  (assert (factory? (compile-factory raw))))
+
 (mat engineering-feature-link (factory routing)
   (define source (factory-datum (read-factory "examples/factory/precision.scm")))
   (define linked (subst "linked" "independent" source))
   (define new '(bind "mfg:PrecisionDrilling" "CarbonSteel" 10000 12 "um"))
   (define old '(bind "mfg:PrecisionDrilling" "CarbonSteel" 10000 20 "um"))
   (assert (factory? (compile-factory linked)))
-  (assert (guard (e [else #t]) (compile-factory (subst new old linked)) #f))
+  (let ([d (factory-diagnostic (lambda () (compile-factory (subst new old linked))))])
+    (assert (equal? '(linked-spec-mismatch "法兰-A" "法兰终检" "钻孔" 9988 10012)
+                    (map (lambda (k) (get d k)) '(code recipe step producer lower upper)))))
   (assert (factory? (compile-factory (subst 10012 10020 (subst 9988 9980 (subst new old linked)))))))

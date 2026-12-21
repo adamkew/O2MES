@@ -1,5 +1,6 @@
 (import (chezscheme) (swish mat) (swish json) (tests support)
         (mes engine) (mes journal) (mes representation) (mes calendar)
+        (only (mes metamodel) schema-entity entity-fields)
         (mes factory model) (mes factory analysis) (mes factory runtime)
         (mes factory evolution) (mes factory business) (mes factory rollout))
 
@@ -16,6 +17,20 @@
   (compile-factory (subst (subst (append op `((apply-standard ,package))) op route) route (factory-datum f))))
 (define printing (station smt "SMT-C" "锡膏印刷" "production/identity-v2"))
 (define line (station printing "SMT-C" "贴片" "electronics/feeder-v2"))
+
+(mat registered-capabilities-match-authoring-contract (factory business compiler)
+  (define (choices tag key)
+    (define fields (entity-fields (schema-entity factory-schema tag)))
+    (cdr (cadddr (find (lambda (field) (eq? key (cadr field))) fields))))
+  (define signatures (capability-signatures))
+  (define commands (map (lambda (s) (get s 'command)) signatures))
+  (assert (equal? (list-sort string<? commands) (list-sort string<? (choices 'effect 'command))))
+  (for-each (lambda (s)
+              (assert (member (get s 'from) (choices 'define-transition 'from)))
+              (assert (member (get s 'to) (choices 'define-transition 'to)))
+              (assert (for-all (lambda (t) (member t (choices 'input 'type))) (get s 'types)))
+              (assert (eq? (get s 'observed) (and (member (get s 'command) '("check-wip" "check-output")) #t))))
+            signatures))
 
 (mat standard-contract-is-independent-of-site (factory business standard)
   (define (check f)
@@ -89,6 +104,41 @@
   (assert (not (standard-successor? old (pkg "quality/diversion-v1"))))
   (check su "examples/business/suzhou-v2-trial.scm" '("SU-COUNT"))
   (check sz "examples/business/shenzhen-v2-trial.scm" '("SZ-IN1" "SZ-IN2")))
+
+(mat independent-stage-needs-a-structural-candidate (factory business workflow compiler)
+  (define source (factory-datum transfer))
+  (define original (assq 'workflow (cdddr source)))
+  (define release '(stage "独立放行" "检验岗" "authorize" "-"))
+  (define self '(stage "独立放行" "机加岗" "authorize" "-"))
+  (define record '(stage "记录" "检验岗" "record" "-"))
+  (define (path . stages) (subst (cons* 'workflow "表面异常" stages) original source))
+  (define (reject datum owner)
+    (let ([d (factory-diagnostic (lambda () (compile-factory datum)))])
+      (assert (equal? (map (lambda (k) (get d k)) '(code recipe step workflow owner stage))
+                      (list 'no-independent-actor "阀芯-A" "抛光" "表面异常" owner "独立放行")))))
+  (reject (path self) "表面异常") ; initiator alone
+  (reject (path record release) "表面异常") ; different initiator, single prior actor
+  (reject (append (path record '(stage "调用" "-" "call" "复核")) `((workflow "复核" ,release))) "复核")
+  (assert (factory? (compile-factory (path (append self '((after-ms 5 "调度岗")))))))
+  ;; A future certificate is a structural possibility, not permission now.
+  (let* ([datum (path self)] [org (assq 'operations (cdddr datum))]
+         [other (append org '((certificate "多能" "E3" "机加岗" 10000 20000)))])
+    (assert (factory? (compile-factory (subst other org datum)))))
+  (assert (factory? (compile-factory
+    (path '(stage "判断" "仓管岗" "record" "-" (on-result "跳过" "独立放行") (on-result "补记" "记录"))
+          record release)))))
+
+(mat independent-reviews-require-distinct-people (factory business workflow compiler)
+  (define source (factory-datum transfer))
+  (define review '(stage "核查" "检验岗" "review" "-" (after-ms 10 "调度岗")))
+  (define release '(stage "放行" "检验岗" "authorize" "-"))
+  (define (build . nodes)
+    (compile-factory (subst (cons* 'workflow "表面异常" nodes) (assq 'workflow (cdddr source)) source)))
+  ;; The first review can move to the planner so that QA can release.
+  (assert (factory? (build review release)))
+  (let ([d (factory-diagnostic (lambda () (build review (subst "复审" "核查" review) release)))])
+    (assert (eq? 'no-independent-actor (get d 'code)))
+    (assert (equal? "放行" (get d 'stage)))))
 
 (mat transfer-contract-and-simulation (factory business standard)
   (define data (factory-datum transfer))

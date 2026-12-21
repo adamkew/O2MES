@@ -4,7 +4,7 @@
           update-run working-ms remaining-ms unresolved check-deadlines watchdog-boundary workflow-deadline dispatch-assignments begin-materials
           publish-assignment actor available-actor?)
   (import (mes factory unit-runtime) (mes factory constraints) (mes factory transport) (chezscheme) (mes factory mom states) (mes factory model) (mes factory inventory) (mes factory flow)
-          (mes factory assurance-state) (only (mes factory organization) current-certificate))
+          (mes factory assurance-state) (only (mes factory selection) selection-current?) (only (mes factory organization) current-certificate))
 
   ;; Identity here is a domain assertion. Transport authentication belongs
   ;; to the site gateway. A technician cannot work on two assets at once.
@@ -563,6 +563,8 @@
              [expired (find (lambda (b) (expired? b (get s 'time))) (get lot 'picked))])
          (cond [held (wait "quarantine" (get held 'lot))]
                [expired (wait "expired" (get expired 'lot))]
+               [(and (operation-selection op) (not (selection-current? f s lot op)))
+                (wait "selection-stale" (get (car (get lot 'picked)) 'selection))]
                [(and (operation-kit op) (exists (lambda (b) (not (assq 'delivery b))) (get lot 'picked)))
                 (wait "delivery" (get (operation-kit op) 'point))]
                [else (allocate)]))]
@@ -571,6 +573,7 @@
        (let ([missing (kit-shortages f (get s 'stock) (operation-product f lot)
                                      (get lot 'qty) (get lot 'order))])
          (cond [(pair? missing) (wait "material" (caar missing))]
+               [(operation-selection op) => (lambda (spec) (wait "selection" (get spec 'id)))]
                [(and (operation-kit op) (pair? (part-bom (operation-product f lot))))
                 (wait "prepare" (get (operation-kit op) 'point))]
                [else (allocate)]))]))

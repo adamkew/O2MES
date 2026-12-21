@@ -235,7 +235,8 @@
           (begin (signal-set! online #t) (done response))
           (begin
             (when (js-truthy? (js-get response "offline")) (signal-set! online #f))
-            (ui "error" (prop response "error"))))
+            (unless (js-truthy? (js-get response "stale"))
+              (ui "error" (prop response "error")))))
       (void))))
 (define (inputs run)
   (object "source" (js-get run "source") "scenario" (js-get run "scenario")))

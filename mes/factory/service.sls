@@ -2,7 +2,7 @@
   (export factory-request factory-simulate factory-replay factory-serve factory-study)
   (import (chezscheme) (swish json) (only (swish erlang) erlang:now)
           (mes journal) (mes engine) (mes live) (mes protocol)
-          (mes factory model) (only (mes factory equipment) devices-covered?) (mes factory runtime) (mes factory analysis))
+          (mes factory model) (only (mes factory equipment) devices-covered?) (mes factory runtime) (mes factory analysis) (mes factory selection-plan))
 
   (define (with-db opener f path mode fn)
     (let ([db (opener path (factory-datum f) mode)])
@@ -90,6 +90,21 @@
         (cond
           [(and (equal? q "status") (= (json:size obj) 1)) (factory-status f (engine-state engine) 'live)]
           [(and (equal? q "result") (= (json:size obj) 1)) (result)]
+          ;; Internal, snapshot-pinned read. No values or raw quality records
+          ;; are returned. There is no command to commit a plan by its rank.
+          [(and (equal? q "selection-plan") (= (json:size obj) 3) (string? (json:ref obj 'wip #f)))
+           (let ([s (engine-state engine)])
+             (require! (eqv? (get s 'seq) (json:ref obj 'seq #f)) "选配截面已变化，请重新核对")
+             (let ([plan (compare-selections f s (json:ref obj 'wip #f) 10000)] [reply (json:make-object [ok #t])])
+               (for-each (lambda (p)
+                           (json:set! reply (car p)
+                             (case (car p)
+                               [(firstFit recommended)
+                                (map (lambda (x) (json:make-object [wip (get x 'wip)] [fields (get x 'fields)])) (cdr p))]
+                               [(roles) (map (lambda (x) (json:make-object [part (get x 'part)]
+                                          [capacity (get x 'capacity)] [constraint (get x 'constraint)])) (cdr p))]
+                               [else (cdr p)]))) plan)
+               reply))]
           [(and (factory-operations f) (equal? q "job-response")
                 (= (json:size obj) (if (hashtable-contains? obj 'at) 3 2))
                 (string? (json:ref obj 'job #f)))

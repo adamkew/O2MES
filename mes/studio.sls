@@ -7,7 +7,7 @@
           (only (mes shadow run) shadow-catalog) (mes calendar) (mes projects) (mes workbench) (mes production)
           (mes shadow evidence) (mes shadow experiment)
           (only (mes factory model) factory-schema factory?)
-          (mes factory standard-work)
+          (mes factory standard-work) (mes studio-diagnostics)
           (only (mes factory service) factory-study))
 
   ;; The canvas and text editor go through the same compiler. JSON is only
@@ -15,10 +15,14 @@
   (define (compile-request project obj)
     (unless (and (json:object? obj) (= (json:size obj) 1))
       (error 'studio "provide exactly one of source or model"))
-    (project-compiled (require-family project
-      (if (hashtable-contains? obj 'model)
-          (project-compile-json (field project 'family) (field obj 'model))
-          (project-model (field obj 'source))))))
+    (guard (e [else
+               (let ([d (and (equal? (field project 'family) "factory")
+                             (compile-diagnostic e (json:ref obj 'source #f)))])
+                 (if d (json:extend-object (json-error (condition-message e)) [diagnostic d]) (raise e)))])
+      (project-compiled (require-family project
+        (if (hashtable-contains? obj 'model)
+            (project-compile-json (field project 'family) (field obj 'model))
+            (project-model (field obj 'source)))))))
 
   ;; For a what-if, advance exactly one delivery in the parsed scenario.
   ;; Preserve the original ordering among commands that now share t=0.

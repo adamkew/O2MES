@@ -240,7 +240,7 @@ def work(relay, actor):
             # or readback steps that the application doesn't perform.
             setup = state == 'accepted' and (
                 (r.get('needs_uid') and 'bind-unit' not in owned) or
-                (r.get('pending_inputs') and 'fit-input' not in owned) or r.get('needs_program') or
+                (r.get('pending_inputs') and 'fit-input' not in owned) or r.get('pending_batches') or r.get('needs_program') or
                 ('scan-material' not in owned and any(not m['scanned'] for m in materials)))
             show_app = not setup and (role == 'operator' or (role == 'edge' and app.get('role') == 'operator+edge'))
             if show_app:
@@ -275,6 +275,10 @@ def work(relay, actor):
                         add(f'核验 {slot["sku"]} · {slot["station"]} / 位 {slot["slot"]}',
                             "fit-input", token, slot["slot"], field("扫描站位"), field("扫描来源批号"),
                             field("实物号"), resource, PROOF)
+                elif r.get("pending_batches"):
+                    for batch in r["pending_batches"]:
+                        add(f'核验选配批料 {batch["sku"]} × {batch["qty"]}', "verify-batch", token,
+                            field("扫描来源批号"), number("实点数量", 1, batch["qty"]), resource, PROOF)
                 elif program and program.get("device_required"):
                     cards[-1]["detail"] += "\n等待设备回读批准程序和实际参数"
                 elif program:
@@ -361,7 +365,35 @@ def work(relay, actor):
         for gap in ops.get("material_gaps", []):
             card("在制" if role == "leader" else "库存", "共享库存缺口 · " + gap["sku"],
                  f'待备 {gap["need"]} · 可用 {gap["available"]} · 缺 {gap["short"]} {gap["unit"]}，按实际领料占用')
+        custody = {(r['wip'], r['token']): r for r in (ops.get('fulfillment') or {}).get('outside', [])}
+        signatures = set()
         for w in lots.values():
+            if w['phase'] == 'processed' and role in ('warehouse', 'planner'):
+                protocol = steps[(w['recipe'], w['step'])]['control'].get('outsideProcess')
+                if protocol:
+                    entry = custody.get((w['id'], w['exit_token']))
+                    supplier = protocol['supplier']
+                    detail = f"{w['order']} / {w['step']} / {supplier} / {w['uid']}"
+                    if not entry:
+                        if role == 'warehouse':
+                            card('库存', '待委外发运 · ' + w['id'], detail)(
+                                '扫码发运', 'ship-outside', actor, PROOF, supplier, w['id'], w['exit_token'], field('复扫实物号'))
+                        continue
+                    state, shipment = entry['state'], entry['shipment']
+                    if state == 'transit' and role == 'planner' and shipment not in signatures:
+                        signatures.add(shipment)
+                        codes = [r['uid'] for r in custody.values() if r['shipment'] == shipment]
+                        card('在制', '待供应方签收 · ' + shipment, supplier + ' / ' + '、'.join(codes))(
+                            '登记整行签收凭据', 'sign-outside', actor, field('供应方签收凭据'), shipment, supplier)
+                    if state == 'supplier' and role == 'warehouse':
+                        card('库存', '在外待回厂 · ' + shipment, detail)(
+                            '实点回厂', 'receive-outside', actor, PROOF, shipment, supplier,
+                            field('供应炉次'), field('报告凭据，未到填 -'), field('回厂实物号'))
+                    if state == 'received' and role == 'planner':
+                        card('在制', '回厂待补证明 · ' + entry['receipt'], detail + ' / ' + entry['heat'])(
+                            '登记本件证明', 'document-outside', actor, PROOF, entry['receipt'], field('供应报告凭据'), entry['uid'])
+                    if state != 'documented':
+                        continue
             if role == "planner":
                 for edge in w.get("constraints", []):
                     if edge["status"] == "expired" and edge["policy"] == "hold" and (
@@ -386,6 +418,9 @@ def work(relay, actor):
                 continue
             missing = "　".join(f'{m["sku"]} × {m["qty"]}' for m in w["missing"])
             kit = {"staged": "已备料", "consumed": "已实耗", "no": "缺料" if missing else "本批可备，未占用"}[w["issued"]]
+            selection = w.get("selection")
+            if selection and w["issued"] == "no" and not missing:
+                kit = "待选配 · " + selection["id"]
             add = card("在制", w["id"] + " · " + kit, f'{w["order"]} · {w["step"]} × {w["qty"]} · {PHASES[w["phase"]]}' +
                        ("\n缺料 " + missing if missing else ""))
             if w["phase"] == "held":
@@ -395,6 +430,15 @@ def work(relay, actor):
                             resource, field("整改记录"), PROOF)
                 else:
                     add("整改复检", "correct", w["id"])
+            elif selection:
+                if selection["reference"]:
+                    add("整套退回 · " + selection["reference"], "unselect-kit", w["id"], w["step"], actor, PROOF,
+                        selection["reference"])
+                elif w["reason"] == "selection":
+                    fields = []
+                    for part in selection["parts"]:
+                        fields.extend([field(part + " 来源批号"), field(part + " 实测凭据")])
+                    add("按实测选配", "select-kit", w["id"], w["step"], actor, PROOF, selection["revision"], *fields)
             elif w.get("kit_standard"):
                 policy = w["kit_standard"]
                 args = [w["id"], w["step"], actor, PROOF]

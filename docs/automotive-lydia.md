@@ -2,11 +2,11 @@
 
 公开参考：[华晨宝马沈阳工厂](https://www.bmw-brilliance.cn/cn/zh/company/shenyang-plant.html)、[BMW Group 2022 年 6 月厂区开业资料](https://www.press.bmwgroup.com/global/article/detail/T0401453EN/bmw-brilliance-plant-lydia-inaugurated%3A-digitalization-empowered-vehicle-plant-sets-new-standards-for-future-oriented-vehicle-production?language=en)。依据官方搜索摘要选取沈阳里达厂区、BMW i3 与冲压、车身、涂装、总装四大工艺；未获取厂方内部模型。以下均为 O2MES 教学仿真，不代表现行排产、设备布局、操作规程或验收标准。
 
-原生单元对照：目录模型和[总装单元组合包](../examples/automotive/lydia-unit.inc.scm)的试验都使用 Factory v24。前者 101 条事件，后者为同一段合装、调整与末检新增一次准入、五次派工关联和一次出站，共 108 条。两者在 1070 ms 均完成一辆。参见[不写 DSL 的可视化操作](ui-workflow/unit-studio/README.md)和[组合、试跑与核对命令](manufacturing-units.md#从里达案例试跑)。
+原生单元对照：目录模型和[总装单元组合包](../examples/automotive/lydia-unit.inc.scm)的试验都使用 Factory v25。前者 101 条事件，后者为同一段合装、调整与末检新增一次准入、五次派工关联和一次出站，共 108 条。两者在 1070 ms 均完成一辆。参见[不写 DSL 的可视化操作](ui-workflow/unit-studio/README.md)和[组合、试跑与核对命令](manufacturing-units.md#从里达案例试跑)。
 
 ## 启动
 
-在项目根目录运行 `make studio STUDIO_DATA=.runtime/studio-v24-ev`（首次选空目录），打开 [里达工程工作台](http://127.0.0.1:7311/?project=lydia&product=studio)。如需查看新版布局，请使用**未使用过的数据目录**，旧数据库里的草稿不会自动覆盖。[制造空间](http://127.0.0.1:7311/?project=lydia&view=layout) 使用 32 × 18 米的教学缩尺示意，6 台设备、4 个库位分两排生产单元与一排库位展示。图元取自通用轮廓，不是实机几何；没有新增物流通道或搬运时间。选择「总装车间」可定位三台设备，选择「整车合装」可反查合装台与装配岗，只有合装台有占地轮廓。
+在项目根目录运行 `make studio STUDIO_DATA=.runtime/studio-v27-ev`（首次选空目录），打开 [里达工程工作台](http://127.0.0.1:7311/?project=lydia&product=studio)。如需查看新版布局，请使用**未使用过的数据目录**，旧数据库里的草稿不会自动覆盖。[制造空间](http://127.0.0.1:7311/?project=lydia&view=layout) 使用 32 × 18 米的教学缩尺示意，6 台设备、4 个库位分两排生产单元与一排库位展示。图元取自通用轮廓，不是实机几何；没有新增物流通道或搬运时间。选择「总装车间」可定位三台设备，选择「整车合装」可反查合装台与装配岗，只有合装台有占地轮廓。
 
 原生验证无需浏览器：
 

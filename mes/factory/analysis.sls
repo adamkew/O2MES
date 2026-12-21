@@ -1,6 +1,6 @@
 (library (mes factory analysis)
   (export factory-status factory-result factory-result-at factory-ir-info)
-  (import (mes factory unit-history) (mes factory actions) (mes factory inspection) (only (mes factory pieces) pending-slots) (mes factory constraints) (only (mes factory resources) visit-id pending-releases) (mes factory activity) (mes factory scene) (chezscheme) (mes factory mom states) (mes behavior) (swish json) (mes journal) (mes protocol) (mes representation)
+  (import (mes factory unit-history) (mes factory actions) (mes factory inspection) (only (mes factory pieces) pending-slots) (only (mes factory selection) pending-batches) (mes factory constraints) (only (mes factory resources) visit-id pending-releases) (mes factory activity) (mes factory scene) (chezscheme) (mes factory mom states) (mes behavior) (swish json) (mes journal) (mes protocol) (mes representation)
           (mes factory model) (mes factory inventory) (mes factory flow) (mes factory domain)
           (mes factory verification) (mes factory operations) (mes factory operations-report)
           (mes factory execution-report) (only (mes factory evolution) read-windows replay-factory-prefix)
@@ -13,8 +13,8 @@
                     (let ([k (car entry)] [v (cdr entry)])
                       (json:set! obj k
                         (case k
-                          [(manufacturingUnit kitStandard firstStandard stationStandard application qualityRule predicate guard program device semantic control strategy standard policy recheck) (and v (serialize v))]
-                          [(captions outcomes deadlines transitions inputs effects arguments rules tests hooks stages feeds settings candidates specifications standards alternatives) (map serialize v)]
+                          [(outsideProcess gearTrain continuity fixedYield selection manufacturingUnit kitStandard firstStandard stationStandard application qualityRule predicate guard program device semantic control strategy standard policy recheck) (and v (serialize v))]
+                          [(meshes pins sites terms captions outcomes deadlines transitions inputs effects arguments rules tests hooks stages feeds settings candidates specifications standards alternatives) (map serialize v)]
                           [(waitLimits) (map (lambda (w) (select w '(target maxMs policy))) v)]
                           [else v]))))
                   row)
@@ -66,7 +66,8 @@
       (define missing
         (if (get x 'picked) '()
             (kit-shortages f (get s 'stock) (operation-product f x) (get x 'qty) (get x 'order))))
-      (json:extend-object (select x '(id sku order qty phase recipe reason remaining))
+      (json:extend-object (select x (append '(id sku order qty phase recipe reason remaining)
+                                             (filter (lambda (key) (assq key x)) '(carrier separated))))
         [step (operation-name op)] [uid (and (not (equal? "" (lot-uid x))) (lot-uid x))]
         [material_ids (lot-labels x)] [exit_token (and (eq? 'processed (get x 'phase)) (get x 'exit-token))]
         [quality_references (cond [(assq 'warehouse_quality x) => cdr] [else '()])]
@@ -88,6 +89,10 @@
         [rework_left (remaining-rework op x)]
         [detail (if (equal? (get x 'reason) "") "" (get x 'detail))]
         [missing (map (lambda (p) (json:make-object [sku (car p)] [qty (cdr p)])) missing)]
+        [selection (let ([spec (operation-selection op)])
+                     (and spec (json:make-object [id (get spec 'id)] [revision (get spec 'revision)]
+                       [parts (map (lambda (t) (get t 'part)) (get spec 'terms))]
+                       [reference (and (pair? (get x 'picked)) (get (car (get x 'picked)) 'selection))])))]
         [issued (cond [(pair? (get x 'picked)) "staged"] [(get x 'picked) "consumed"] [else "no"])]))
     (define (run x)
       (define lot (lot-of s (car (get x 'members))))
@@ -123,6 +128,7 @@
         [inspection (and control (get control 'standard) (equal? (get x 'state) "inspecting") (inspection))]
         [visits (if (and (assq 'tracked x) (get x 'tracked)) (filter values (map visit-info (get x 'members))) '())]
         [needs_uid (and (operation-identity op) (equal? "" (get lot 'uid)) (operation-identity op))]
+        [pending_batches (map (lambda (b) (select b '(sku qty))) (pending-batches lot))]
         [pending_inputs (map (lambda (v) (select v '(slot sku station source))) (pending-slots f lot))]
         [needs_program (and program (not (assq 'program-ref x))
                         (json:extend-object (select program '(code revision))
@@ -175,6 +181,9 @@
                       (when (assq 'expires b)
                         (json:set! entry 'expires (get b 'expires))
                         (json:set! entry 'expired (and (assq 'expired b) (get b 'expired))))
+                      (when (assq 'sites b)
+                        (let ([used (assoc (get b 'lot) (get s 'allocations))])
+                          (json:set! entry 'unconsumed_sites (list-tail (get b 'sites) (if used (cdr used) 0)))))
                       (when (factory-operational? f) (json:set! entry 'bin (location-of f b)))
                       entry)) (get s 'stock))])))
 
@@ -439,7 +448,7 @@
                  (exists (lambda (u) (equal? (get u 'id) (caddr e))) units)
                  (or (exists in? (get c 'affected))
                      (exists (lambda (sn) (in? (get (find-row (get s 'units) sn) 'lot))) (get c 'serials)))))]
-          [(kit-movement first-corrected wip-checked operation-applied inspection-expanded wip-adopted wip-running processed moved-next bind-unit fit-input prove-program device-program inputs-consumed step-decided skipped reading quality-decision measured disposition inspected rejected corrected approved scrapped reworked) (in? (cadr e))]
+          [(outside-shipped outside-signed outside-received outside-documented outside-transferred kit-movement first-corrected wip-checked operation-applied inspection-expanded wip-adopted wip-running processed moved-next bind-unit fit-input verify-batch kit-selected kit-unselected selection-source carrier-loaded carrier-separated carrier-output carrier-scrapped carrier-rejected prove-program device-program inputs-consumed step-decided skipped reading quality-decision measured disposition inspected rejected corrected approved scrapped reworked) (in? (cadr e))]
           [else #f]))
       (let ([item (json:make-object [lot id] [order (list-ref x 5)] [sources current] [as_built_sources (cdr lots)]
                    [held (and (member id (get s 'recalls)) #t)]

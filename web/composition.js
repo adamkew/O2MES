@@ -3,6 +3,7 @@ import {templates,fields,comparisons,describe,compose} from './composition-model
 import {routeGraph} from './composition-graph.js'
 import {routeText} from './mom.js'
 import './composition.css'
+import {diagnosticPath,offerLocation} from './compile-diagnostic.js'
 import {coordination,materialForm,kitFields} from './coordination.js'
 
 const button=(action,text,disabled=false)=>`<button type="button" data-cm="${action}" ${disabled?'disabled':''}>${text}</button>`
@@ -75,7 +76,7 @@ function properties(recipe,op,verified,unit){
     <p>连线表示可选执行路径。并行按批量分路，单件只执行第一路。</p>`
 }
 
-export function composition(run,initial,modal,api,save){
+export function composition(run,initial,modal,api,save,currentDraft=()=>true){
   const source=run.model
   if(!source.recipes.length)return modal('制造组合设计器','<p>请先在工厂主数据中建立产品与首个工艺版本。</p>')
   const [requested,operation,initialMode]=initial?JSON.parse(initial):[]
@@ -221,8 +222,18 @@ export function composition(run,initial,modal,api,save){
     message('正在编译当前组合并预演项目场景…')
     try{
       const compiled=await api('/api/compile',{model})
-      if(disposed||!dialog.open)return
-      if(!compiled.ok)throw Error(compiled.error)
+      if(disposed||!dialog.open||!form.isConnected)return
+      if(!compiled.ok){
+        message(`未保存：${compiled.error}`,true)
+        const proposal=model,path=diagnosticPath(proposal,compiled.diagnostic)
+        if(path&&proposal.recipes.includes(path[0])&&path[0].steps.includes(path[1])){
+          offerLocation(el('[role=status]'),()=>{
+            if(action||busy)return
+            route=path[0].id;selected=path[1].id;draw();el('[name=selected]').focus()
+          },()=>!disposed&&form.isConnected&&dialog.open&&model===proposal&&currentDraft())
+        }
+        return
+      }
       const trial=await api('/api/preview',{source:compiled.source,scenario:run.scenario})
       if(disposed||!dialog.open)return
       if(!trial.ok)throw Error(trial.error)

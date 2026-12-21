@@ -78,10 +78,9 @@
             (if (null? options) (+ position 1)
                 (begin
                   (require! target "结果不属于此节点的可选分支" result)
-                  (let loop ([rest (list-tail (get w 'stages) position)] [i (+ position 1)])
-                    (require! (pair? rest) "分支目标丢失" target)
-                    (if (and (equal? (get (car rest) 'owner) (get node 'owner))
-                             (equal? (get (car rest) 'id) target)) i (loop (cdr rest) (+ i 1))))))]
+                  (let* ([stages (get w 'stages)]
+                         [tail (workflow-target-tail (list-tail stages position) node target)])
+                    (+ 1 (- (length stages) (length tail))))))]
            [entry (put node 'position position 'actor actor 'result result 'reference ref 'time_ms (get s 'time)
                             'active_skill (responsible s w) 'overdue (overdue? s w) 'target target)]
            [status (cond [(or held? (not done)) "open"] [(equal? "rework" (get w 'event)) "verifying"] [else "closed"])]

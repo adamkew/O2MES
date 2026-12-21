@@ -1,7 +1,7 @@
 (library (mes factory setup)
   (export setup-command check-setup!)
   (import (chezscheme) (mes factory model) (mes factory flow) (mes factory resources)
-          (mes factory pieces) (mes factory recovery) (only (mes factory evidence) register-evidence)
+          (mes factory pieces) (mes factory selection) (mes factory recovery) (only (mes factory evidence) register-evidence)
           (only (mes metamodel) valid-id?))
 
   (define (check-setup! f s token)
@@ -16,6 +16,7 @@
         (when (pair? (operation-feeds op))
           (require! (and (assq 'charged lot) (get lot 'picked) (null? (pending-slots f lot)))
                     "还有安装位未核验"))
+        (when (operation-selection op) (check-selection! f s lot op))
         (when (operation-program op)
           (require! (assq 'program-ref r) "设备程序和实参未核验")))
       (get r 'members)))
@@ -58,6 +59,13 @@
                 "工位、装配位、来源批次、实物号或操作者不符")
       (save (change s 'lots (put lot 'picked (map mark (get lot 'picked)))) uid ref
             (append entry (row 'component name))))
+    (define (verify-batch source qty actor ref)
+      (define b (find (lambda (b) (equal? source (get b 'lot))) (pending-batches lot)))
+      (require! (and b (physical? uid) (eqv? qty (get b 'qty)) (equal? actor worker))
+                "选配来源批、数量或操作者不符")
+      (let ([kit (map (lambda (x) (if (eq? b x) (put x 'scan ref) x)) (get lot 'picked))])
+        (save (change s 'lots (put lot 'picked kit)) uid ref
+              (row 'source source 'qty qty 'selection (get b 'selection)))))
     (define (prove machine code rev ref . input)
       (define program (operation-program op))
       (define binding (and (get r 'device_controlled) (assoc machine (get s 'devices))))
@@ -87,6 +95,7 @@
     (check-resources! f s r)
     (case (car cmd)
       [(bind-unit) (require! (= (length cmd) 5) "缺少单件身份凭据") (apply bind (cddr cmd))]
+      [(verify-batch) (require! (= (length cmd) 6) "缺少批料核验凭据") (apply verify-batch (cddr cmd))]
       [(fit-input) (require! (= (length cmd) 8) "缺少安装位凭据") (apply fit (cddr cmd))]
       [(device-program) (require! (>= (length cmd) 7) "缺少设备程序回读") (apply prove (cddr cmd))]
       [(prove-program) (require! (>= (length cmd) 6) "缺少设备程序凭据") (apply prove (cddr cmd))])))

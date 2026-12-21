@@ -1,21 +1,19 @@
 (library (mes factory contract)
-  (export compile-execution resolve-control)
+  (export compile-execution resolve-control continuity-program)
   (import (chezscheme) (mes metamodel) (mes ontology core)
           (mes factory data) (mes factory organization))
 
   ;; Resolve every definition, including ones not referenced by the current
   ;; route. The resulting values are shared by the IR and the interpreter.
-  (define (compile-execution kb form role)
+  (define (compile-execution kb form named)
     (define source (assq 'execution (cdddr form)))
-    (define (asset id)
-      (find (lambda (a) (equal? (cadr a) id)) (rows 'asset (cdddr form))))
     (define (typed x kind)
       (put x 'path (if (equal? "-" (get x 'type)) '()
                        (begin (require! kb "自定义领域类型需要能力字典")
                               (typed-path kb (get x 'type) kind)))))
     (define (standard x)
       (require! (and (<= (get x 'lower) (get x 'upper))
-                     (equal? (role (asset (get x 'gauge))) "machine")
+                     (gauge-asset? named (get x 'gauge))
                      (not (equal? "-" (get x 'id)))) "无效检验规范或量具" (get x 'id))
       (typed x "evidence"))
     (define (policy x)
@@ -32,18 +30,18 @@
           (let loop ([xs (get x 'calibrations)])
             (unless (null? xs)
               (let ([id (get (car xs) 'gauge)])
-                (require! (and (equal? (role (asset id)) "machine")
+                (require! (and (gauge-asset? named id)
                                (not (exists (lambda (r) (equal? (get r 'gauge) id)) (cdr xs))))
                           "量具校准期限重复或资源类型错误" id))
               (loop (cdr xs))))
           (for-each (lambda (id)
-                      (require! (equal? (role (asset id)) "skill") "审批或检验人员必须是人员资源" id))
+                      (require! (equal? (source-asset-kind named id) "skill") "审批或检验人员必须是人员资源" id))
                     (list (get x 'inspector) (get x 'planner)))
           (when (pair? (get x 'caseStandards))
             (let* ([p (car (get x 'caseStandards))] [feature (get p 'feature)]
                    [people (list (get p 'worker) (get x 'inspector) (get x 'planner))]
                    [stages (map (lambda (q) (get q 'stage)) (get p 'panels))])
-              (require! (and (assq 'operations (cdddr form)) (equal? "skill" (role (asset (car people))))
+              (require! (and (assq 'operations (cdddr form)) (equal? "skill" (source-asset-kind named (car people)))
                              (for-all (lambda (id) (= 1 (length (filter (lambda (k) (equal? id k)) people)))) people))
                         "审理需要制造运营以及相互独立的检验、复核与返工人员")
               (require! (and (not (equal? feature (get x 'recheck)))
@@ -56,26 +54,68 @@
             'standards (map standard (get x 'standards))
             'policies (map policy (get x 'policies)))))))
 
+  ;; A passive test generates requirements, never instrument readings. Use
+  ;; the same standard/inspection contract and historical verifier as hand
+  ;; authored tests. IDs are canonical, independent of drawing row order.
+  (define (ordered-pins graph)
+    (list-sort (lambda (a b) (string<? (get a 'id) (get b 'id))) (get graph 'pins)))
+  ;; The program sees the partition of physical pins, not engineering net
+  ;; labels. Use the first pin of each group as its canonical name.
+  (define (continuity-program graph)
+    (define pins (ordered-pins graph))
+    (row 'revision (get graph 'programRevision) 'fixture (get graph 'fixture)
+         'matrix (map (lambda (p)
+                        (define leader (find (lambda (q) (equal? (get p 'net) (get q 'net))) pins))
+                        (cons (get p 'id) (get leader 'id))) pins)))
+  (define (net-standards x recipe step graph)
+    (define pins (ordered-pins graph))
+    (define (pair-spec a b)
+      (define id (string-append (get graph 'id) "-" (get a 'id) "-" (get b 'id)))
+      (define bit (if (equal? (get a 'net) (get b 'net)) 1 0))
+      (require! (and (valid-id? id) (<= (string-length id) 96) (not (ops-find x 'standards 'id id)))
+                "生成的测点对过长或与手写规范重名" id)
+      (row 'id (string->immutable-string id) 'type "-" 'path '() 'recipe (cadr recipe) 'step (cadr step)
+           'revision (get graph 'revision) 'unit "bit" 'gauge (get graph 'gauge) 'lower bit 'upper bit))
+    (require! (and (= (length pins) (get graph 'pinCount))
+                   (for-all (lambda (p)
+                              (and (not (memv #\- (string->list (get p 'id))))
+                                   (valid-id? (get p 'net)) (not (equal? "-" (get p 'net)))
+                                   (exists (lambda (q) (and (not (equal? (get p 'id) (get q 'id)))
+                                                            (equal? (get p 'net) (get q 'net)))) pins))) pins))
+              "通断网络测点数不符、孔位含分隔符或网络缺少另一端" (get graph 'id))
+    (let loop ([xs pins])
+      (if (null? xs) '()
+          (append (map (lambda (b) (pair-spec (car xs) b)) (cdr xs)) (loop (cdr xs))))))
+
   (define (resolve-control x recipe step spec batch)
     (define children (list-tail step 8))
     (define ref (assq 'control children))
     (define strategy (ops-item x 'strategies (cadr ref)))
-    (define standard (and (not (equal? (caddr ref) "-")) (ops-item x 'standards (caddr ref))))
+    (define (protocol key) (and (assq key children) (project-entity factory-schema (assq key children))))
+    (define graph (protocol 'continuity))
+    (define generated (and graph (net-standards x recipe step graph)))
+    (define standard (if graph (car generated)
+                         (and (not (equal? (caddr ref) "-")) (ops-item x 'standards (caddr ref)))))
     (define policy (ops-item x 'policies (cadddr ref)))
     (define inspection? (member (caddr step) '("first" "inspect" "test")))
     (define plan (assq 'inspection-plan children))
     (define pool? (or (not plan) (equal? (cadddr plan) "pool")))
     (define standards
-      (if standard
+      (if graph generated (if standard
           (cons standard
             (append (map (lambda (r) (ops-item x 'standards (cadr r)))
                          (if plan (cddddr plan) '()))
                     ;; Scope is already provided by the batch specification.
                     (map (lambda (r) (put r 'revision 1 'gauge (get standard 'gauge)
-                                          'type "-" 'path '())) batch))) '()))
+                                          'type "-" 'path '())) batch))) '())))
     (define (candidate? id)
       (or (not spec)
           (exists (lambda (c) (and (get c 'accepted) (equal? id (get c 'asset)))) (get spec 'candidates))))
+    (when graph
+      (require! (and (equal? "test" (caddr step)) (equal? "-" (caddr ref)) plan
+                     (equal? "all" (cadr plan)) (null? (cddddr plan)) (null? batch)
+                     (not (assq 'quality-rule children)))
+                "通断矩阵须逐件全检，不得混入手写测点、抽检或覆盖规则" (cadr step)))
     (require! (if inspection? standard (not (or standard plan)))
               "首件、终检和试验必须绑定实测规范，其他工序不得绑定放行规范" (cadr step))
     (when standard
@@ -92,9 +132,11 @@
                                                 (equal? (cadr step) (get a 'step)))) (get x 'scopes)))
                       (format "工艺 ~a 的 ~a 不适用检验规范 ~a" (cadr recipe) (cadr step) id)))
           (loop (cdr specs)))))
-    (row 'strategy strategy 'standard standard 'policy policy
+    (fold-left (lambda (control key value) (if value (put control key value) control))
+      (row 'strategy strategy 'standard standard 'policy policy
          'standards standards 'sampling (if plan (cadr plan) "batch")
          'count (if plan (caddr plan) 1) 'poolInspection pool?
          'unit (get x 'type) 'unit_path (get x 'path)
          'inspector (get x 'inspector) 'planner (get x 'planner)
-         'recheck (ops-item x 'standards (get x 'recheck)))))
+         'recheck (ops-item x 'standards (get x 'recheck)))
+      '(gearTrain outsideProcess continuity) (list (protocol 'gear-train) (protocol 'outside-process) graph))))

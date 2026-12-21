@@ -3,7 +3,8 @@
 (library (mes factory mom quality-review)
   (export quality-review-command open-quality-issue quality-refresh quality-resolved? issue-scope)
   (import (chezscheme) (mes factory model) (mes factory flow) (mes factory resources)
-          (mes factory routing) (mes factory assurance-state) (mes factory mom assurance-common))
+          (mes factory routing) (mes factory assurance-state) (mes factory mom assurance-common)
+          (only (mes factory mom fulfillment) incoming-plan))
   (define (issue-scope f s kind target)
     (case (string->symbol kind)
       [(incoming) (find-row (get s 'incoming) target) (row 'jobs '() 'lots (list target) 'serials '() 'assets '())]
@@ -148,9 +149,11 @@
                [available (count-qty (filter (lambda (b) (equal? target (get b 'lot))) (get s 'stock)))])
           (require! (and (member (get r 'state) '("released" "rejected")) (positive? available)
                          (member (get q 'disposition) '("release" "return"))) "来料当前没有可重新检验的实物或处置不适用")
-          (let* ([entry (row 'lot target 'action "reinspect-incoming" 'seq (+ 1 (get s 'seq))
+          (let* ([plan (incoming-plan f (get r 'part))]
+                 [entry (row 'lot target 'action "reinspect-incoming" 'seq (+ 1 (get s 'seq))
                              'reference ref 'incoming_snapshot r)]
                  [pending (put (remp (lambda (p) (memq (car p) '(approval approver reason released_ms released_seq))) r)
+                               'revision (get plan 'revision) 'samples (get plan 'samples)
                                'state "pending" 'readings '() 'prior ref)]
                  [next (put (change s 'incoming pending) 'stock
                          (map (lambda (b) (if (equal? target (get b 'lot)) (put b 'quality "pending") b)) (get s 'stock)))])

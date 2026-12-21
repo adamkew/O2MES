@@ -41,6 +41,59 @@
         (for-each (lambda (file) (delete-file (path-combine dir file))) (directory-list dir))
         (delete-directory dir)))))
 
+(mat compiler-diagnostics-address-the-proposal-only (studio)
+  (with-studio
+    (lambda (studio dir)
+      (define url "/api/projects/factory/compile")
+      (define before (field (get studio "/api/projects/factory/workspace") 'project))
+      (define (check payload code entities key)
+        (let* ([r (call studio 'POST url payload)] [d (field r 'diagnostic)])
+          (reject r)
+          (assert (equal? code (field d 'code)))
+          (assert (equal? entities (column (field d 'path) 'entity)))
+          (assert (equal? key (field d 'field)))
+          (assert (not (hashtable-contains? r 'model))) d))
+      (define (source file old new)
+        (let ([datum (call-with-input-file (string-append "examples/business/" file ".scm") read)])
+          (parameterize ([print-unicode #t])
+            (string-append "; 😀 (incoming-check \"直径\")\n" (format "~s" (subst new old datum))))))
+      (define spec '(incoming-check "直径" "um" 10000 10100 "G1"))
+      (define bad (subst "OP" "G1" spec))
+      (define text (source "assurance" spec bad))
+      (define d (check (json:make-object [source text]) "invalid-incoming-gauge"
+                       '("operations" "incoming-plan" "incoming-check") "gauge"))
+      (define span (field d 'range))
+      (define good (post studio url (json:make-object [source (source "assurance" spec spec)])))
+      (define model (field good 'model))
+      (define plans (field (car (field model 'operations)) 'incomingPlans))
+      ;; One non-BMP character before the form occupies two JS code units.
+      (assert (equal? bad (read (open-input-string (substring text (- (field span 'start) 1) (- (field span 'end) 1))))))
+      (json:set! (car (field (car plans) 'checks)) 'gauge "OP")
+      (let ([other (check (json:make-object [model model]) "invalid-incoming-gauge"
+                          '("operations" "incoming-plan" "incoming-check") "gauge")])
+        (assert (not (field other 'range)))
+        (assert (equal? (column (field d 'path) 'value) (column (field other 'path) 'value))))
+      (let* ([raw (source "flange" '(test "state" "=" "accepted") '(test "state" "=" "running"))]
+             [why (check (json:make-object [source raw]) "impossible-transition"
+                         '("define-application" "define-transition") "from")]
+             [rules (field why 'rules)])
+        (assert (equal? '("允许投料" "本厂小批") (column rules 'name)))
+        (for-each (lambda (rule)
+                    (let* ([span (field rule 'range)]
+                           [slice (substring raw (- (field span 'start) 1) (- (field span 'end) 1))])
+                      (assert (equal? (list 'define-rule (field rule 'name))
+                                      (list-head (read (open-input-string slice)) 2))))) rules))
+      (check (json:make-object [source (source "transfer" '(stage "独立放行" "检验岗" "authorize" "-" (after-ms 5000 "调度岗"))
+                                                         '(stage "独立放行" "机加岗" "authorize" "-"))])
+             "no-independent-actor" '("workflow" "stage") "skill")
+      (check (json:make-object [source (source "shenzhen" '(dose "OIL" 3 "manual") '(dose "OIL" 4 "manual"))])
+             "material-balance" '("recipe" "op") "id")
+      (let ([bad (call studio 'POST url (json:make-object [source "(factory bad)"]))])
+        (reject bad) (assert (not (hashtable-contains? bad 'diagnostic))))
+      (let ([after (field (get studio "/api/projects/factory/workspace") 'project)])
+        (assert (= (field before 'generation) (field after 'generation)))
+        (assert (equal? (field before 'source) (field after 'source)))))))
+
 (mat factory-simulation (studio)
   (with-studio
     (lambda (studio dir)

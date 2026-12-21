@@ -178,6 +178,65 @@
     (compile-factory (subst '(inspection-plan "sample" 1 "pool") '(inspection-plan "sample" 3 "pool")
                             (factory-datum escalate)))))))
 
+(mat transition-requires-a-possible-precondition-and-guard (factory business compiler)
+  (define source (factory-datum (read-factory "examples/business/flange.scm")))
+  (define state '(test "state" "=" "accepted"))
+  (define guard-rule '(define-rule "本厂小批" "all" (test "qty" "<=" "10")))
+  (define (guarded mode . clauses)
+    (subst (cons* 'define-rule "本厂小批" mode clauses) guard-rule source))
+  (define (reject datum key)
+    (let ([d (factory-diagnostic (lambda () (compile-factory datum)))])
+      (assert (equal? (map (lambda (k) (get d k)) '(code application action from fact requirements guards))
+                      (list 'impossible-transition "法兰车削台" "上料开工" "accepted" key '("允许投料") '("本厂小批"))))))
+  (reject (subst '(test "state" "=" "running") state source) 'state)
+  (reject (guarded "all" '(test "frozen" "!=" "false")) 'frozen)
+  (reject (subst '(test "qty" ">" "10") state source) 'qty)
+  (reject (guarded "all" '(test "qty" ">" "4") '(test "qty" "<" "6") '(test "qty" "!=" "5")) 'qty)
+  (reject (guarded "any" '(test "state" "=" "running") '(test "pendingSlots" "<" "0")) 'pendingSlots)
+  (reject (append (guarded "all" '(use-rule "限制"))
+                  '((define-rule "限制" "any" (test "qty" "=" "0") (test "qty" "<" "0")))) 'qty)
+  ;; One admissible integer between two excluded endpoints. An impossible
+  ;; sibling inside any must not turn a feasible guard into a rejection.
+  (assert (factory? (compile-factory (guarded "all" '(test "qty" ">" "4") '(test "qty" "<" "6")))))
+  (assert (factory? (compile-factory (guarded "any" '(test "state" "=" "running") '(test "qty" "=" "1")))))
+  (assert (factory? (compile-factory (guarded "all" '(test "worker" "!=" "P"))))))
+
+(mat transition-checks-combined-facts (factory business compiler)
+  (define source (factory-datum (read-factory "examples/business/flange.scm")))
+  ;; Each fact has support by itself. Together these four clauses exclude
+  ;; all combinations of small/large lots and identified/unidentified WIP.
+  (define clauses
+    '((define-rule "小或有号" "any" (test "qty" "<=" "5") (test "identified" "=" "true"))
+      (define-rule "小或无号" "any" (test "qty" "<=" "5") (test "identified" "=" "false"))
+      (define-rule "大或有号" "any" (test "qty" ">" "5") (test "identified" "=" "true"))
+      (define-rule "大或无号" "any" (test "qty" ">" "5") (test "identified" "=" "false"))))
+  (define raw (append (subst '(use-rule "前提组") '(test "state" "=" "accepted")
+                       (subst '(use-rule "守卫组") '(test "qty" "<=" "10") source)) clauses
+                '((define-rule "前提组" "all" (use-rule "小或有号") (use-rule "小或无号"))
+                  (define-rule "守卫组" "all" (use-rule "大或有号") (use-rule "大或无号")))))
+  (define d (factory-diagnostic (lambda () (compile-factory raw))))
+  (assert (eq? 'combined (get d 'fact)))
+  (assert (for-all (lambda (k) (memq k (get d 'facts))) '(qty identified)))
+  ;; Relax just one clause; qty=5 and identified=true is now a witness.
+  (assert (factory? (compile-factory
+    (subst '(define-rule "大或无号" "any" (test "qty" ">=" "5") (test "identified" "=" "false"))
+           (list-ref clauses 3) raw))))
+  (assert (factory? (compile-factory (subst '(use-rule "大或有号") '(use-rule "大或无号") raw)))))
+
+(mat site-guard-checked-against-standard (factory business compiler)
+  (define source (factory-datum (read-factory "examples/business/shenzhen.scm")))
+  (define panel '(station-panel "齐套投料开工" "末箱确认" "核对机边料架与料箱，确认末箱。" "-"
+                                (field-caption "lot" "料架批号")))
+  (define (site n)
+    (compile-factory (append (subst (subst "本站条件" "-" panel) panel source)
+                             `((define-rule "本站条件" "all" (test "pendingScans" "=" ,n))))))
+  (define d (factory-diagnostic (lambda () (site "2"))))
+  (assert (eq? 'impossible-transition (get d 'code)))
+  (assert (equal? '("本站条件") (get d 'guards)))
+  (assert (equal? '("机加-B" "数控成形" "material/scan-start-v1")
+                  (map (lambda (k) (get d k)) '(recipe step standard))))
+  (assert (factory? (site "1"))))
+
 (mat versioned-business-meaning (factory business)
   (define f (read-factory "examples/business/flange.scm"))
   (define wider (compile-factory (subst 10022 10020 (factory-datum f))))

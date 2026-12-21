@@ -14,6 +14,7 @@ import {designReview} from './case-designer.js'
 import {documentAction} from './app-page.js'
 import {businessDesigner} from './business-designer.js'
 import {schemaEditor} from './engineering.js'
+import {offerLocation,sourceLocator} from './compile-diagnostic.js'
 import {showDesk,closeDesk,refreshDesk,initialDesk} from './desks.js'
 import {switchArea,switchRole} from './operations-product.js'
 import {shadowView} from './shadow.js'
@@ -285,6 +286,30 @@ function showPending(saved){
   $('clear-intent').onclick=()=>{sessionStorage.removeItem(intentKey());hide()}
 }
 function sendRequest(path,payload,done){
+  const form=dialog.open&&$('modal-form')
+  if(path==='/api/compile'&&form&&(form.diagnosticLocator||form.elements.namedItem('source'))){
+    const project=workspace(),generation=project.generation,stamp=Symbol()
+    form.compileStamp=stamp
+    const current=()=>form.isConnected&&dialog.open&&form.compileStamp===stamp&&
+      workspace()===project&&project.generation===generation
+    const region=$('problem')
+    region.textContent=''
+    form.compileWatch?.abort()
+    const watch=form.compileWatch=new AbortController()
+    form.addEventListener('input',event=>{
+      if(region.contains(event.target))return
+      form.compileStamp=null;region.textContent='';watch.abort()
+    },{signal:watch.signal})
+    return request(path,payload,r=>{
+      if(!current())return done({ok:false,stale:true})
+      done(r)
+      if(!r.ok&&r.diagnostic&&current()){
+        const resolve=d=>payload.model?form.diagnosticLocator?.(d):sourceLocator(form.elements.namedItem('source'),payload.source,d)
+        const rules=(r.diagnostic.rules||[]).map(d=>[d.name,resolve(d)]).filter(([,locate])=>locate)
+        offerLocation(region,resolve(r.diagnostic),current,rules)
+      }
+    })
+  }
   if(path!=='/api/live'||!payload?.command)return request(path,payload,done)
   const key=intentKey()
   sessionStorage.setItem(key,JSON.stringify(payload))
@@ -350,8 +375,13 @@ function action(name,arg){
     case 'unit-history':if(isFactory())return unitStudio(run,'',unitSheet,api,null,mode);return
     case 'space-studio':if(edit&&isFactory()&&!workspace().production)return spaceStudio(run,arg,modal,
       (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}));return
-    case 'coordination':case 'composition':if(edit&&isFactory()&&!workspace().production)return composition(run,arg,modal,api,
-      (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}));return
+    case 'coordination':case 'composition':{
+      const project=workspace(),generation=project.generation
+      if(edit&&isFactory()&&!project.production)return composition(run,arg,modal,api,
+        (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}),
+        ()=>workspace()===project&&project.generation===generation)
+      return
+    }
     case 'master-data':if(edit&&isFactory())return masterData(run,modal,
       (model,scenario)=>emit('apply',{input:{model},route:0,step:0,scenario}),arg);return
     case 'enterprise-governance':if(edit&&isFactory())return enterpriseGovernance(run,modal,fail,apply);return

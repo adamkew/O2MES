@@ -1,9 +1,9 @@
 (library (mes factory model)
-  (export factory? factory-schema factory-unit-calls compose-units operation-unit operation-device operation-hooks operation-identity operation-feeds operation-program operation-handoff charged-per feed-timing lot-labels lot-uid compile-factory read-factory factory-datum factory-name factory-version
+  (export factory? factory-schema factory-unit-calls compose-units workflow-target-tail operation-unit operation-device operation-hooks operation-identity operation-feeds operation-selection operation-program operation-handoff charged-per feed-timing lot-labels lot-uid compile-factory read-factory factory-datum factory-name factory-version
           source-entry factory-operational? factory-controlled? fulfillment-policy assurance-policy asset-certificates operation-specifications
-          factory-operations factory-execution factory-apps app-components component-ref case-policy operation-control operation-kit operation-first ops-item ops-find
+          factory-operations factory-execution factory-apps app-components component-ref case-policy operation-control operation-kit operation-first operation-outside ops-item ops-find
           qualifications-at specifications-for factory-ontology factory-ir factory-knowledge operation-semantic asset-eligible?
-          factory-lanes places place-path parts part-id part-label part-unit part-kind part-bin part-lot part-bom product operation-product
+          factory-lanes places place-path parts part-id part-label part-unit part-kind part-bin part-lot part-bom part-yield carrier-size separation-sites product operation-product
           stocks substitutions recipes recipe-id recipe-part recipe-ops recipe-of defaults
           operation-name operation-kind operation-machine-pool operation-worker-pool operation-setup operation-cycle operation-capacity
           operation-batch operation-choice-policy operation-entry-source operation-release operation-visit operation-limits operation-dedications
@@ -13,9 +13,9 @@
 
   (define-record-type factory
     (fields source name locations items opening programs equipment pools terms knowledge organization contract channels blueprints invocations))
-  (define-record-type part (fields id label unit kind bin lot components))
+  (define-record-type part (fields id label unit kind bin lot components yield-data))
   (define-record-type recipe (fields id part steps))
-  (define-record-type operation (fields name kind setup cycle capacity back limit pools binding contract consume-at split-policy machine-pool worker-pool conditions fork feature-link batch-policy choice-policy entry-source release visit limits-data dedication-data device-data identity inputs program-data process-data handoff unit-data))
+  (define-record-type operation (fields name kind setup cycle capacity back limit pools binding contract consume-at split-policy machine-pool worker-pool conditions fork feature-link batch-policy choice-policy entry-source release visit limits-data dedication-data device-data identity inputs selection-data program-data process-data handoff unit-data))
   (define-record-type asset (fields id pool place kind shift certificates-list windows))
 
   ;; validate-instance freezes strings. Chez pairs remain mutable, so
@@ -27,6 +27,7 @@
   (define (operation-hooks op) (snapshot (operation-process-data op)))
   (define (operation-device op) (snapshot (operation-device-data op)))
   (define (operation-feeds op) (snapshot (operation-inputs op)))
+  (define (operation-selection op) (snapshot (operation-selection-data op)))
   (define (operation-program op) (snapshot (operation-program-data op)))
   (define (factory-datum f) (snapshot (factory-source f)))
   (define (factory-unit-calls f) (snapshot (factory-invocations f)))
@@ -80,6 +81,14 @@
   (define (recipes f) (list-copy (factory-programs f)))
   (define (assets f) (list-copy (factory-equipment f)))
   (define (part-bom p) (snapshot (part-components p)))
+  (define (part-yield p) (snapshot (part-yield-data p)))
+  (define (separation-sites f lot op)
+    (let ([y (and (assq 'fixed lot) (part-yield-data (product f (get lot 'sku))))])
+      (and y (equal? (get y 'step) (operation-name op))
+           (map (lambda (x) (string-append (get lot 'carrier) ":" (get x 'id))) (get y 'sites)))))
+  (define (carrier-size f sku)
+    (let ([p (find (lambda (p) (let ([y (part-yield-data p)]) (and y (equal? sku (get y 'carrier))))) (parts f))])
+      (and p (part-lot p))))
   (define (recipe-ops r) (list-copy (recipe-steps r)))
   (define (operation-needs op) (list-copy (operation-pools op)))
   (define (operation-semantic op) (snapshot (operation-binding op)))
@@ -95,6 +104,7 @@
       (and control (cond [(assq key control) => (lambda (x) (snapshot (cdr x)))] [else #f]))))
   (define (operation-kit op) (operation-protocol op 'kitStandard))
   (define (operation-first op) (operation-protocol op 'firstStandard))
+  (define (operation-outside op) (operation-protocol op 'outsideProcess))
   (define (asset-calendar a) (list-copy (asset-shift a)))
   (define (asset-overrides a) (snapshot (asset-windows a)))
   (define (asset-certificates a . pool)
@@ -137,7 +147,7 @@
                           (let* ([sku (get line 'part)] [n (- (get line 'qty) (charged-per lot sku i))])
                             (require! (>= n 0) "工序实耗超过用料定额" sku)
                             (if (zero? n) out (cons (cons sku n) out))))
-                        '() (operation-inputs op))))))
+                        '() (operation-inputs op)) (part-yield-data p)))))
   (define (recipe-of f id) (lookup (factory-programs f) recipe-id id))
   (define (asset-of f id) (lookup (factory-equipment f) asset-id id))
   (define (pool-kind f id) (caddr (lookup (factory-pools f) cadr id)))
@@ -175,7 +185,10 @@
                   'consumeAt (operation-consume-at op) 'handoff (operation-handoff op) 'splitPolicy (operation-split-policy op)
                   'hooks (operation-hooks op) 'identity (operation-identity op) 'feeds (operation-feeds op) 'program (operation-program op)
                   'semantic (operation-semantic op))])
-               (let* ([entry (if (operation-contract op) (put entry 'control (operation-control op)) entry)]
+               (let* ([yield (part-yield (product f (recipe-part r)))]
+                      [entry (if yield (put entry 'fixedYield yield) entry)]
+                      [entry (if (operation-contract op) (put entry 'control (operation-control op)) entry)]
+                      [entry (if (operation-selection-data op) (put entry 'selection (operation-selection op)) entry)]
                       [entry (if (operation-device op) (put entry 'device (operation-device op)) entry)]
                       [entry (if (operation-unit-data op) (put entry 'manufacturingUnit (operation-unit op)) entry)])
                  (if (factory-operational? f)
@@ -220,16 +233,22 @@
                    (for-all (lambda (x) (and (pair? x) (memq (car x) '(unit-definition unit-instance invoke-unit)))) (cdr bundle)))
               "单元组合包只能追加单元定义、实例和调用")
     (compile-factory (append (factory-datum f) (cdr bundle))))
+  ;; Search forward in the expanded occurrence, not by global stage name.
+  (define (workflow-target-tail rest node target)
+    (or (memp (lambda (stage) (and (equal? (get stage 'owner) (get node 'owner))
+                                   (equal? (get stage 'id) target))) rest)
+        (error 'factory "分支目标丢失" target)))
   (define (compile-factory datum)
     (define form (validate-instance factory-schema (expand-libraries datum)))
-    (define unit-at (link-units form))
+    (define named (make-source-index form))
+    (define unit-at (link-units form named))
     (define bind-business (compile-business form))
     (define (all kind) (rows kind (cdddr form)))
     (define ontology (assq 'ontology (cdddr form)))
     (define kb (and ontology (compile-ontology ontology)))
-    (define (role x) (caddr (lookup (all 'pool) cadr (caddr x))))
-    (define execution (compile-execution kb form role))
-    (define organization (compile-organization form))
+    (define (role x) (source-asset-kind named (cadr x)))
+    (define execution (compile-execution kb form named))
+    (define organization (compile-organization form named))
     (define offers
       (map (lambda (x)
              (let ([provisions (list-tail x 5)] [kind (role x)])
@@ -240,17 +259,19 @@
            (all 'asset)))
     (define (make-item x)
       (apply make-part (append (list-head (cdr x) 6)
-        (list (map (lambda (n) (cons (cadr n) (caddr n))) (list-tail x 7))))))
+        (list (map (lambda (n) (cons (cadr n) (caddr n))) (rows 'need (list-tail x 7)))
+              (and (assq 'fixed-yield (list-tail x 7))
+                   (project-entity factory-schema (assq 'fixed-yield (list-tail x 7))))))))
     ;; Expand reusable calls at compile time. The running instance keeps the
     ;; selected path and ownership of every node for replay and review.
     (define (expand id)
       (define remaining 256)
       (define (staffed? skill)
-        (and (not (equal? skill "-")) (equal? "skill" (caddr (lookup (all 'pool) cadr skill)))
+        (and (not (equal? skill "-")) (equal? "skill" (caddr (named 'pool skill)))
              (exists (lambda (a) (exists (lambda (c) (equal? skill (get c 'skill)))
                                          (or (credentials-for organization (cadr a)) '()))) (all 'asset))))
       (define (walk name path)
-        (define nodes (cddr (lookup (all 'workflow) cadr name)))
+        (define nodes (cddr (named 'workflow name)))
         (require! (not (member name path)) "业务流程循环调用" name)
         (apply append
           (map (lambda (step)
@@ -288,7 +309,7 @@
         (require! (not (member (car xs) (cdr xs))) "duplicate role or component" (car xs))
         (unique (cdr xs))))
     (define (program x)
-      (define bom (part-bom (make-item (lookup (all 'part) cadr (caddr x)))))
+      (define bom (part-bom (make-item (named 'part (caddr x)))))
       (define (inputs children at)
         (define feeds (rows 'feed children))
         (define doses (rows 'dose children))
@@ -305,14 +326,16 @@
       (define (operation step)
         (let* ([children (list-tail step 8)] [needs (map cadr (rows 'require children))]
                [primary (lambda (kind)
-                          (find (lambda (id) (equal? kind (caddr (lookup (all 'pool) cadr id)))) needs))]
+                          (find (lambda (id) (equal? kind (caddr (named 'pool id)))) needs))]
                [confirmed? (and execution
                                 (assq 'control children)
                                 (equal? "confirmed" (get (ops-item execution 'strategies (cadr (assq 'control children))) 'mode)))]
                [at (cond [(assq 'consume-at children) => cadr] [confirmed? "begin"] [else "dispatch"])]
+               [lines (inputs children at)]
+               [selection (and (assq 'fit-spec children) (project-entity factory-schema (assq 'fit-spec children)))]
                [split (cond [(assq 'split-policy children) => cadr] [else "forbid"])]
                [bind (or (assq 'bind children) (assq 'perform children))]
-               [classes (map (lambda (id) (caddr (lookup (all 'pool) cadr id))) needs)]
+               [classes (map (lambda (id) (caddr (named 'pool id))) needs)]
                [offers* (if organization
                             (map (lambda (a)
                                    (let ([p (primary "skill")])
@@ -328,7 +351,9 @@
                           (require! (eq? (and execution #t) (and (assq 'control children) #t))
                                     "每道工序的控制声明须与工厂执行定义同时提供" (cadr x) (cadr step))
                           (and execution (resolve-control execution x step spec batch)))])
-          (require! (or execution (not (assq 'inspection-plan children))) "扩展检验计划需要受控执行")
+          (require! (or execution (not (exists (lambda (v) (assq v children))
+                                                '(inspection-plan gear-train outside-process continuity))))
+                    "扩展检验计划需要受控执行")
           (when (or (assq 'kit-standard children) (assq 'first-standard children))
             (require! (and organization control) "配送与首件标准要求制造运营及受控执行"))
           (require! (or (not (assq 'feature children)) (and control (get control 'standard)))
@@ -339,7 +364,7 @@
                            (or (pair? (rows 'feed children)) (pair? (rows 'dose children)) (eq? step (cadddr x))))
                       "非首工序实耗须声明工序用料"))
           (apply make-operation (append (list-head (cdr step) 7)
-                                        (list needs spec (bind-business children control) at split (primary "machine") (primary "skill")
+                                        (list needs spec (bind-business children control (cadr x) (cadr step)) at split (primary "machine") (primary "skill")
                                               (map cdr (rows 'route-if children))
                                               (and (assq 'parallel children) (cdr (assq 'parallel children)))
                                               (and (assq 'feature children) (cdr (assq 'feature children)))
@@ -353,7 +378,7 @@
                                               (and (assq 'device-contract children)
                                                    (project-entity factory-schema (assq 'device-contract children)))
                                               (and (assq 'identify children) (cadr (assq 'identify children)))
-                                              (inputs children at)
+                                              lines selection
                                               (and (assq 'program children)
                                                    (let* ([p (project-entity factory-schema (assq 'program children))]
                                                           [images (get p 'images)])
@@ -373,13 +398,13 @@
                     "工作日历例外区间错误或重叠" (cadr x))
           (loop (cdr xs) (cadar xs))))
       (make-asset (cadr x) (caddr x) (cadddr x) (role x)
-        (cddr (lookup (all 'shift) cadr (list-ref x 4)))
+        (cddr (named 'shift (list-ref x 4)))
         (credentials-for organization (cadr x)) windows))
     (define f (make-factory form (cadr form) (all 'place) (map make-item (all 'part))
                             (all 'stock) (map program (all 'recipe)) (map equipment (all 'asset))
                             (all 'pool) ontology kb organization execution
                             (compile-lanes (assq 'layout (cdddr form))
-                              (lambda (id) (caddr (lookup (all 'asset) cadr id))))
+                              (lambda (id) (caddr (named 'asset id))))
                             (map (lambda (x) (project-entity factory-schema x)) (all 'business-app)) (all 'invoke-unit)))
     (define (no-cycles nodes children)
       (define checked (make-hashtable string-hash string=?))
@@ -399,41 +424,56 @@
         (require! (and (eq? buy? (null? (part-bom p)))
                        (eq? buy? (not (assoc id (defaults f))))) "inconsistent BOM or routes" id)
         (unique (map car (part-bom p)))
+        (when (part-yield-data p)
+          (let* ([y (part-yield p)] [raw (get y 'carrier)] [sites (map (lambda (x) (get x 'id)) (get y 'sites))])
+            (unique sites)
+            (require! (and (for-all (lambda (x) (and (<= (string-length x) 32) (not (memv #\: (string->list x))))) sites)
+                           (fulfillment-policy f) (equal? "make" (part-kind p))
+                           (= (length sites) (part-lot p)) (equal? "buy" (part-kind (product f raw)))
+                           (equal? (assoc raw (part-bom p)) (cons raw 1))
+                           (not (exists (lambda (q) (and (not (eq? p q)) (assoc raw (part-bom q)))) (parts f)))
+                           (not (exists (lambda (v) (member raw (cdr v))) (substitutions f)))
+                           (not (ops-find organization 'reworkMaterials 'part raw)))
+                      "固定产出要求闭环半成品、独占整拼来料、一位一件及等长转移批" id)))
         (for-each (lambda (n)
                     (require! (not (equal? (part-kind (product f (car n))) "finish"))
                               "finished product cannot be a component" id)) (part-bom p))))
     (define (check-routing! r)
       (define ops (recipe-ops r))
       (define names (map operation-name ops))
+      (define positions (make-hashtable string-hash string=?))
       (define (index id)
-        (require! (member id names) "工艺内工序不存在" id)
-        (- (length names) (length (member id names))))
+        (or (hashtable-ref positions id #f) (error 'factory "工艺内工序不存在" id)))
+      ;; A route may include a detour elsewhere without invalidating a
+      ;; mandatory handoff. Never infer adjacency across a bypass or a fork.
+      (define (skippable? j)
+        (exists (lambda (x)
+                  (let ([from (index (operation-name x))])
+                    (exists (lambda (b) (< from j (index (cadddr b)))) (operation-branches x)))) ops))
+      (define (inside-lane? j)
+        (exists (lambda (x)
+                  (let ([p (operation-parallel x)])
+                    (and p (< (index (operation-name x)) j (index (cadr p)))))) ops))
       (define (check op)
         (define i (index (operation-name op)))
         (define fork (operation-parallel op))
         (define link (operation-feature op))
-        (define (inside-lane? j)
-          (exists (lambda (x)
-                    (let ([p (operation-parallel x)])
-                      (and p (< (index (operation-name x)) j (index (cadr p)))))) ops))
         (define (check-target id dedicated?)
           (let* ([j (index id)] [target (list-ref ops j)])
             (require! (and (< i j) (not (inside-lane? i)) (not (inside-lane? j))
                            (not (operation-choice-policy op)) (not (operation-choice-policy target))
                            (not (member "first" (map operation-kind (list op target))))
-                           (not (exists (lambda (x)
-                                          (exists (lambda (branch)
-                                                    (let ([from (index (operation-name x))]
-                                                          [to (index (cadddr branch))])
-                                                      (or (< from i to) (< from j to))))
-                                                  (operation-branches x))) ops)))
+                           (not (skippable? i)) (not (skippable? j)))
                       "跨工序约束必须指向同一工艺中后续必经工序，端点不能位于并行分支内" id)
             (when dedicated?
-              (require! (and (operation-machine-pool op) (operation-machine-pool target)
-                             (for-all (lambda (a)
-                                        (or (not (asset-eligible? op a (operation-machine-pool op)))
-                                            (asset-eligible? target a (operation-machine-pool target)))) (assets f)))
-                        "专机继承要求来源主设备均能执行目标工序" id))))
+              (let* ([from (operation-machine-pool op)] [to (operation-machine-pool target)]
+                     [missing (and from to (filter (lambda (a) (and (asset-eligible? op a from)
+                                                                      (not (asset-eligible? target a to)))) (assets f)))])
+                (unless (and from to (null? missing))
+                  (error 'factory (format "工艺 ~a：~a 的主设备不能全部沿用到 ~a，请核对两道工序的设备能力"
+                                          (recipe-id r) (operation-name op) id)
+                         (row 'code 'incompatible-dedication 'recipe (recipe-id r) 'step (operation-name op)
+                              'target id 'machines (if missing (map asset-id missing) '()))))))))
         (unique (map car (operation-limits op)))
         (for-each (lambda (w) (check-target (car w) #f)) (operation-limits op))
         (for-each (lambda (id) (check-target id #t)) (operation-dedications op))
@@ -455,16 +495,20 @@
                              (equal? "confirmed" (get (get (operation-control op) 'strategy) 'mode))
                              (not (equal? (get d 'metric) "-")) (not (equal? (get d 'unit) "-")))
                         "设备作业要求单件访问、独立派工、确认开工和释放信号" (operation-name op))
-              ;; In a linear route the next physical handoff is statically
-              ;; known, even across intervening manual inspections. The
-              ;; kernel checks the actual predecessor again at dispatch.
-              (when (for-all (lambda (x) (and (null? (operation-branches x))
-                                              (not (operation-parallel x))
-                                              (not (operation-choice-policy x)))) ops)
-                (let ([previous (find operation-device-data (reverse (list-head ops i)))])
-                  (when previous
-                    (require! (equal? (get (operation-device-data previous) 'destination) (get d 'origin))
-                              "相邻设备工序交付与取件位置不连续" (operation-name op)))))
+              ;; Only mandatory devices on the normal forward pass. A fork
+              ;; can change lot identity; never carry a handoff across it.
+              (let ([previous (find operation-device-data (reverse (list-head ops i)))])
+                (when (and previous (not (skippable? i)) (not (inside-lane? i)))
+                  (let* ([j (index (operation-name previous))]
+                         [destination (get (operation-device-data previous) 'destination)])
+                    (when (and (not (equal? destination (get d 'origin)))
+                               (not (skippable? j)) (not (inside-lane? j))
+                               (not (exists operation-parallel (list-head (list-tail ops j) (- i j)))))
+                      (error 'factory (format "工艺 ~a：~a 交付到 ~a，~a 却从 ~a 取件，请核对交接位置"
+                                              (recipe-id r) (operation-name previous) destination
+                                              (operation-name op) (get d 'origin))
+                             (row 'code 'device-handoff 'recipe (recipe-id r) 'step (operation-name op)
+                                  'producer (operation-name previous) 'destination destination 'origin (get d 'origin)))))))
               (when (member (get d 'action) '("transfer" "putaway"))
                 (require! (not (equal? (get d 'origin) (get d 'destination))) "搬运起终点必须不同"))
               (when (equal? (get d 'action) "putaway")
@@ -501,9 +545,12 @@
             (require! (and (< j i) spec (get spec 'diameter_um)) "图纸特性需要前序尺寸绑定")
             (when (equal? (cadr link) "linked")
               (let ([d (get spec 'diameter_um)] [t (get spec 'tolerance_um)])
-                (require! (and (equal? (get standard 'unit) "um")
-                               (= (get standard 'lower) (- d t)) (= (get standard 'upper) (+ d t)))
-                          "图纸特性与实测限值不一致" (operation-name op))))))
+                (unless (and (equal? (get standard 'unit) "um")
+                             (= (get standard 'lower) (- d t)) (= (get standard 'upper) (+ d t)))
+                  (error 'factory (format "工艺 ~a：~a 的规范 ~a 与 ~a 图纸特性不一致，应为 ~a 至 ~a um"
+                                          (recipe-id r) (operation-name op) (get standard 'id) (car link) (- d t) (+ d t))
+                         (row 'code 'linked-spec-mismatch 'recipe (recipe-id r) 'step (operation-name op)
+                              'producer (car link) 'standard (get standard 'id) 'lower (- d t) 'upper (+ d t))))))))
         (for-each (lambda (branch)
                     (let ([j (index (cadddr branch))])
                       (require! (and (> j i) (not (inside-lane? j))
@@ -524,15 +571,14 @@
                                            (null? (operation-branches o))))
                                     (list-head (list-tail ops (+ 1 i)) (- join i 1))))
                       "并行段需要两条非空加工路径和后续汇合工序"))))
+      (for-each (lambda (id i) (hashtable-set! positions id i)) names (iota (length ops)))
       (unique (apply append (map operation-dedications ops)))
       (for-each check ops))
     ;; A certificate may make the same person eligible for several slots.
     ;; Match distinct resources, moving earlier assignments when necessary.
     ;; Shift overlap, certificate dates and occupancy belong to dispatch.
-    (define (check-crew! op needs)
+    (define (make-matcher)
       (define assigned (make-eq-hashtable))
-      (define candidates
-        (map (lambda (pool) (filter (lambda (a) (asset-eligible? op a pool)) (assets f))) needs))
       (define (fill choices seen)
         (exists (lambda (a)
                   (and (not (hashtable-contains? seen a))
@@ -541,13 +587,108 @@
                          (and (or (not old) (fill old seen))
                               (begin (hashtable-set! assigned a choices) #t)))))
                 choices))
-      (for-each (lambda (pool choices)
-                  (require! (fill choices (make-eq-hashtable))
-                            "工序没有足够的合格资源" (operation-name op) pool needs))
-                needs candidates))
+      (lambda (choices) (fill choices (make-eq-hashtable))))
+    (define (check-crew! op needs)
+      (define assign! (make-matcher))
+      (for-each (lambda (pool)
+                  (require! (assign! (filter (lambda (a) (asset-eligible? op a pool)) (assets f)))
+                            "工序没有足够的合格资源" (operation-name op) pool needs)) needs))
+    ;; Independent stages must avoid the initiator and every earlier actor.
+    ;; At joins keep only unavoidable restrictions. Ordinary stages can reuse
+    ;; an actor; only a singleton forces that actor out of later reviews.
+    (define (check-independence! recipe op hook)
+      (define stages (get hook 'stages))
+      (define pool (operation-worker-pool op))
+      (define initiators (and pool (filter (lambda (a) (asset-eligible? op a pool)) (assets f))))
+      (define incoming (make-eq-hashtable))
+      (define (intersect xs ys) (filter (lambda (x) (memq x ys)) xs))
+      (define (reach! tail forced slots)
+        (when (pair? tail)
+          (let ([old (hashtable-ref incoming tail #f)])
+            (hashtable-set! incoming tail
+              (if old (cons (intersect forced (car old)) (intersect slots (cdr old)))
+                  (cons forced slots))))))
+      (reach! stages '() (if initiators (list initiators) '()))
+      (let loop ([tail stages])
+        (when (pair? tail)
+          (let ([prior (hashtable-ref incoming tail #f)])
+            (when prior
+              (let* ([node (car tail)] [forced (car prior)] [slots (cdr prior)]
+                     [independent? (member (get node 'action) '("review" "authorize"))]
+                     [skills (map (lambda (x) (get x 'skill)) (cons node (get node 'deadlines)))]
+                     [choices (filter (lambda (a)
+                                        (and (or (not independent?) (not (memq a forced)))
+                                             (exists (lambda (skill) (asset-has-pool? a skill)) skills))) (assets f))]
+                     [slots (if independent? (cons choices slots) slots)]
+                     [forced (if (and (not independent?) (pair? choices) (null? (cdr choices)))
+                                 (cons (car choices) forced) forced)]
+                     [edges (get node 'outcomes)])
+                (when (and independent? (not (for-all (make-matcher) slots)))
+                  (error 'factory (format "工艺 ~a 的 ~a：流程 ~a 节点 ~a 无法独立办理，请核对人员资格或转办岗位"
+                                          recipe (operation-name op) (get node 'owner) (get node 'id))
+                         (row 'code 'no-independent-actor 'recipe recipe 'step (operation-name op)
+                              'workflow (get hook 'workflow) 'owner (get node 'owner) 'stage (get node 'id)
+                              'skills skills)))
+                (if (null? edges) (reach! (cdr tail) forced slots)
+                    (for-each (lambda (edge)
+                                (reach! (workflow-target-tail (cdr tail) node (get edge 'target)) forced slots)) edges)))))
+          (loop (cdr tail)))))
     ;; Each compulsory step owns a fraction of the per-piece BOM.
+    ;; A selection is part of the station contract, not a post-issue
+    ;; filter. Only accept sources with unambiguous release evidence.
+    (define (check-selection! r op spec)
+      (define feeds (operation-feeds op))
+      (define terms (get spec 'terms))
+      (define (check ok reason sku)
+        (unless ok
+          (error 'factory (format "~a / ~a 选配 ~a：~a" (recipe-id r) (operation-name op) sku reason)
+                 (row 'code 'invalid-selection 'recipe (recipe-id r) 'step (operation-name op)
+                      'part sku 'spec (get spec 'id)))))
+      (define (bounds term)
+        (define sku (get term 'part))
+        (define line (find (lambda (l) (equal? sku (get l 'part))) feeds))
+        (define k (get term 'coefficient))
+        (define (unit-standard)
+          (check (and (= 1 (get line 'qty)) (not (equal? "-" (get line 'station)))) "自制件须单件、按安装位复扫" sku)
+          (let* ([steps (recipe-ops (recipe-of f (get line 'sourceRecipe)))]
+                 [last (car (reverse steps))] [c (operation-control last)])
+            (check (and (equal? (get term 'step) (operation-name last))
+                        (member (operation-kind last) '("inspect" "test"))
+                        (equal? "all" (get c 'sampling))
+                        (for-all (lambda (o) (and (null? (operation-branches o)) (not (operation-parallel o))
+                                                   (not (operation-choice-policy o)))) steps))
+                   "来源工艺须以必经的逐件实测工序结束" sku)
+            (ops-find c 'standards 'id (get term 'feature))))
+        (define (batch-standard)
+          (define plan (ops-find organization 'incomingPlans 'part sku))
+          (check (and plan (= 1 (get plan 'samples)) (equal? "-" (get term 'step))
+                      (equal? "-" (get line 'station))) "同批取值须有唯一来料样本且不设单件安装位" sku)
+          (let ([m (ops-find plan 'checks 'id (get term 'feature))])
+            (and m (put m 'revision (get plan 'revision)))))
+        (check (and line (not (zero? k)) (equal? "begin" (get line 'timing))
+                    (equal? (part-kind (product f sku)) (if (equal? "unit" (get term 'mode)) "make" "buy")))
+               "请核对投料、开工实耗、取值口径与非零系数" sku)
+        (let ([m (if (equal? "unit" (get term 'mode)) (unit-standard) (batch-standard))])
+          (check (and m (= (get m 'revision) (get term 'revision)) (equal? (get m 'unit) (get spec 'unit)))
+                 "实测特性、版次或单位不匹配" sku)
+          (let ([a (* k (get m 'lower))] [b (* k (get m 'upper))]) (cons (min a b) (max a b)))))
+      (check (and (fulfillment-policy f) (operation-identity op) (equal? "begin" (operation-consume-at op))
+                  (not (or (operation-batch op) (operation-device op) (operation-unit op) (operation-kit op)
+                           (operation-parallel op) (operation-choice-policy op) (assq 'application (operation-control op))))
+                  (not (exists (lambda (o) (equal? (operation-back o) (operation-name op))) (recipe-ops r)))
+                  (= (length feeds) (length terms))
+                  (for-all (lambda (l) (= 1 (length (filter (lambda (t) (equal? (get t 'part) (get l 'part))) terms)))) feeds))
+             "须为闭环单件首站，每条开工投料恰好绑定一个角色，不支持组批、回退到本站或组合办理" "-")
+      (let ([ranges (map bounds terms)] [bias (get spec 'offset)])
+        (check (and (<= (get spec 'lower) (get spec 'upper))
+                    (<= (+ bias (total (map car ranges))) (get spec 'upper))
+                    (>= (+ bias (total (map cdr ranges))) (get spec 'lower)))
+               "组合值域与选配窗口不相交" "-")))
     (define (check-inputs r p ops)
       (define feeds (apply append (map operation-feeds ops)))
+      ;; A single order can pin only one source recipe per component. Check
+      ;; the unconditional pins here; order-specific BOM closure stays in flow.
+      (define pins (make-hashtable string-hash string=?))
       (define (check op)
         (define program (operation-program op))
         (define lines (operation-feeds op))
@@ -557,7 +698,7 @@
           (let ([point (get (operation-kit op) 'point)])
             (require! (and (equal? "run" (operation-kind op)) (pair? lines) (not (operation-batch op)) (not (operation-parallel op))
                            (not (operation-choice-policy op)) (operation-machine-pool op)
-                           (member (caddr (lookup (all 'place) cadr point)) '("line" "station"))
+                           (member (caddr (named 'place point)) '("line" "station"))
                            (for-all (lambda (a)
                                       (or (not (asset-eligible? op a (operation-machine-pool op)))
                                           (member point (place-path f (asset-place a))))) (assets f))
@@ -585,7 +726,8 @@
                                (and (equal? "run" (operation-kind op))
                                     (equal? "begin" (operation-consume-at op))
                                     (operation-worker-pool op))))
-                      "流程触发条件与工序不符" (operation-name op))) hooks)
+                      "流程触发条件与工序不符" (operation-name op))
+            (check-independence! (recipe-id r) op h)) hooks)
         (when (and (operation-control op) (assq 'application (operation-control op)))
           (let* ([c (operation-control op)] [commands (get (get c 'application) 'commands)]
                  [pinned? (assq 'stationStandard c)])
@@ -643,11 +785,20 @@
               (when (not (equal? "-" (get line 'station)))
                 (require! (and (operation-identity (car ops)) (equal? "begin" (get line 'timing))
                                (not (operation-batch op))) "安装位核验需要单件身份和开工投料" sku))
+              (when tracked?
+                (let ([prior (hashtable-ref pins sku #f)])
+                  (when (and prior (not (equal? rev (cdr prior))))
+                    (error 'factory (format "工艺 ~a：~a 和 ~a 为自制件 ~a 指定了不同来源工艺，请统一绑定"
+                                            (recipe-id r) (car prior) (operation-name op) sku)
+                           (row 'code 'conflicting-source-recipes 'recipe (recipe-id r) 'step (operation-name op)
+                                'part sku 'priorStep (car prior) 'sources (list (cdr prior) rev))))
+                  (hashtable-set! pins sku (cons (operation-name op) rev))))
               (require! (if tracked?
                             (and (not (equal? "-" rev)) (equal? sku (recipe-part (recipe-of f rev)))
                                  (operation-identity (car (recipe-ops (recipe-of f rev)))))
                             (equal? "-" rev))
                         "扫码装入的自制件须指定同一物料的单件工艺" sku))) lines)
+        (when (operation-selection-data op) (check-selection! r op (operation-selection-data op)))
         (when (operation-identity op)
           (require! (and (eq? op (car ops)) (= 1 (part-lot p)))
                     "单件身份须在单件路线的首道工序登记"))
@@ -664,9 +815,104 @@
           (require! (not (operation-choice-policy op)) "选做工序不能承担必需物料")))
       (unless (null? feeds)
         (for-each (lambda (n)
-                    (require! (= (cdr n) (total (map (lambda (l) (if (equal? (get l 'part) (car n)) (get l 'qty) 0)) feeds)))
-                              "各工序投料之和须等于单位 BOM" (recipe-id r) (car n))) (part-bom p)))
+                    (define (matches? line) (equal? (get line 'part) (car n)))
+                    (define actual (total (map (lambda (l) (get l 'qty)) (filter matches? feeds))))
+                    (unless (= (cdr n) actual)
+                      ;; An aggregate mismatch does not identify a culprit.
+                      ;; Point at the recipe unless exactly one step uses it.
+                      (let ([owners (filter (lambda (o) (exists matches? (operation-feeds o))) ops)])
+                        (error 'factory (format "工艺 ~a：~a 各工序投料之和为 ~a，单位 BOM 要求 ~a"
+                                                (recipe-id r) (car n) actual (cdr n))
+                               (row 'code 'material-balance 'recipe (recipe-id r) 'part (car n)
+                                    'step (and (= 1 (length owners)) (operation-name (car owners)))
+                                    'actual actual 'expected (cdr n)))))) (part-bom p)))
       (for-each check ops))
+    ;; Only follow pinned, installed components; a similarly named standard
+    ;; on an unused route is not evidence for the assembly design.
+    (define (linear? ops)
+      (for-all (lambda (o) (not (or (operation-choice-policy o) (operation-parallel o)
+                                   (pair? (operation-branches o)) (equal? "first" (operation-kind o))))) ops))
+    (define (check-train! r op train)
+      ;; A shaft is an installed subassembly upstream of this test. A
+      ;; wheel cannot stand for two positions or float between shafts.
+      (define wheels '())
+      (define shafts '())
+      (define (installed ops)
+        (filter values (map (lambda (line)
+                         (and (not (equal? "-" (get line 'station))) (not (equal? "-" (get line 'sourceRecipe)))
+                              (recipe-of f (get line 'sourceRecipe)))) (apply append (map operation-feeds ops)))))
+      (define assemblies (let ([ops (recipe-ops r)])
+                           (installed (list-head ops (- (length ops) (length (memq op ops)))))))
+      (define (shaft id)
+        (define matches (filter (lambda (a) (and (linear? (recipe-ops a))
+                               (member id (map recipe-id (installed (recipe-ops a)))))) assemblies))
+        (require! (= 1 (length matches)) "齿件须唯一归属试验前实扫装入的轴系" id)
+        (car matches))
+      (define (wheel id teeth hand)
+        (define source (recipe-of f id))
+        (define (nominal key unit)
+          (let ([matches (filter values (map (lambda (o)
+                               (let ([c (operation-contract o)])
+                                 (and c (equal? "all" (get c 'sampling)) (ops-find c 'standards 'id key))))
+                             (recipe-ops source)))])
+            (require! (and (= 1 (length matches)) (equal? unit (get (car matches) 'unit))
+                           (= (get (car matches) 'lower) (get (car matches) 'upper)))
+                      "啮合副必须引用本件工艺唯一的定值全检特性" id key)
+            (get (car matches) 'lower)))
+        (require! (and (linear? (recipe-ops source))
+                       (not (member (recipe-part source) wheels))) "齿件须来自装配实扫链且不得重复" id)
+        (set! wheels (cons (recipe-part source) wheels))
+        (let ([n (nominal teeth "齿")] [h (nominal hand "方向")])
+          (require! (and (> n 0) (memv h '(-1 1))) "斜齿轮齿数或旋向值非法" id) (cons n h)))
+      (define (multiply ratio mesh)
+        (let* ([from (shaft (get mesh 'driver))] [to (shaft (get mesh 'driven))]
+               [a (wheel (get mesh 'driver) (get mesh 'driverCount) (get mesh 'driverHand))]
+               [b (wheel (get mesh 'driven) (get mesh 'drivenCount) (get mesh 'drivenHand))])
+          (when (null? shafts) (set! shafts (list from)))
+          (require! (and (eq? from (car shafts)) (not (memq to shafts))) "传动级未沿同一中间轴衔接或轴系成环" (recipe-id r))
+          (set! shafts (cons to shafts))
+          (require! (and (= -1 (* (cdr a) (cdr b))) (= (get mesh 'teethSum) (+ (car a) (car b))))
+                    "平行轴外啮合斜齿轮须旋向相反并满足设计齿数和" (get mesh 'driver) (get mesh 'driven))
+          (* ratio (/ (car b) (car a)))))
+      (let ([ratio (fold-left multiply 1000 (get train 'meshes))]
+            [standard (ops-find (operation-contract op) 'standards 'id (get train 'ratio))])
+        (require! (and standard (equal? "x1000" (get standard 'unit))
+                       (<= (get standard 'lower) ratio (get standard 'upper)))
+                  "理论传动比不在本工序实测速比规范内" (recipe-id r))))
+    (define (check-relations! r op)
+      (define ops (recipe-ops r))
+      (define tail (memq op ops))
+      (define outside (operation-outside op))
+      (define net (operation-protocol op 'continuity))
+      (define train (operation-protocol op 'gearTrain))
+      (when (or outside net train)
+        (require! (and (fulfillment-policy f) (linear? ops) (operation-identity (car ops))
+                       (= 1 (length (filter values (list outside net train)))))
+                  "工程关系要求单件闭环、必经路线及独立绑定" (recipe-id r)))
+      (when outside
+        (require! (and (operation-handoff op) (not (operation-batch op)) (equal? "run" (operation-kind op))
+                       (valid-id? (get outside 'supplier)) (not (equal? "-" (get outside 'supplier)))
+                       (not (assq 'application (operation-contract op))) (not (operation-unit op))
+                       (pair? (cdr tail)) (member (operation-kind (cadr tail)) '("inspect" "test"))
+                       (equal? "all" (get (operation-contract (cadr tail)) 'sampling))
+                       (for-all (lambda (later) (or (zero? (operation-limit later))
+                                     (member (operation-back later) (map operation-name (cdr tail))))) (cdr tail)))
+                  "委外要求手动交接、指定供应方和紧接的回厂全检，不能回跳发运" (recipe-id r)))
+      (when (or net train)
+        (require! (and (equal? "test" (operation-kind op)) (equal? "all" (get (operation-contract op) 'sampling)))
+                  "传动链或网络必须绑定逐件试验" (recipe-id r)))
+      (when train (check-train! r op train))
+      (when net
+        (let* ([prior (reverse (list-head ops (- (length ops) (length tail))))]
+               [setup (and (pair? prior) (car prior))] [program (and setup (operation-program setup))])
+          (require! (and program (equal? (get program 'code) (get net 'programCode))
+                         (= (get program 'revision) (get net 'programRevision))
+                         (equal? "fixture" (pool-kind f (get net 'fixture)))
+                         (member (get net 'fixture) (operation-needs setup))
+                         (not (equal? "-" (get net 'gauge))) (gauge-asset? named (get net 'gauge))
+                         (for-all (lambda (o) (or (zero? (operation-limit o))
+                                                 (member (operation-back o) (map operation-name prior)))) tail))
+                    "通断网络与前站测试程序、版次、夹具或量具不匹配" (recipe-id r)))))
     (define (check-recipe r)
       (define p (product f (recipe-part r)))
       (define ops (recipe-ops r))
@@ -678,6 +924,7 @@
           (when (and execution (get (operation-contract op) 'standard))
             (require! (and (member "machine" roles) (member "skill" roles)) "检验工序需要量具与人员"))
           (check-crew! op needs)
+          (check-relations! r op)
           (when (and (operation-unit-data op) qa?)
             (require! (= 1 (length (get (operation-control op) 'standards))) "单元末检仅支持单特性全检" (operation-name op)))
           ;; The measured first article is split off at order release;
@@ -707,6 +954,23 @@
                                                (asset-eligible? op worker (operation-worker-pool op)))) ops)
                     "指定返工人员不具备成品工艺的加工岗位资格" (recipe-id r))))
       (check-inputs r p ops)
+      (when (part-yield-data p)
+        (let* ([y (part-yield p)] [name (get y 'step)] [raw (get y 'carrier)]
+               [feed (find (lambda (l) (equal? raw (get l 'part))) (operation-feeds (car ops)))]
+               [cut (find (lambda (o) (equal? name (operation-name o))) ops)])
+          (require! (and feed (equal? "begin" (get feed 'timing)) (equal? "-" (get feed 'station))
+                         cut (equal? "run" (operation-kind cut)) (equal? "unit" (operation-visit cut))
+                         (not (eq? cut (car ops)))
+                         (exists (lambda (o) (and (member (operation-kind o) '("inspect" "test"))
+                                                  (equal? "all" (get (operation-control o) 'sampling)))) (cdr (memq cut ops)))
+                         (for-all (lambda (o)
+                                    (and (not (equal? (operation-kind o) "first"))
+                                         (or (not (operation-visit o)) (memq o (memq cut ops)))
+                                         (not (or (operation-batch o) (operation-device o) (operation-parallel o)
+                                                  (operation-choice-policy o) (operation-kit o)))
+                                         (null? (operation-branches o)) (zero? (operation-limit o))
+                                         (>= (operation-capacity o) (part-lot p)))) ops))
+                    "固定板位要求首站整拼开工投料、必经逐位分离和分离后全检，禁止分路或提前拆拼" (recipe-id r))))
       (check-routing! r)
       (let loop ([ops ops] [visited '()])
         (unless (null? ops)
@@ -743,11 +1007,26 @@
     (for-each (lambda (w) (expand (cadr w))) (all 'workflow))
     (for-each check-item (parts f))
     (for-each check-recipe (recipes f))
+    ;; Scope declares where a standard may be used; the compiled control
+    ;; declares what the operation can actually measure.
+    (when organization
+      (for-each (lambda (plan)
+                  (let* ([recipe (recipe-of f (get plan 'recipe))]
+                         [op (lookup (recipe-steps recipe) operation-name (get plan 'step))])
+                    (require! (ops-find (operation-contract op) 'standards 'id (get plan 'characteristic))
+                              "SPC 特性未绑定到工序实测规范"
+                              (get plan 'id) (recipe-id recipe) (operation-name op) (get plan 'characteristic))))
+                (get organization 'spcPlans)))
     ;; A code and revision identify one approved program, independent of
     ;; which manufacturing recipes reference it.
     (let ([seen (make-hashtable equal-hash equal?)])
       (for-each (lambda (op)
-                  (let ([p (operation-program op)])
+                  (let ([p (operation-program op)] [net (operation-protocol op 'continuity)])
+                    (when net
+                      (let ([id (list 'matrix (get net 'programCode) (get net 'programRevision))]
+                            [body (continuity-program net)])
+                        (require! (equal? body (hashtable-ref seen id body)) "同一测试程序版次的针脚网络或夹具不一致" id)
+                        (hashtable-set! seen id body)))
                     (when p
                       (let ([id (list (get p 'code) (get p 'revision))])
                         (require! (equal? p (hashtable-ref seen id p)) "同一程序版次的摘要或参数定义不一致" id)

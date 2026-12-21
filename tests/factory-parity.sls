@@ -1,7 +1,7 @@
 ;; One driver for every reference factory. Replay the simulated input stream
 ;; through the production JSON adapter on a separate clock and SQLite actor.
 (library (tests factory-parity)
-  (export register-parity! verify-variant-parity!)
+  (export register-parity! verify-variant-parity! verify-model-parity!)
   (import (chezscheme) (swish mat) (swish json) (tests support)
           (mes factory scene) (mes assets) (mes protocol) (mes workbench) (mes calendar)
           (mes engine) (mes journal) (mes factory model) (mes factory runtime)
@@ -54,7 +54,7 @@
       (assert (null? scenes))
       (assert (equal? sent (apply append (map (lambda (b) (rows 'dispatched (list-ref b 4))) observations))))
       (assert (= batches (length observations)))
-      (assert (= (ref (journal-manifest live) 'metamodel) 24))
+      (assert (= (ref (journal-manifest live) 'metamodel) 27))
       (assert (equal? (render-json (journal-manifest sim)) (render-json (journal-manifest live))))
       ;; Includes cases blocked before the very first dispatch.
       (let* ([before sent]
@@ -75,6 +75,12 @@
             [checks (ref c 'checks)] [reworked (ref s 'reworked)] [scrap (ref s 'scrap)]
             [dispatches (length sent)] [serial (get expected 'serial)] [fulfilled (ref s 'fulfilled)]
             [manifest (journal-manifest live)])))))
+
+  ;; Independently authored models have no installed catalog entry. Keep
+  ;; their assertions separate from the required reference-factory count.
+  (define (verify-model-parity! f scenario expect checks)
+    (exercise f (json:make-object [scenario (format "~s" scenario)] [expect expect] [checks checks])
+              (factory-name f)))
 
   ;; Run the same production adapter and frozen acceptance checks against a
   ;; composed variant without counting it as another catalog scenario.

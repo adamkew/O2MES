@@ -1,10 +1,24 @@
 (library (mes factory organization)
-  (export factory-schema compile-organization incoming-job ops-item ops-find
+  (export factory-schema make-source-index compile-organization incoming-job ops-item ops-find
           credentials-for current-certificate qualifications-at specifications-for project-entity)
   (import (chezscheme) (mes metamodel) (mes factory data) (mes factory assurance-definition))
 
   (define factory-schema
     (read-schema (path-build (caar (library-directories)) "metamodels/factory.scm")))
+
+  ;; Only top-level definitions with a schema id enter this index. Local
+  ;; names such as steps and stages keep their recipe or workflow scope.
+  (define root-id-kinds
+    (filter (lambda (tag)
+              (let ([fs (entity-fields (schema-entity factory-schema tag))])
+                (and (pair? fs) (eq? 'id (cadddr (car fs))))))
+            (map caddr (entity-children (schema-entity factory-schema 'factory)))))
+  (define (make-source-index form)
+    (define index (make-hashtable equal-hash equal?))
+    (for-each (lambda (x)
+                (when (memq (car x) root-id-kinds)
+                  (hashtable-set! index (cons (car x) (cadr x)) x))) (cdddr form))
+    (lambda (kind id) (hashtable-ref index (cons kind id) #f)))
 
   ;; Derive the named projection from the same ordered attributes used by
   ;; the DSL and Studio. Resolve references only after structural validation.
@@ -47,14 +61,13 @@
     (define parent (find (lambda (x) (equal? schedule (cadr x))) (rows 'schedule (list-tail source 4))))
     (require! parent "unknown job schedule" schedule)
     (let* ([added (append parent (list (cons 'job attrs)))]
-           [candidate (subst added parent form)]
-           [org (compile-organization (validate-instance factory-schema candidate))])
+           [candidate (validate-instance factory-schema (subst added parent form))]
+           [org (compile-organization candidate (make-source-index candidate))])
       (ops-item org 'jobs (car attrs))))
 
-  (define (compile-organization form)
+  (define (compile-organization form named)
     (define source (cdddr form))
     (define ext (assq 'operations source))
-    (define (named kind id) (find (lambda (x) (equal? id (cadr x))) (rows kind source)))
     (define (skill! id)
       (require! (and (equal? "skill" (caddr (named 'pool id)))
                      (exists (lambda (x) (equal? (caddr x) id)) (rows 'asset source)))
@@ -94,6 +107,12 @@
             (skill! (get p 'inspector)) (skill! (get p 'approver))
             (unique! (get p 'checks) 'id)
             (for-each (lambda (c)
+                        (define gauge (get c 'gauge))
+                        (unless (or (equal? gauge "-") (gauge-asset? named gauge))
+                          (error 'factory (format "来料 ~a 的特性 ~a 不能用 ~a 作量具，请绑定设备资源或明确免量具"
+                                                  (get p 'part) (get c 'id) gauge)
+                                 (row 'code 'invalid-incoming-gauge 'part (get p 'part) 'revision (get p 'revision)
+                                      'feature (get c 'id) 'gauge gauge 'kind (source-asset-kind named gauge))))
                         (require! (<= (get c 'lower) (get c 'upper)) "来料检验限值倒置" (get c 'id)))
                       (get p 'checks)))
           (get o 'incomingPlans))
@@ -178,11 +197,13 @@
                                             (rows 'asset source))) 2)
                         "maintenance requires a different verifier" (get plan 'id))))
           (get o 'services))
-        (check-assurance-definition! o source skill! unique!)
+        (check-assurance-definition! o source named skill! unique!)
         (unique! jobs 'id)
         (for-each
           (lambda (j)
             (let ([part (named 'part (get j 'part))] [r (named 'recipe (get j 'recipe))])
+              (require! (not (assq 'fixed-yield (list-tail part 7)))
+                        "固定产出半成品须由上层工单展开，不能直接作为交付目标" (cadr part))
               (require! (and (equal? (cadr part) (caddr r)) (equal? (cadddr part) (get j 'unit))
                              (<= (get j 'earliest) (get j 'due)))
                         "invalid job unit, recipe or time window" (get j 'id))))

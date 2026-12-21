@@ -11,7 +11,7 @@
       p))
   (define line (package "examples/factory/electronics-line.scm"))
   (define current (json:ref line 'manifest #f))
-  (assert (= 24 (json:ref current 'metamodel #f)))
+  (assert (= 27 (json:ref current 'metamodel #f)))
   (for-each
     (lambda (path)
       (let* ([plain (package path)] [manifest (json:ref plain 'manifest #f)])
@@ -37,11 +37,17 @@
       (assert (guard (e [else #t])
                 (transaction db (execute "UPDATE stream SET manifest='{}'")) #f))
       (check-journal! db model 'simulation)
-      ;; Simulate offline damage to just the IR, leaving the digest intact.
-      (json:set! package 'ir "()")
+      ;; A different compiler contract is not interchangeable even if its
+      ;; model, IR and display digest happen to be unchanged.
+      (json:set! manifest 'compiler "factory-compiler/29")
       (transaction db
         (execute "DROP TRIGGER immutable_stream")
         (execute "UPDATE stream SET manifest=?" (json:object->string package)))
+      (assert (guard (e [else #t]) (check-journal! db model 'simulation) #f))
+      ;; Simulate offline damage to just the IR, leaving the digest intact.
+      (json:set! manifest 'compiler "factory-compiler/30")
+      (json:set! package 'ir "()")
+      (transaction db (execute "UPDATE stream SET manifest=?" (json:object->string package)))
       (assert (guard (e [else #t]) (check-journal! db model 'simulation) #f))
       ;; A factory cannot masquerade as a route with an empty package.
       (transaction db (execute "UPDATE stream SET manifest=''"))

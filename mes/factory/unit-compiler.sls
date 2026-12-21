@@ -35,7 +35,7 @@
                         "末检必须有有效实测规范，返工只能回到单元内先前的加工槽位" id))
           (loop (cdr xs) (cons id visited))))))
 
-  (define (link-units form)
+  (define (link-units form named)
     (define all (cdddr form))
     (define (project x) (project-entity factory-schema x))
     (define (items tag) (map project (rows tag all)))
@@ -45,7 +45,7 @@
     (define links (make-hashtable equal-hash equal?))
     (define execution (and (assq 'execution all) (project (assq 'execution all))))
     (define (source tag id)
-      (or (find (lambda (s) (and (eq? tag (car s)) (equal? (cadr s) id))) all)
+      (or (named tag id)
           (error 'factory "未找到制造单元依赖" tag id)))
     (define (definition unit) (lookup definitions 'id (get unit 'definition)))
     (define (machine unit stage) (get (lookup (get unit 'equipment) 'stage stage) 'asset))

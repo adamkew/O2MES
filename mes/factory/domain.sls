@@ -3,7 +3,7 @@
   (import (mes factory unit-runtime) (mes factory documents) (mes factory actions) (mes factory workflow) (mes factory setup) (mes factory equipment) (mes factory constraints) (mes factory transport) (chezscheme) (mes factory mom states) (mes behavior) (mes factory model) (mes factory flow) (mes factory resources)
           (mes factory inventory) (mes factory routing) (mes factory verification) (mes factory operations)
           (mes factory recovery) (mes factory evidence) (mes factory inspection) (mes factory lineage)
-          (mes factory assurance-state) (only (mes factory mom assurance) refresh-assurance)
+          (mes factory assurance-state) (mes factory mom outside) (only (mes factory mom assurance) refresh-assurance)
           (only (mes factory mom fulfillment) check-rework-complete!) (only (mes metamodel) valid-id?))
 
   ;; Traverse actual consumption and split edges, never infer genealogy from
@@ -51,6 +51,10 @@
     (define-values (released ignored) (exit-unit s lot (op-of f lot) "scrapped"))
     (define next (emit (put (drop-lot released lot) 'scrap (+ qty (get s 'scrap)))
                        'scrapped (get lot 'id) (get lot 'sku) qty))
+    (when (assq 'fixed lot)
+      (set! next (if (assq 'separated lot)
+                     (apply emit next 'carrier-scrapped (get lot 'id) (get lot 'carrier) (lot-labels lot))
+                     (emit next 'carrier-rejected (get lot 'id) (get lot 'carrier) qty))))
     (when (assq 'charged lot)
       (set! next (apply emit next 'scrap-scope (get lot 'id) (get lot 'sku) (lot-uid lot) qty
                         (map (lambda (n) (* qty (charged-per lot (car n))))
@@ -71,6 +75,13 @@
       (let-values ([(next marked) (remember-output f s x run)])
         (let* ([out (from-machine f marked (get run 'machine))]
                [kind (operation-kind (op-of f out))]
+               [sites (separation-sites f out (op-of f out))]
+               [next (if sites
+                         (begin
+                           (require! (and (not (assq 'separated out)) (equal? sites (lot-labels out)))
+                                     "分离须一次核齐全部固定位置" (get out 'id))
+                           (apply emit next 'carrier-separated (get out 'id) (get out 'carrier) token sites)) next)]
+               [out (if sites (put out 'separated token) out)]
                [out (if (not (fulfillment-policy f)) out
                         (cond [(member kind '("inspect" "test"))
                                (let ([d (find (lambda (d) (= token (get d 'token))) (get next 'decisions))])
@@ -99,6 +110,9 @@
       (let* ([n (+ good rw bad)] [left (- (count-qty lots) n)]
              [s (emit (put (close-visits s run "done") 'runs (remq run (get s 'runs))) 'reported token good rw bad)]
              [s (if qa? (emit s 'inspected (get lot 'id) (operation-name op) good rw bad token) s)])
+        (when (assq 'fixed lot)
+          (require! (and (zero? left) (or (assq 'separated lot) (= n good) (= n bad)))
+                    "整拼分离前不得拆分或按局部数量处置" (get lot 'id)))
         (require! (and (> n 0) (>= left 0)
                        (or (= 0 (+ rw bad)) (and qa? (not (equal? kind "first"))))
                        (or (= left 0) (not (or (equal? kind "heat") (operation-batch op)
@@ -154,6 +168,7 @@
                   (apply document-step f s (cdr cmd))]
       [(workflow-step) (require! (memv (length cmd) '(6 7)) "流程需要实例、节点序号、办理人、结果和凭据")
                        (apply workflow-step f s (cdr cmd))]
+      [(ship-outside sign-outside receive-outside document-outside) (outside-command f s cmd)]
       [(move-next)
        (args (lambda (id token actor ref . count)
          (let* ([lot (lot-of s id)] [op (op-of f lot)] [c (operation-control op)]
@@ -164,8 +179,10 @@
                      "未出站、已冻结、令牌或转序人员不符")
            (require! (= (length count) (if witness? 2 0)) "点交接收必须复扫在制条码并独立点数")
            (when witness? (apply verify-count! lot count))
-           (advance f (apply emit (register-evidence s ref) 'moved-next id token actor ref count)
-                    (remq (assq 'exit-token lot) lot)))))]
+           (let* ([next (register-evidence s ref)]
+                  [next (if (operation-outside op) (release-outside next lot actor ref) next)])
+             (advance f (apply emit next 'moved-next id token actor ref count)
+                      (remq (assq 'exit-token lot) lot))))))]
       [(consume-input)
        (args (lambda (token id source qty actor ref)
          (let ([r (run-by-token s token)])
@@ -178,7 +195,7 @@
            (check-resources! f s r)
            (consume f (emit (register-evidence s ref) 'input-confirmed token id source qty actor ref)
                     id "manual" source qty ref))))]
-      [(bind-unit fit-input prove-program device-program)
+      [(bind-unit fit-input verify-batch prove-program device-program)
        (require! (pair? (cdr cmd)) "缺少执行令牌")
        (setup-command f s cmd)]
       [(ack begin-work suspend continue-work lost)
@@ -240,7 +257,7 @@
       [(step-choice) (apply choose-step f s (cdr cmd))]
       [(order)
        (apply (if (factory-operational? f) immediate-order book) f s (cdr cmd))]
-      [(receive approve-substitute issue return prepare-kit deliver-input return-input exchange-input) (supply-command f s cmd)]
+      [(receive approve-substitute issue return select-kit unselect-kit prepare-kit deliver-input return-input exchange-input) (supply-command f s cmd)]
       [(clear-wait)
        (one (lambda (id source target token actor reason ref)
               (let* ([lot (lot-of s id)] [control (operation-control (op-of f lot))])

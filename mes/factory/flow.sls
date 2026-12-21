@@ -1,8 +1,8 @@
 (library (mes factory flow)
   (export fresh emit record-activity find-row change drop-lot count-qty order-of lot-of op-of
-          trial? plan! book book-with-versions adopt-wip imported-lot? choice-ready? divide stage stage-substitute unstage consume new-lot child arrive
+          trial? plan! book book-with-versions adopt-wip imported-lot? choice-ready? divide stage stage-substitute stage-selection unstage consume new-lot child arrive
           gate-open? heat-load outstanding split-for-capacity clear-kit-scans segment-lot bind-usage stock-output)
-  (import (mes factory activity) (chezscheme) (mes factory model) (mes factory demand) (mes factory inventory) (mes factory pieces)
+  (import (mes factory activity) (chezscheme) (mes factory model) (mes factory demand) (mes factory inventory) (mes factory pieces) (mes factory selection) (only (mes factory assurance-state) lot-issue-blocker)
           (only (mes metamodel) valid-id?))
 
   ;; All state is persistent. The temporary event list belongs to the command
@@ -14,7 +14,7 @@
          'jobs (if (factory-operational? f) (get (factory-operations f) 'jobs) '())
          'holds '() 'cancelled '() 'repairs '() 'counts '() 'measurements '() 'decisions '()
          'documents '() 'app_receipts '() 'app_observations '() 'workflows '() 'identities '() 'installed '() 'proofs '() 'incidents '() 'units '() 'cases '() 'allocations '() 'origins '() 'process-origins '() 'references '()
-         'incoming '() 'admissions '() 'rework-inputs '() 'warehouse-receipts '() 'reconciliations '() 'material-changes '()
+         'incoming '() 'admissions '() 'outside '() 'rework-inputs '() 'warehouse-receipts '() 'reconciliations '() 'material-changes '()
          'quality-issues '() 'capas '() 'spc-signals '() 'spc-observations '()
          'calibration-records '() 'preventive-orders '() 'asset-usage '() 'instruction-receipts '()
          'usage '() 'unbound-usage '() 'job-adjustments '() 'devices '() 'cycles '() 'activity empty-activity))
@@ -71,7 +71,7 @@
     (let ([lot (lot-of s id)])
       (require! (and (fixnum? n) (< 0 n (get lot 'qty)) (eq? 'waiting (get lot 'phase))
                      (not (member id (get s 'recalls))) (not (assq 'transport lot))
-                     (not (get lot 'remaining)) (not (get lot 'picked)) (null? (lot-labels lot))
+                     (not (assq 'fixed lot)) (not (get lot 'remaining)) (not (get lot 'picked)) (null? (lot-labels lot))
                      (null? (get lot 'pieces))) "cannot split this lot")
       (child (child (drop-lot s lot) lot n) lot (- (get lot 'qty) n))))
 
@@ -114,9 +114,17 @@
       (let ([n (free-stock (if (assq 'pinned order) (filter matches? (get s 'stock)) (get s 'stock)) id "")])
         (if (equal? "buy" (part-kind (product f id)))
             (max 0 (- n (outstanding f s id))) n)))
+    (define (allowance id)
+      (cond [(and (assq 'allowance order) (assoc id (get order 'allowance))) => cdr] [else 0]))
     (define (schedule s demand)
       (let* ([part (get demand 'part)] [p (product f part)] [n (get demand 'net)]
              [reserved (get demand 'allocated)]
+             [s (if (not (assq 'allowance demand)) s
+                    (let* ([o (order-of s owner)] [prior (cond [(assq 'allowance o) => cdr] [else '()])]
+                           [rest (remp (lambda (x) (equal? (car x) part)) prior)]
+                           [credit (get demand 'allowance)])
+                      (emit (change s 'orders (put o 'allowance (cons (cons part credit) rest)))
+                            'yield-planned owner part (get demand 'gross) (allowance part) n credit)))]
              [s (emit s 'demand owner part (get demand 'gross) reserved n)])
         (cond
           [(equal? "buy" (part-kind p)) (if (zero? n) s (emit s 'shortage owner part n))]
@@ -139,12 +147,13 @@
                                    'index 0 'trial trial 'group #f 'picked #f 'remaining #f 'retry '()
                                    'target #f 'pieces '())])
                      (let* ([ops (recipe-ops (recipe-of f rev))]
+                            [lot (if (part-yield p) (put lot 'fixed #t) lot)]
                             [lot (if (operation-identity (car ops)) (put lot 'uid "") lot)]
                             [lot (if (exists (lambda (op) (pair? (operation-feeds op))) ops)
                                      (put lot 'charged '()) lot)])
                        (loop (new-lot s lot)
                              (cdr sizes) #f))))))])))
-    (fold-left schedule s (explode f sku qty available)))
+    (fold-left schedule s (explode f sku qty available allowance)))
   (define (book f s id sku qty priority due)
     (book-with-versions f s id sku qty priority due (get s 'recipes)))
   (define (bound-order f s id sku qty priority due versions)
@@ -202,7 +211,7 @@
     (define ops (recipe-ops r))
     (define suffix (memp (lambda (op) (equal? step (operation-name op))) ops))
     (define versions (cons (cons sku recipe) (remp (lambda (v) (equal? sku (car v))) (get s 'recipes))))
-    (require! (and suffix (not (operation-identity (car ops))) (equal? sku (recipe-part r)) (eqv? version (factory-version f))
+    (require! (and suffix (not (part-yield (product f sku))) (not (operation-identity (car ops))) (equal? sku (recipe-part r)) (eqv? version (factory-version f))
                    (valid-id? source) (equal? source (operation-entry-source (car suffix)))
                    (fixnum? qty) (<= 1 qty (part-lot (product f sku)))
                    (external-lot? lot) (available-uid? s lot))
@@ -229,10 +238,33 @@
       (if (pair? kit)
           (put lot 'picked (map (lambda (b) (remp (lambda (p) (memq (car p) '(scan fits))) b)) kit))
           lot)))
+  (define (stage-selection f s lot op employee ref revision fields)
+    (define spec (operation-selection op))
+    (define id (get lot 'id))
+    (define (note next b)
+      (define m (get b 'basis))
+      (emit next 'selection-source id ref (get b 'sku) (get b 'lot) (get b 'qty) (get m 'uid)
+            (get m 'feature) (get m 'revision) (get m 'reading) (get m 'release) (get m 'value) (get m 'coefficient)))
+    (require! (and spec (eqv? revision (get spec 'revision)) (= (length fields) (* 2 (length (get spec 'terms))))
+                   (eq? 'waiting (get lot 'phase)) (not (get lot 'picked)) (null? (get lot 'charged))
+                   (not (member (get lot 'order) (get s 'holds))) (not (member id (get s 'recalls)))
+                   (gate-open? s lot) (not (lot-issue-blocker s lot #t))) "选配版本、来源或待配状态不符" id)
+    (let-values ([(sources refs) (let loop ([xs fields] [ids '()] [refs '()])
+                                   (if (null? xs) (values (reverse ids) (reverse refs))
+                                       (loop (cddr xs) (cons (car xs) ids) (cons (cadr xs) refs))))])
+      (let-values ([(stock slices value) (select-slices f s lot op sources #f)])
+        (require! (equal? refs (map (lambda (b) (get (get b 'basis) 'reading)) slices)) "选配量测引用已变化")
+        (require! (<= (get spec 'lower) value (get spec 'upper)) "实测组合超出选配窗口" id)
+        (let* ([kit (map (lambda (b) (put b 'selection ref)) slices)]
+               [next (change (put s 'stock stock) 'lots (put lot 'picked kit))]
+               [next (emit next 'kit-selected id ref (get lot 'order) (get lot 'recipe) (operation-name op)
+                           (get spec 'id) revision employee value (get spec 'unit) (get spec 'lower) (get spec 'upper))])
+          (movement (fold-left note next kit) 'issued id kit)))))
   (define (stage-kit f s id permit)
     (let ([lot (lot-of s id)])
       (require! (not (member (get lot 'order) (get s 'holds))) "job is on hold")
       (require! (and (not (get lot 'picked)) (eq? 'waiting (get lot 'phase))) "already issued")
+      (require! (not (operation-selection (op-of f lot))) "该工序必须按实测选配备料")
       (require! (not (and permit (assq 'charged lot))) "工序实物核验不接受整套替代")
       (let-values ([(stock slices)
                     (apply (if permit substitute-kit pick-kit) f (get s 'stock) (operation-product f lot)
@@ -279,6 +311,12 @@
                      'reference (cond [manual? (cadddr request)] [(assq 'scan b) => cdr]
                                       [(and witness (member (get witness 'phase) '("start" "complete"))) (get witness 'ref)]
                                       [else #f]))]
+             ;; reserve-piece has already advanced the FIFO cursor. The
+             ;; coordinate is a source allocation, not another observed scan.
+             [u (if (assq 'sites b)
+                    (let ([end (cdr (assoc (get b 'lot) (get s 'allocations)))] [n (get b 'qty)])
+                      (put u 'allocated_sites (list-head (list-tail (get b 'sites) (- end n)) n))) u)]
+             [u (if (assq 'selection b) (put u 'selection (get b 'selection)) u)]
              [s (put s key (cons u (get s key)))])
         (apply emit s 'consumed id (get b 'lot) (get b 'sku) (get b 'qty)
                (if (assq 'uid lot) (list (lot-uid lot) (get lot 'recipe) (operation-name op) token) '()))))
@@ -290,6 +328,7 @@
         (require! (and (pair? due) (null? (cdr due)) (fixnum? n) (<= 1 n (get (car due) 'qty))
                        (zero? (mod n (get lot 'qty)))) "手工实耗须匹配已领来源且可按件分配"))
       (when (equal? timing "begin")
+        (check-selection! f s lot op)
         (require! (not (exists (lambda (b) (equal? "scan" (feed-timing op (get b 'sku)))) rest))
                   "scan all staged material before startup" id))
       (when (equal? timing "finish") (require! (null? rest) "存在尚未确认的工序用料" id))
@@ -312,8 +351,15 @@
                                      "未确认配送，不得实耗" (get b 'lot))
                            (require! (not (expired? b (get s 'time))) "已领批次超过有效期，请退料" (get b 'lot))
                            (require! (not (member (get b 'lot) (get s 'recalls))) "quarantined issue")) kit)
+               (let* ([y (and (assq 'fixed lot) (zero? (get lot 'index)) (part-yield (product f (get lot 'sku))))]
+                      [b (and y (find (lambda (b) (equal? (get y 'carrier) (get b 'sku))) kit))])
+                 (when y
+                   (require! (and b (= (get lot 'qty) (length (get y 'sites)) (get b 'qty))
+                                  (not (assq 'carrier lot))) "整拼投料必须来自一个完整载体" id))
                (let-values ([(s pieces) (if (factory-controlled? f) (allocate-pieces f s lot kit) (values s '()))])
-                 (let* ([item (put lot 'picked (if (null? rest) 'consumed rest) 'pieces pieces)]
+                 (let* ([lot (if y (put lot 'carrier (get b 'lot)) lot)]
+                        [s (if y (emit s 'carrier-loaded id (get b 'lot) (get b 'qty)) s)]
+                        [item (put lot 'picked (if (null? rest) 'consumed rest) 'pieces pieces)]
                         [item (cond [by-step (let ([p (put item 'charged credits)])
                                               (if (and (not (assq 'uid lot)) (zero? (get lot 'index))
                                                        (null? rest) (null? (get lot 'charged)))
@@ -325,7 +371,7 @@
                              (append (map (lambda (p) (get p 'uid)) fits) (get s 'installed)))]
                         [s (fold-left record s kit)])
                    (if (assq 'uid lot) (apply emit s 'inputs-consumed id (lot-uid lot) (get lot 'recipe)
-                                       (operation-name op) (get lot 'order) (map (lambda (x) (get x 'lot)) kit)) s))))])))
+                                       (operation-name op) (get lot 'order) (map (lambda (x) (get x 'lot)) kit)) s)))))])))
 
   ;; Members retain distinct IDs through a shared furnace cycle.
   (define (heat-load f s lot eligible?)
@@ -371,8 +417,14 @@
            [owner (get lot 'order)] [order (order-of s owner)]
            [stock (add-stock (get s 'stock) id sku owner n)]
            [stock (if (assq 'charged lot)
-                      (map (lambda (b) (if (equal? (get b 'lot) id) (put b 'recipe (get lot 'recipe)) b)) stock)
+                      (map (lambda (b) (if (equal? (get b 'lot) id)
+                                           (let ([item (put b 'recipe (get lot 'recipe))])
+                                             (if (assq 'fixed lot) (put item 'sites (lot-labels lot)) item)) b)) stock)
                       stock)]
+           [s (if (assq 'fixed lot)
+                  (begin
+                    (require! (and (assq 'separated lot) (= n (length (lot-labels lot)))) "未完成整拼分离或板位缺失" id)
+                    (apply emit s 'carrier-output id (get lot 'carrier) (get lot 'separated) (lot-labels lot))) s)]
            [s (if (factory-controlled? f) (register-origin s lot) s)]
            [s (emit (put (drop-lot s lot) 'stock stock) 'received id sku n (part-bin p) owner)]
            [s (if (equal? "finish" (part-kind p))

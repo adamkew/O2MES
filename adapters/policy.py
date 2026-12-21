@@ -23,7 +23,7 @@ def identifier(value):
 
 TOKEN_ACTIONS = {"ack", "begin-work", "suspend", "continue-work", "lost", "report", "finish-work",
                  "record-unit", "release-resource", "ack-instruction"}
-ASSIGNED = TOKEN_ACTIONS | {"invoke-operation", "consume-input", "scan-material", "bind-unit", "fit-input", "prove-program", "divert"}
+ASSIGNED = TOKEN_ACTIONS | {"invoke-operation", "consume-input", "scan-material", "bind-unit", "fit-input", "verify-batch", "prove-program", "divert"}
 # Workspaces describe human roles only. Authentication, token ownership
 # and release grants are independent of the navigation.
 OPERATIONS = json.loads(Path(__file__).with_name("operations.json").read_text(encoding="utf-8"))
@@ -54,13 +54,14 @@ def workspace_for(role):
 
 # S-expression positions include the verb. Some contracts refer to a resource,
 # others to an employee. A client may never supply an unrelated identity.
-EMPLOYEE = {"prepare-kit": 3, "deliver-input": 3, "exchange-input": 3, "return-input": 3,
+EMPLOYEE = {"ship-outside": 1, "sign-outside": 1, "receive-outside": 1, "document-outside": 1,
+            "select-kit": 3, "unselect-kit": 3, "prepare-kit": 3, "deliver-input": 3, "exchange-input": 3, "return-input": 3,
             "receive-material": 7, "inspect-material": 7, "release-material": 4, "return-material": 3,
             "authorize-job": 2, "authorize-rework": 4, "deliver-rework": 3, "return-rework": 3,
             "receive-output": 4, "reconcile-job": 2,
             "measure": 3, "disposition": 2, "verify-repair": 2, "count-stock": 5, "reconcile": 2,
             "move-stock": 4, "start-repair": 2, "finish-repair": 2}
-RESOURCE = {"app-step": 6, "case-step": 5, "correct-first": 3, "invoke-operation": 3, "bind-unit": 3, "fit-input": 6, "divert": 2, "workflow-step": 3,
+RESOURCE = {"app-step": 6, "case-step": 5, "correct-first": 3, "invoke-operation": 3, "bind-unit": 3, "fit-input": 6, "verify-batch": 4, "divert": 2, "workflow-step": 3,
             "reading": 7, "quality": 2, "verify": 3, "confirm-wip": 3, "approve-recovery": 4, "withdraw-dispatch": 2,
             "move-next": 3, "consume-input": 5, "remove-part": 3, "replace-part": 4, "investigate": 2, "close-case": 2, "recheck": 8, "scrap-unit": 2,
             "scan-material": 5, "approve-substitute": 4, "settle-kit": 2, "clear-wait": 5}

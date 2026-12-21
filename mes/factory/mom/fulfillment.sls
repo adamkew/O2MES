@@ -1,7 +1,7 @@
 ;; The closed-loop standard coordinates existing manufacturing reducers.
 ;; Approvals never stand in for measurements, consumption or warehouse counts.
 (library (mes factory mom fulfillment)
-  (export fulfillment-command admission-check! admission-gaps check-rework-complete!
+  (export fulfillment-command incoming-plan admission-check! admission-gaps check-rework-complete!
           material-balances reconciliation-gaps fulfillment-report)
   (import (chezscheme) (swish json) (mes factory model) (mes factory flow)
           (mes factory resources) (mes factory inventory) (mes factory demand)
@@ -23,6 +23,10 @@
     (or (ops-find (factory-operations f) 'incomingPlans 'part sku) (error 'factory "物料没有来料检验计划" sku)))
   (define (receive-material f s id sku qty expiry supplier supplier-lot employee ref)
     (define plan (incoming-plan f sku))
+    (let ([size (carrier-size f sku)])
+      (when size
+        (require! (and (eqv? size qty) (string? id) (<= (string-length id) 60) (not (memv #\: (string->list id))))
+                  "整拼须按唯一载体号一次接收全部板位" sku)))
     (warehouse f s employee) (meaningful! supplier) (meaningful! supplier-lot)
     (require! (and (external-lot? id) (available-uid? s id) (fixnum? expiry)
                    (or (= expiry 0) (> expiry (get s 'time)))) "来料批号已占用或有效期不符" id)
@@ -76,6 +80,7 @@
   (define (return-material f s id qty employee ref reason)
     (define r (find-row (get s 'incoming) id))
     (warehouse f s employee) (meaningful! reason)
+    (when (carrier-size f (get r 'part)) (require! (eqv? qty (get r 'qty)) "拒收载体须整拼退回"))
     (require! (and (equal? "rejected" (get r 'state)) (fixnum? qty)
                    (<= 1 qty (- (get r 'qty) (get r 'returned)))) "仅能退回拒收的剩余来料" id)
     (let* ([n (+ qty (get r 'returned))]
@@ -247,6 +252,23 @@
         (exists (lambda (r) (and (equal? id (get r 'job)) (equal? source (get r 'source)))) (get s 'rework-inputs))))
   (define (job-balances f s id)
     (filter (lambda (b) (job-source? s id (get b 'lot))) (material-balances f s)))
+  ;; Rounding is only a planning allowance. At closure it must match
+  ;; physical output still owned by the job, site by site after FIFO use.
+  (define (yield-surplus s id)
+    (map (lambda (b)
+           (let ([used (assoc (get b 'lot) (get s 'allocations))])
+             (row 'lot (get b 'lot) 'part (get b 'sku) 'qty (get b 'qty)
+                  'sites (list-tail (get b 'sites) (if used (cdr used) 0)))))
+         (filter (lambda (b) (and (assq 'sites b) (equal? id (get b 'owner)))) (get s 'stock))))
+  (define (yield-gaps s o)
+    (if (not (and o (assq 'allowance o))) '()
+        (let ([outputs (yield-surplus s (get o 'id))])
+          (define (balanced? a)
+            (let ([bs (filter (lambda (b) (equal? (car a) (get b 'part))) outputs)])
+              (and (= (cdr a) (count-qty bs))
+                   (for-all (lambda (b) (= (get b 'qty) (length (get b 'sites)))) bs))))
+          (map (lambda (a) (format "~a 固定产出余量、实存与坐标未核平" (car a)))
+               (remp balanced? (get o 'allowance))))))
   (define (reconciliation-gaps f s id)
     (define o (ops-find s 'orders 'id id))
     (define units (filter (lambda (u) (equal? id (get u 'order))) (get s 'units)))
@@ -261,7 +283,9 @@
     (append
       (if (job-issue-blocker s id #f) '("本工单质量审理未结案") '())
       (if (and o (= (get o 'good) (get o 'qty))) '() '("实点入库尚未达到工单数量"))
-      (if (exists (lambda (l) (equal? id (get l 'order))) (get s 'lots)) '("仍有在制或待接收实物") '())
+      (if (exists (lambda (l) (equal? id (get l 'order))) (get s 'lots)) '("仍有在制或待接收实物") (yield-gaps s o))
+      (if (exists (lambda (r) (and (equal? id (get r 'job)) (not (equal? "transferred" (get r 'state)))))
+                  (get s 'outside)) '("委外原件尚未回齐、补证并转检") '())
       (if (member id (get s 'holds)) '("工单仍被挂起") '())
       (if (exists case-in-job? (get s 'cases)) '("本工单存在未结质量案件") '())
       (if (exists (lambda (d) (and (equal? id (get d 'job)) (not (get d 'closed)))) (get s 'documents)) '("工单业务单据未办结") '())
@@ -279,6 +303,8 @@
     (require! (null? (reconciliation-gaps f s id)) "工单对账未通过" (reconciliation-gaps f s id))
     (let* ([r (row 'id ref 'job id 'employee employee 'reference ref 'reason reason 'time_ms (get s 'time)
                     'qty (get o 'qty) 'received (get o 'good) 'balances (job-balances f s id))]
+           [r (if (assq 'allowance o)
+                  (put r 'surplus (filter (lambda (b) (positive? (get b 'qty))) (yield-surplus s id))) r)]
            [next (change (register-evidence s ref) 'orders (put o 'closed (get s 'time)))])
       (emit (emit (save next 'reconciliations r) 'job-reconciled id employee ref reason)
             'fulfilled id (get o 'good) (max 0 (- (get s 'time) (get o 'due))))))
@@ -302,6 +328,8 @@
       (json:make-object
         [standard (object (fulfillment-policy f))]
         [incoming (map (lambda (r) (json:extend-object (object (remq (assq 'readings r) r)) [readings (map object (get r 'readings))])) (reverse (get s 'incoming)))]
+        [outside (map object (reverse (get s 'outside)))]
+        [outside_qty (length (filter (lambda (r) (not (get r 'receipt))) (get s 'outside)))]
         [admissions (map (lambda (r) (object (remq (assq 'configuration r) r))) (reverse (get s 'admissions)))]
         [jobs (map (lambda (j)
                      (let* ([id (get j 'id)] [a (find (lambda (x) (equal? id (get x 'job))) (get s 'admissions))]
@@ -314,6 +342,9 @@
         [rework (map (lambda (r) (object (remq (assq 'slice r) r))) (reverse (get s 'rework-inputs)))]
         [receipts (map object (reverse (get s 'warehouse-receipts)))]
         [balances (map object (material-balances f s))]
-        [reconciliations (map (lambda (r) (json:extend-object (object (remq (assq 'balances r) r)) [balances (map object (get r 'balances))]))
+        [reconciliations (map (lambda (r)
+                               (let ([entry (object (remp (lambda (p) (memq (car p) '(balances surplus))) r))])
+                                 (when (assq 'surplus r) (json:set! entry 'surplus (map object (get r 'surplus))))
+                                 (json:extend-object entry [balances (map object (get r 'balances))])))
                              (reverse (get s 'reconciliations)))])))
 )

@@ -115,6 +115,22 @@
           (assert (pair? (ref r 'pending_inputs)))
           (assert (ref r 'needs_program)))))))
 
+(mat one-tracked-subassembly-version-per-route (factory execution proof)
+  (define form (factory-datum f))
+  (define box (source-entry f 'recipe "BOX-C"))
+  (define smt (source-entry f 'recipe "SMT-C"))
+  (define (build version)
+    (define assembly (cadddr box))
+    (define flash (list-ref box 4))
+    (define next (subst (append assembly '((dose "PCBA" 1 "begin"))) assembly
+                  (subst (append flash `((feed "PCBA" "BACKUP" ,version) (dose "PCBA" 1 "begin"))) flash box)))
+    (compile-factory (append (subst '(need "PCBA" 2) '(need "PCBA" 1) (subst next box form))
+                             (list (subst "SMT-D" "SMT-C" smt)))))
+  (define why (factory-diagnostic (lambda () (build "SMT-D"))))
+  (assert (equal? '(conflicting-source-recipes "BOX-C" "整机装配" "固件烧录" "PCBA" ("SMT-C" "SMT-D"))
+                  (map (lambda (k) (get why k)) '(code recipe priorStep step part sources))))
+  (assert (factory? (build "SMT-C"))))
+
 (mat reject-incomplete-proof-models (factory execution proof)
   (define form (factory-datum f))
   (define (reject old new)

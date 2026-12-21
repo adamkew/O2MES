@@ -121,7 +121,7 @@ make studio
 项目包 `o2mes-project/2` 包含名称、模型源码、场景、当前选择，以及适用时的参考工厂标识 `asset` 或建厂来源 `derivation`。制造业务应用随[工厂模型](metamodels/factory.scm)导出。导入参考工厂包时，本站按目录重新绑定完整验收条件。项目包不能用于恢复生产记录；停写后使用[整库备份](scripts/studio_backup.py) `o2mes-studio/2`，在新目录恢复并[核对回执与单据](tests/studio_backup.py)。只支持当前格式。已有旧开发目录时请用 `make studio STUDIO_DATA=.runtime/studio-clean` 等新目录。
 
 - 草稿与场景通过校验后写入服务端 SQLite。节点位置按项目保存在当前浏览器。运行仿真不会发布到生产。另建独立工作台时可指定启动参数，例如 `STUDIO_MODEL=examples/plant.scm STUDIO_SCENARIO=examples/shift.scm make studio STUDIO_DATA=.runtime/other`。
-- 开发模式在回环地址提供 HTTP `7311` 和 TCP JSON `7312`，同一个 Swish 进程持有两者。受控生产不开放 Studio TCP 端口。开发模式默认使用新的 `.runtime/studio-v24`，初始现场库为 `.runtime/studio-v24/live.db`，后续发布由 `releases.db` 定位独立日志，仿真索引为 `studio-index.db`，每次保存的仿真都有独立 UUID 数据库。原有 `make serve` 使用的 `7310` 和 `.runtime/live.db` 保持独立。可在启动时指定 `STUDIO_PORT`、`STUDIO_TCP_PORT` 和 `STUDIO_DATA`。使用 Ctrl+C 停止前台进程。
+- 开发模式在回环地址提供 HTTP `7311` 和 TCP JSON `7312`，同一个 Swish 进程持有两者。受控生产不开放 Studio TCP 端口。开发模式默认使用新的 `.runtime/studio-v27`，初始现场库为 `.runtime/studio-v27/live.db`，后续发布由 `releases.db` 定位独立日志，仿真索引为 `studio-index.db`，每次保存的仿真都有独立 UUID 数据库。原有 `make serve` 使用的 `7310` 和 `.runtime/live.db` 保持独立。可在启动时指定 `STUDIO_PORT`、`STUDIO_TCP_PORT` 和 `STUDIO_DATA`。使用 Ctrl+C 停止前台进程。
 - 面向受信任的本机桌面用户，采用同源 HTTP JSON，未提供跨机认证和 TLS。不要将原始生产接口直接暴露到局域网。工作台不会把历史派工重新发送给设备。
 - [三维工厂](tests/space.mjs)使用 Goeteia 的 `gfx` 和 `gfx gltf`，通过 Chez 驱动构建 [scene.wasm](web/scene.ss)。`make test-space` 在临时项目中复验场景生成、下单、物流、追溯和方案对比。
 - [三级精度和设备机械动作](tests/twins.mjs)可在「工艺建模 → 制造空间 → 配置模型与动作」编辑。在仿真或历史中选择「设备 → 原速观察 1×」，查看工序、派工令牌和动作相位。`make test-twins` 使用独立数据目录验证两座工厂的模型、动作、现场和回放。

@@ -3,7 +3,7 @@ SWISH_TEST = ./scripts/swish scripts/swish-test.ss
 SEMANTICS = $(addprefix tests/,metamodel.ms model.ms plan.ms domain.ms semantics.ms behavior.ms)
 # Keep missing suites visible to make while picking up newly added .ms files.
 REQUIRED_MATS = $(SEMANTICS) $(addprefix tests/,calendar.ms journal.ms engine.ms protocol.ms studio.ms \
-                factory-model.ms factory-space.ms factory-twins.ms factory-activity.ms factory-constraints.ms factory-equipment.ms factory-device-contract.ms factory-engine.ms factory-ontology.ms factory-verification.ms factory-manifest.ms \
+                factory-model.ms factory-greenfield.ms factory-industrial.ms factory-selection.ms factory-panel.ms factory-relations.ms factory-families.ms factory-products.ms factory-space.ms factory-twins.ms factory-activity.ms factory-constraints.ms factory-equipment.ms factory-device-contract.ms factory-engine.ms factory-ontology.ms factory-verification.ms factory-manifest.ms \
                 factory-operations.ms factory-proof.ms factory-units.ms checkpoint.ms forecast.ms shared-flow.ms smt-parity.ms \
                 engine-integrity.ms factory-integrity.ms factory-simulation.ms factory-inspection.ms factory-routing.ms factory-transactions.ms factory-mom.ms)
 ALL_MATS = $(sort $(REQUIRED_MATS) $(wildcard tests/*.ms))
@@ -46,6 +46,7 @@ test-mat: $(ALL_MATS)
 	@mkdir -p test-results
 	$(SWISH_TEST) --progress suite-verbose --report test-results/mat.json $^
 	"$(PYTHON)" -B scripts/verify-mat.py
+	"$(PYTHON)" -B tests/selection_gateway.py
 
 test-factory: test-factory-mat test-factory-cli
 

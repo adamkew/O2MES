@@ -6,9 +6,9 @@
 
   ;; These are behavior identifiers, independent of the author's model and
   ;; ontology versions. Bump the affected contract when its semantics change.
-  (define rules "factory-rules/25")
-  (define compiler "factory-compiler/25")
-  (define runtime "factory-runtime/29")
+  (define rules "factory-rules/28")
+  (define compiler "factory-compiler/30")
+  (define runtime "factory-runtime/33")
 
   (define (encode datum)
     (parameterize ([print-length #f] [print-level #f] [print-graph #f] [print-unicode #t])

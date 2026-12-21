@@ -6,10 +6,15 @@
 
 ## 已有与尚未交付
 
-- **正式实现基线**：Factory v24、规则与编译器 25、运行时 29；PPR 协同、原生单元、资产共享、融合工作台已存在。实际版次以[元模型](metamodels/factory.scm)及[清单](mes/factory/manifest.sls)为准。当前五工作目的和三技术模块不等于已完成三视角升级。
+- **正式实现基线**：Factory v27、编译器 30、规则 28、运行时 33；PPR 协同、原生单元、资产共享、融合工作台已存在。实际版次以[元模型](metamodels/factory.scm)及[清单](mes/factory/manifest.sls)为准。当前五工作目的和三技术模块不等于已完成三视角升级。
 - **已确认方向**：模型驱动、前端不编排工厂业务；借鉴 VDI 5600 过程视角，只设制造规划、制造执行、制造分析。旧三应用不再是目标产品、实现或权限分类；现有入口和代码仍未迁改。见 [PDR-007](docs/decisions/product/PDR-007.md)、[ADR-011](docs/decisions/architecture/ADR-011.md) 和[系统图谱](docs/architecture/system-map.md)。C 2.0-B 认可的是视觉；旧离线原型回放的是内核生成的记录，不提供真实岗位办理。
 - **第 1、2 阶段已交付设计文档**：[能力](docs/ui-workflow/o2mes-2.0/01-capabilities.md)、[岗位](docs/ui-workflow/o2mes-2.0/02-roles.md)、[信息架构](docs/ui-workflow/o2mes-2.0/03-architecture.md)、[场景](docs/ui-workflow/o2mes-2.0/04-journeys.md)、[视觉与交互](docs/ui-workflow/o2mes-2.0/05-interaction.md)、[路线图](docs/ui-workflow/o2mes-2.0/06-roadmap.md)。原则已定，细节和实施范围待评审。现有 [DESIGN.md](DESIGN.md) 是正式界面旧蓝色基线，非 2.0 新配色。
 - **协作治理与架构交接**：以根宪章、决策目录、项目 Skills 和验证规划恢复上下文。[ADR-012](docs/decisions/architecture/ADR-012.md) 确认五个后端实现组件与前端交付层，计划和受信执行分离；[系统图谱](docs/architecture/system-map.md) 区分目标划分、现有代码与技术基线，[领域建模评审稿](docs/architecture/domain-model-review.md) 保留复检和配送的静态证据。组件划分不代表已拆服务、已迁库或已接入 CI。运行数据、凭据、已安装依赖和缓存不随文档提交。
+
+- **实测选配与固定产出**：[指定组合](docs/factory-blueprints/fit-v1.md) → [同工单候选比较、重选与整拼守恒](docs/factory-blueprints/selection-and-yield.md)。试算不预占，余板归原工单；仅软件试验，不是跨单优化或现场验收。
+- **工程关系与委外**：[齿轮副、委外原件和通断矩阵](docs/factory-blueprints/engineering-relations.md)。在启用契约的提案上验证；不代表厂方图纸批准、供应商系统联调或现场验收。新开发目录为 `.runtime/studio-v27`，不迁移旧日志。
+- **建模效率试验**：[本地工艺族工作表与原生展开](docs/factory-blueprints/recipe-families.md)支持显式分组、型号绑定和变更预览；[产品选项联动和静态影响比较](docs/factory-blueprints/product-families.md)已用轴承和控制器做离线试制。不是生产契约升级、正式图形入口或独立人员效率结论。
+- **制造方法检查**：[编译规则与定位边界](docs/business-dsl.md)涵盖多事实矛盾、自制件来源冲突和设备交接。正式 Studio 的定位交互待验收，不是 2.0 原型接通。另见[独立建厂与现场验证任务](docs/factory-authoring-trial.md)，目前没有独立团队效率或现场通过结论。
 
 ## 下一决策（待单独授权）
 

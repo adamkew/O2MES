@@ -38,6 +38,20 @@ def query(db, relay, actor, path, params):
     if path == "/work":
         require(role != "staff", "production role required", 403)
         return work(relay, actor)
+    if path == "/selection-plan":
+        # A proposal includes source and reading identifiers. Aggregate access
+        # and merely being able to view the production station do not suffice.
+        require(role == "planner" or (role == "warehouse" and "select-kit" in permissions(person)),
+                "selection planning not allowed", 403)
+        require(set(params) == {"wip", "revision", "seq"} and all(len(v) == 1 for v in params.values()),
+                "expected one WIP and a pinned production snapshot")
+        wip, revision, seq = (params[k][0] for k in ("wip", "revision", "seq"))
+        require(identifier(wip) and re.fullmatch(r"[1-9][0-9]{0,17}", revision)
+                and re.fullmatch(r"[0-9]{1,18}", seq), "invalid WIP or snapshot")
+        result = relay.live.post({"query": "selection-plan", "revision": int(revision), "seq": int(seq), "wip": wip})
+        require((result.get("revision"), result.get("seq")) == (int(revision), int(seq)),
+                "production snapshot changed", 409)
+        return dict(result, project=relay.project)
     if path == "/dispatches":
         require(role in ("edge", "operator", "inspector") and person.get("resource"),
                 "assigned resource required", 403)

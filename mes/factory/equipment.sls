@@ -118,11 +118,15 @@
     (define item (lot-of s lot))
     (define labels (lot-labels item))
     (define known (and (assq 'uid item) (get item 'uid)))
+    (define sites (separation-sites f item (op-of f item)))
     ;; A visit counts operations, but the workpiece belongs to the material.
     ;; Preserve the first observed order for inspection and partitioning.
     (define bound
       (if (or (not (equal? stage "begin")) (member piece labels)) s
           (begin
+            (when sites
+              (require! (and (< (length labels) (length sites)) (equal? piece (list-ref sites (length labels))))
+                        "实扫坐标与载体或固定位置不符" lot piece))
             (require! (and (not (equal? piece "-")) (< (length labels) (get item 'qty))
                            (or (not known) (equal? known piece))
                            (or (equal? known piece) (available-uid? s piece)))

@@ -3,6 +3,7 @@ import {selection,selectOperation} from './selection.js'
 import {schemaView} from './modeling.js'
 import {hierarchy} from './hierarchy.js'
 import './engineering.css'
+import {diagnosticPath} from './compile-diagnostic.js'
 
 const options=(items,current)=>items.map(row=>{
   const [key,name]=Array.isArray(row)?row:[row,row]
@@ -143,6 +144,21 @@ export function schemaEditor(run,modal,apply){
       editRow()
     }
     objectType.onchange()
+    form.diagnosticLocator=diagnostic=>{
+      const pending=new Map([...edits].map(([entry,values])=>[entry.obj,values]))
+      const path=diagnosticPath(model,diagnostic,(obj,key)=>pending.get(obj)?.[key]??obj[key])
+      if(!path)return null
+      const type=diagnostic.path.at(-1).entity
+      const target=records.get(type)?.findIndex(item=>item.obj===path.at(-1))
+      if(!(target>=0)||!used.some(e=>e.id===type&&e.fields.some(f=>f.key===diagnostic.field)))return null
+      return ()=>{
+        if(!capture())return
+        objectType.value=type
+        objectIndex.innerHTML=options(records.get(type).map((x,i)=>[i,x.path]),target)
+        editRow()
+        form.elements.namedItem('obj-'+diagnostic.field)?.focus()
+      }
+    }
     $('schema-filter').oninput=e=>{
       const needle=e.target.value.toLowerCase().trim()
       for(const node of form.querySelectorAll('.entity-grid section'))node.hidden=!node.textContent.toLowerCase().includes(needle)

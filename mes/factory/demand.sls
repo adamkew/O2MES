@@ -4,7 +4,7 @@
 
   ;; Visit each reachable SKU after all of its parents, including diamonds.
   ;; Net existing components once, then propagate only the uncovered quantity.
-  (define (explode f sku qty available)
+  (define (explode f sku qty available . coverage)
     (define seen '())
     (define ordered '())
     (define required (make-hashtable string-hash string=?))
@@ -17,13 +17,18 @@
     (define (net p)
       (let* ([id (part-id p)] [gross (hashtable-ref required id 0)]
              [allocated (if (equal? id sku) 0 (min gross (available id)))]
-             [short (- gross allocated)])
+             ;; Prior rounding allowance belongs to this order. It can
+             ;; cover a loss, but is neither a receipt nor free inventory.
+             [credit (if (and (part-yield p) (pair? coverage)) ((car coverage) id) 0)]
+             [missing (- gross allocated credit)]
+             [short (if (part-yield p) (* (part-lot p) (ceiling (/ (max 0 missing) (part-lot p)))) missing)])
         (require! (<= gross 1000000000) "quantity out of range" id)
         (for-each (lambda (n)
                     (hashtable-set! required (car n)
                       (+ (hashtable-ref required (car n) 0) (* short (cdr n)))))
                   (part-bom p))
-        (row 'part id 'kind (part-kind p) 'gross gross 'allocated allocated 'net short)))
+        (let ([r (row 'part id 'kind (part-kind p) 'gross gross 'allocated allocated 'net short)])
+          (if (part-yield p) (put r 'allowance (- short missing)) r))))
     (require! (and (fixnum? qty) (<= 1 qty 1000000)) "invalid production quantity")
     (require! (not (equal? "buy" (part-kind (product f sku)))) "cannot manufacture purchased parts")
     (visit sku)

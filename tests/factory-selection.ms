@@ -1,0 +1,291 @@
+(import (chezscheme) (swish mat) (swish json) (tests support) (tests factory-parity)
+        (mes calendar) (mes journal) (mes engine) (mes representation)
+        (mes factory model) (mes factory flow) (mes factory analysis) (mes factory selection)
+        (mes factory selection-plan) (mes factory service) (mes protocol)
+        (mes factory runtime) (mes factory evolution) (mes factory mom fulfillment))
+
+;; Keep the FIFO experiment and R2 engineering data unchanged. Only A-S
+;; takes the wide single-SKU proposal and its new issue contract.
+(define rule '(fit-spec "试配" 1 "um" 0 12 20
+                (fit-term "I" "unit" "终测" "I沟径" 2 -1)
+                (fit-term "O" "unit" "终测" "O沟径" 2 1)
+                (fit-term "BALL" "single-lot" "-" "球径" 2 -2)))
+(define (bearing proposal)
+  (define base (read-factory "examples/industrial/bearing.scm"))
+  (define r (source-entry base 'recipe "A-S-R1"))
+  (define route (subst (append (cadddr r) (list proposal)) (cadddr r) r))
+  (compile-factory (subst '(incoming-check "球径" "um" 7495 7501 "M01")
+                          '(incoming-check "球径" "um" 7499 7501 "M01")
+                          (subst route r (factory-datum base)))))
+(define (trial name) (call-with-input-file (string-append "examples/industrial/" name "-trial.scm") read))
+(define first-kit '(select-kit "@B1" "合套装球" "EWH" "K1" 1 "@B9" "@lab-502-1" "@B4" "@lab-397-1" "IN-BALL" "IQ-BALL"))
+(define second-kit '(select-kit "@B2" "合套装球" "EWH" "K2" 1 "@B10" "@lab-540-1" "@B5" "@lab-432-1" "IN-BALL" "IQ-BALL"))
+(define (scene)
+  (append (subst "BALL" "BALL-L" (trial "bearing"))
+    `((at 56999900 "sel1" ,first-kit)
+      (at 56999901 "sel2" ,second-kit)
+      (at 56999903 "undo" (unselect-kit "@B2" "合套装球" "EWH" "U2" "K2"))
+      (at 56999904 "resel" ,(subst "K2B" "K2" second-kit))
+      (at 56999905 "sel3" (select-kit "@B3" "合套装球" "EWH" "K3" 1 "@B11" "@lab-572-1" "@B6" "@lab-467-1" "IN-BALL" "IQ-BALL"))
+      (at 56999910 "reopen" (restart))
+      (at 57000003 "scan1" (for-run "A-S-01" "合套装球" "verify-batch" "IN-BALL" 9 "W14" "B1-SCAN"))
+      (at 57160003 "scan2" (for-run "A-S-01" "合套装球" "verify-batch" "IN-BALL" 9 "W14" "B2-SCAN"))
+      (at 57320003 "scan3" (for-run "A-S-01" "合套装球" "verify-batch" "IN-BALL" 9 "W14" "B3-SCAN")))))
+
+(define (at f scenario time inspect)
+  (define inputs (read-scenario-port (open-input-string (format "~s" scenario)) (factory-name f)))
+  (with-journals ([db (open-journal ":memory:" (factory-datum f) 'simulation)])
+    (let* ([s (simulate-factory-through! f db inputs time)]
+           [e (restore-factory f db 'simulation (lambda () time) (lambda (t actions) actions))]
+           [history (journal-history db)])
+      (define (reject cmd msg)
+        (assert (guard (ex [(and (who-condition? ex) (eq? (condition-who ex) 'factory)
+                                 (equal? msg (condition-message ex))) #t]) (submit! e "probe" cmd) #f))
+        (assert (equal? s (engine-state e))) (assert (equal? history (journal-history db))))
+      (assert (equal? s (engine-state e)))
+      (assert (for-all (lambda (x) (zero? (get x 'difference))) (material-balances f s)))
+      (inspect s reject e))))
+
+(mat fit-definition-links-and-release (factory selection)
+  (define f (bearing rule))
+  (define model (instance->json factory-schema (factory-datum f)))
+  (define rebuilt (compile-factory (json->instance factory-schema model)))
+  (define (invalid proposal)
+    (define d (factory-diagnostic (lambda () (bearing proposal))))
+    (assert (eq? (get d 'code) 'invalid-selection))
+    (assert (equal? (get d 'recipe) "A-S-R1")))
+  (assert (equal? (factory-ir f) (factory-ir rebuilt)))
+  (assert (positive? (string-length (json:object->string (factory-ir-info f)))))
+  (for-each invalid (list (subst "mm" "um" rule) (subst 0 -2 rule) (subst "不存在" "I沟径" rule)
+                          (subst "O" "I" rule) (subst "unit" "single-lot" rule)
+                          (subst 3 2 rule) (subst 1000 0 rule)))
+  (audit-business-change! f rebuilt)
+  (assert (guard (ex [else #t]) (audit-business-change! f (bearing (subst 19 20 rule))) #f))
+  (let* ([r (source-entry f 'recipe "A-S-R1")]
+         [removed (subst (remove rule (cadddr r)) (cadddr r) r)]
+         [next (compile-factory (subst removed r (factory-datum f)))])
+    (assert (guard (ex [(message-condition? ex) (equal? (condition-message ex) "不得移除或降版已发布的选配规范")])
+              (audit-business-change! f next) #f))))
+
+(mat fit-preview-and-reject (factory selection)
+  (define f (bearing rule))
+  (at f (scene) 56999899
+    (lambda (s reject e)
+      (define lot (lot-of s "@B1"))
+      (define (try id) (preview-selection f s "@B1" (list "@B9" "@B4" id)))
+      (assert (and (equal? "selection" (get lot 'reason)) (not (get lot 'picked))))
+      (assert (and (= 24 (get (try "IN-ALT") 'value)) (not (get (try "IN-ALT") 'eligible))))
+      (assert (and (= 16 (get (try "IN-BALL") 'value)) (get (try "IN-BALL") 'eligible)))
+      (reject '(issue "@B1") "该工序必须按实测选配备料")
+      (reject (subst "EIQ" "EWH" first-kit) "actor unavailable or not qualified")
+      (reject (subst "OLD" "IQ-BALL" first-kit) "选配量测引用已变化")
+      (reject (subst "IQ-ALT" "IQ-BALL" (subst "IN-ALT" "IN-BALL" first-kit)) "实测组合超出选配窗口"))))
+
+(mat fit-plan-versus-first-fit (factory selection)
+  ;; The first ring accepts either group. The other two need 7500.
+  ;; Take 18 of 7500 first and 9 of 7496 second, not a preassigned kit.
+  (define f (compile-factory
+    (subst '(standard "I沟径" "-" 2 "um" 30999 31004 "M26")
+           '(standard "I沟径" "-" 2 "um" 30999 31001 "M26") (factory-datum (bearing rule)))))
+  (define (arrival x)
+    (define c (cadddr x))
+    (case (car c)
+      [(receive-material)
+       (if (equal? "BALL" (caddr c)) (subst (if (equal? "IN-ALT" (cadr c)) 18 9) 27 x) x)]
+      [(inspect-material) (cond [(equal? "IN-ALT" (cadr c)) (subst 7500 7496 x)]
+                                [(equal? "IN-BALL" (cadr c)) (subst 7496 7500 x)] [else x])]
+      [else x]))
+  (define sample (append '(scenario) (map arrival (cdr (scene)))
+                         '((at 56500000 "wide" (samples "I沟径" 31004 "um"))
+                           (at 56600000 "normal" (samples "I沟径" 31000 "um")))))
+  (at f sample 56999899
+    (lambda (s reject e)
+      (define partial (compare-selections f s "@B1" 1))
+      (define plan (compare-selections f s "@B1" 1000))
+      (define (choose p) (append (list 'select-kit (get p 'wip) "合套装球" "EWH"
+                                      (string-append "chosen-" (get p 'wip)) 1) (get p 'fields)))
+      (define (read-plan) (factory-request f #f e (render-json
+        (json:make-object [query "selection-plan"] [seq (get s 'seq)] [wip "@B1"]))))
+      (assert (and (get partial 'limited) (not (get partial 'complete))
+                   (equal? "inconclusive" (get partial 'outcome))))
+      (assert (equal? "covered" (json:ref (read-plan) 'outcome #f)))
+      (assert (= 1 (json:ref (read-plan) 'spec_revision #f)))
+      (assert (not (json:ref (read-plan) 'revision #f)))
+      (assert (equal? plan (compare-selections f s "@B1" 1000)))
+      (assert (and (get plan 'complete) (= 2 (length (get plan 'firstFit)))
+                   (= 3 (length (get plan 'recommended)))))
+      (assert (= 3 (length (json:ref (read-plan) 'recommended '()))))
+      (assert (equal? s (engine-state e)))
+      (for-each (lambda (p) (submit! e (string-append "submit-" (get p 'wip)) (choose p))) (get plan 'recommended))
+      (assert (not (json:ref (read-plan) 'ok #f)))
+      (assert (= 0 (get (ops-find (engine-state e) 'stock 'lot "IN-BALL") 'qty))))))
+
+(mat fit-contention-return-and-rescan (factory selection)
+  (define f (bearing rule))
+  (at f (scene) 56999900
+    (lambda (s reject e)
+      ;; Fail on the second member, after the first could have been issued.
+      (reject (subst "@B4" "@B5" second-kit) "选配来源不可用、归属不符或单批数量不足")
+      (assert (= 18 (get (ops-find s 'stock 'lot "IN-BALL") 'qty)))
+      (submit! e "sel1" first-kit) (assert (equal? s (engine-state e)))))
+  (at f (scene) 56999904
+    (lambda (s reject e)
+      (reject '(return "@B2") "选配退料须核对原备料凭据")
+      (reject '(unselect-kit "@B2" "合套装球" "EWH" "UNDO" "K2") "选配退料须核对原备料凭据")))
+  (at f (scene) 57000002
+    (lambda (s reject e)
+      (define token (get (find (lambda (r) (member "@B1" (get r 'members))) (get s 'runs)) 'token))
+      (reject (list 'begin-work token) "选配批料尚未核验")
+      (reject (list 'verify-batch token "IN-ALT" 9 "W14" "bad") "选配来源批、数量或操作者不符")
+      (reject (list 'verify-batch token "IN-BALL" 8 "W14" "bad") "选配来源批、数量或操作者不符")))
+  (at f (scene) 57000020
+    (lambda (s reject e)
+      (define usage (filter (lambda (u) (equal? "@B1" (get u 'wip))) (get s 'usage)))
+      (assert (= 3 (length usage)))
+      (assert (for-all (lambda (u) (equal? "K1" (get u 'selection))) usage))
+      (assert (= 27 (get (ops-find s 'stock 'lot "IN-ALT") 'qty))))))
+
+(mat fit-queued-evidence-lapses (factory selection)
+  (define f (compile-factory (subst '(calibration "M26" 57000100) '(calibration "M26" 259200000)
+                                    (factory-datum (bearing rule)))))
+  (at f (append (scene) '((at 57000100 "calibration-due" (tick)))) 57030000
+    (lambda (s reject e)
+      (define lot (lot-of s "@B2"))
+      (assert (equal? "selection-stale" (get lot 'reason)))
+      (assert (equal? "K2B" (get (car (get lot 'picked)) 'selection)))
+      (assert (= 3 (length (filter (lambda (u) (and (assq 'selection u) (equal? "K1" (get u 'selection))))
+                                    (get s 'usage)))))
+      (submit! e "withdraw" '(unselect-kit "@B2" "合套装球" "EWH" "RETURN-B" "K2B"))
+      (let ([p (compare-selections f (engine-state e) "@B2" 100)])
+        (assert (equal? "invalid-evidence" (get (car (get p 'roles)) 'constraint)))
+        (assert (null? (get p 'recommended)))))))
+
+(mat fit-expiry-needs-a-new-choice (factory selection)
+  (define f (bearing rule))
+  (define original '(receive-material "IN-BALL" "BALL" 27 0 "SUP-BALL" "HEAT-BALL" "EWH" "RC-BALL"))
+  (define sample (append (subst (subst 57000100 0 original) original (scene))
+                    '((at 57000101 "new" (receive-material "FRESH" "BALL" 18 0 "SUP-BALL" "C" "EWH" "RC-C"))
+                      (at 57000102 "read" (inspect-material "FRESH" 1 "球径" 7500 "um" "M01" "EIQ" "IQ-C"))
+                      (at 57000103 "approve" (release-material "FRESH" "IQ-C" "release" "EPC" "OK-C" "复核")))))
+  (at f sample 57030000
+    (lambda (s reject e)
+      (assert (equal? "expired" (get (lot-of s "@B2") 'reason)))
+      (assert (not (exists (lambda (r) (member "@B2" (get r 'members))) (get s 'runs))))
+      (submit! e "release2" '(unselect-kit "@B2" "合套装球" "EWH" "UNDO-B" "K2B"))
+      (let* ([next (engine-state e)] [plan (compare-selections f next "@B2" 500)]
+             [fields (get (car (get plan 'recommended)) 'fields)])
+        (assert (equal? '("FRESH" "IQ-C") (list-tail fields 4)))
+        (submit! e "select2" (append '(select-kit "@B2" "合套装球" "EWH" "REPLACED" 1) fields))
+        (assert (= 9 (get (ops-find (engine-state e) 'stock 'lot "FRESH") 'qty)))))))
+
+(mat fit-no-whole-lot (factory selection)
+  (define f (bearing rule))
+  (define sample
+    (append '(scenario)
+      (map (lambda (x)
+             (let ([c (cadddr x)])
+               (if (and (eq? 'receive-material (car c)) (equal? "BALL" (caddr c))) (subst 7 27 x) x))) (cdr (scene)))
+      '((at 320 "rc3" (receive-material "C" "BALL" 7 0 "供方" "C" "EWH" "RC-C"))
+        (at 321 "read3" (inspect-material "C" 1 "球径" 7500 "um" "M01" "EIQ" "IQ-C"))
+        (at 322 "ok3" (release-material "C" "IQ-C" "release" "EPC" "OK-C" "检查"))
+        (at 330 "rc4" (receive-material "D" "BALL" 6 0 "供方" "D" "EWH" "RC-D"))
+        (at 331 "read4" (inspect-material "D" 1 "球径" 7500 "um" "M01" "EIQ" "IQ-D"))
+        (at 332 "ok4" (release-material "D" "IQ-D" "release" "EPC" "OK-D" "检查")))))
+  (at f sample 56999899
+    (lambda (s reject e)
+      (define plan (compare-selections f s "@B1" 1000))
+      (assert (equal? "split-lots" (get (caddr (get plan 'roles)) 'constraint)))
+      (assert (and (zero? (get plan 'upper)) (null? (get plan 'recommended)) (get plan 'complete))))))
+
+(mat fit-single-source-and-final-inspection (factory selection)
+  (define f (bearing rule))
+  ;; Both batches measure 7500. Total stock covers the order, but the
+  ;; selected 5 cannot be topped up silently from the other 27.
+  (define partial (subst '(receive-material "IN-BALL" "BALL" 5 0 "SUP-BALL" "HEAT-BALL" "EWH" "RC-BALL")
+                         '(receive-material "IN-BALL" "BALL" 27 0 "SUP-BALL" "HEAT-BALL" "EWH" "RC-BALL")
+                         (subst 7500 7496 (scene))))
+  (at f partial 56999899
+    (lambda (s reject e)
+      (reject first-kit "选配来源不可用、归属不符或单批数量不足")
+      (submit! e "whole" (subst "IQ-ALT" "IQ-BALL" (subst "IN-ALT" "IN-BALL" first-kit)))
+      (assert (= 5 (get (ops-find (engine-state e) 'stock 'lot "IN-BALL") 'qty)))))
+  (at f (append (scene) '((at 56999999 "oversize" (samples "A-S游隙" 22 "um")))) 57999999
+    (lambda (s reject e)
+      (define m (find (lambda (m) (and (equal? "A-S游隙" (get m 'characteristic))
+                                       (equal? "@B1" (get m 'lot)))) (get s 'measurements)))
+      (assert (and (not (get m 'pass)) (null? (get s 'units))))
+      (reject (list 'quality (get m 'token) "QA" "accept" "预测在窗内" (get m 'reference))
+              "处置结论与实测证据矛盾"))))
+
+(mat fit-bearing-closed-loop (factory selection replay)
+  (verify-model-parity! (bearing rule) (scene) '(#t 3 0 0)
+    '(("events" "kit-selected" 4) ("events" "kit-unselected" 1) ("events" "selection-source" 12)
+      ("events" "verify-batch" 3) ("consumed" "BALL" 27) ("events" "job-reconciled" 1))))
+
+(mat fit-start-rechecks-calibration (factory selection)
+  ;; A real shift of the calibration boundary between issue and startup.
+  (define base (read-factory "examples/industrial/valve-fit.scm"))
+  (define f (compile-factory (subst '(calibration "AIR" 640) '(calibration "AIR" 28800000) (factory-datum base))))
+  (at f (trial "valve-fit") 640
+    (lambda (s reject e)
+      (define token (get (car (get s 'runs)) 'token))
+      (assert (pair? (get (lot-of s "@B1") 'picked)))
+      (reject (list 'begin-work token) "选配量测缺失、失效或版次不符"))))
+
+(mat fit-plan-eligibility (factory selection)
+  (define base (read-factory "examples/industrial/valve-fit.scm"))
+  (define f (compile-factory (subst '(calibration "AIR" 590) '(calibration "AIR" 28800000) (factory-datum base))))
+  ;; A through-time bound does not itself advance manufacturing time.
+  (at f (append (trial "valve-fit") '((at 590 "expired" (tick)))) 599
+    (lambda (s reject e)
+      (define plan (compare-selections f s "@B1" 100))
+      (assert (and (get plan 'complete) (equal? "no-source" (get plan 'outcome))))
+      (assert (for-all (lambda (r) (equal? "invalid-evidence" (get r 'constraint))) (get plan 'roles)))
+      (assert (null? (get plan 'recommended)))
+      (assert (equal? s (engine-state e)))))
+  (at base (trial "valve-fit") 250
+    (lambda (s reject e)
+      (define plan (compare-selections base s "@B1" 100))
+      (assert (equal? "insufficient-released" (get (car (get plan 'roles)) 'constraint)))
+      (assert (null? (get plan 'recommended))))))
+
+(mat fit-batch-capacity (factory selection)
+  ;; 240 measured sources collapse to one compatible pair of contributions.
+  ;; The result must still contain 240 distinct, currently released sources.
+  (define f (read-factory "examples/industrial/valve-fit.scm"))
+  (define n 120)
+  (define (sample i)
+    (define op (if (< i n) "研芯" "珩孔"))
+    (define t (+ 100 (* i 200)))
+    `((at ,t ,(format "id~a" i) (for-run "V1" ,op "bind-unit" ,(format "unit-~a" i) "FITTER" ,(format "input-~a" i)))
+      (at ,(+ t 1) ,(format "run~a" i) (for-run "V1" ,op "begin-work"))))
+  (define (scale x)
+    (define c (cadddr x))
+    (case (car c)
+      [(schedule-job) (subst (append (list-head c 5) (list n) (list-tail c 6)) c x)]
+      [(receive-material) (subst (append (list-head c 3) (list (* 2 n)) (list-tail c 4)) c x)]
+      [else x]))
+  (define inputs (append '(scenario) (map scale (list-head (cdr (trial "valve-fit")) 7))
+                          (apply append (map sample (iota (* 2 n))))))
+  (at f inputs 50000
+    (lambda (s reject e)
+      (define plan (compare-selections f s "@B1" 10000))
+      (define seen (make-hashtable string-hash string=?))
+      (assert (and (= 1 (get plan 'patterns)) (= n (length (get plan 'recommended))) (get plan 'complete)))
+      (for-each (lambda (p)
+                  (let* ([xs (get p 'fields)] [ids (list (car xs) (caddr xs))])
+                    (assert (get (preview-selection f s (get p 'wip) ids) 'eligible))
+                    (for-each (lambda (id) (hashtable-set! seen id #t)) ids))) (get plan 'recommended))
+      (assert (= (* 2 n) (hashtable-size seen)))
+      (assert (equal? s (engine-state e))))))
+
+(mat fit-valve-closed-loop (factory selection replay)
+  (define f (read-factory "examples/industrial/valve-fit.scm"))
+  (define sample (trial "valve-fit"))
+  (at f (subst 9994 9998 sample) 599
+    (lambda (s reject e)
+      (assert (equal? "no-match" (get (compare-selections f s "@B1" 10) 'outcome)))
+      (reject (cadddr (find (lambda (x) (equal? "select" (caddr x))) (cdr sample))) "实测组合超出选配窗口")))
+  (verify-model-parity! f sample '(#t 1 0 0)
+    '(("events" "kit-selected" 1) ("events" "selection-source" 2) ("events" "fit-input" 2)
+      ("consumed" "SPOOL" 1) ("consumed" "SLEEVE" 1) ("events" "job-reconciled" 1))))
