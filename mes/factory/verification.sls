@@ -1,7 +1,7 @@
 (library (mes factory verification)
   (export verify-dispatch verify-dispatches! verify-quality-history verify-review-history verify-document-history)
   (import (mes factory app-rules) (mes factory app-schema) (mes factory constraints) (chezscheme) (mes factory model) (mes factory flow)
-          (mes factory resources) (mes ontology core) (mes factory inspection))
+          (mes factory resources) (mes ontology core) (mes factory inspection) (mes factory inspection-source))
 
   ;; Audit the actual output, not the candidate table. A faulty conversion
   ;; that dropped a binding or accepted the wrong asset must fail here too.
@@ -310,6 +310,7 @@
                  [secondary? (= offset -1)])
             (require! (and (equal? (map (lambda (k) (get spec k)) '(id revision lower upper unit gauge))
                                   (map (lambda (k) (get v k)) '(id revision lower upper unit gauge)))
+                           (for-all (lambda (p) (equal? (cdr p) (get v (car p)))) (inspection-stamp #f spec))
                            (eq? pass (get v 'pass))
                            (matches? offset (append (list (if secondary? 'secondary-measured 'rechecked)
                                                sn id rev key (get spec 'revision) value (get spec 'unit)

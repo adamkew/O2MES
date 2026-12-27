@@ -16,7 +16,7 @@
     (strategy "确认开工" "-" "confirmed" 30000)
     (strategy "直接执行" "-" "direct" 30000)
     (standard "孔径" "-" 1 "um" 9990 10010 "测量仪")
-    (applies "孔径" "A" "尺寸验收")
+    (applies "孔径" "A" "尺寸验收" "定位座-A")
     (policy "复机审批" "-" "unavailable" "delay" 5000
       (alternative "resume" 0) (alternative "transfer" 5) (alternative "restart" 20)))
   (recipe "定位座-A" "A"

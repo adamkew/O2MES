@@ -1,0 +1,47 @@
+.production .ledger-tabs{border-bottom:var(--line) solid var(--grid);gap:var(--m)}
+.production .ledger-tabs button{font-size:var(--section)}
+.production .ledger-tabs small{margin-left:auto}
+.production .line{margin-top:var(--s)}
+.production .line button,.production .order-links button,.evidence-link{min-height:var(--xl);padding:var(--xs) var(--s)}
+.production .figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--canvas);gap:var(--s);padding:var(--cell) var(--m)}
+.figures b{font-size:var(--section);font-variant-numeric:tabular-nums}
+.order-links,.job-phases{display:flex;align-items:center;gap:var(--s);flex-wrap:wrap;margin-block:var(--s)}
+.order-links .link,.evidence-link{color:var(--raised);text-decoration:underline;text-underline-offset:var(--xs)}
+.order-links .link{white-space:nowrap}
+.order-links .evidence-link{padding-inline:var(--s)}
+.job-phases{gap:0;flex-wrap:nowrap;overflow:auto;scroll-padding:var(--s)}
+.job-phase{display:block;flex:none;padding:var(--s);white-space:nowrap;color:var(--raised)}
+.job-phase b{display:block;font-size:var(--body);font-weight:var(--bold)}
+.job-phase+.job-phase{border-left:var(--ring) solid var(--rule)}
+.job-phase:hover,.evidence-link:hover{background:var(--soft)}
+.job-phase:active,.evidence-link:active{background:var(--selection)}
+.production .register td:last-child,.production .register th:last-child{font-variant-numeric:tabular-nums;text-align:right}
+.production .grid+small{margin-top:var(--s)}
+.production .prod-filter{margin-bottom:var(--s)}
+.production .prod-filter #find input{width:var(--left)}
+.production .prod-filter #find button{min-height:var(--control-h)}
+.production .prod-next small{color:var(--text)}
+.production .prod-next{flex-wrap:wrap}
+dialog .register .entry{min-height:var(--control-h)}
+@media(min-width:901px){.workbench .production>.line+.grid{max-height:calc(var(--xl) + 4 * var(--row) + var(--xs))}}
+@media(min-width:901px) and (max-width:1360px){.workbench .production>.line+.grid{max-height:calc(var(--xl) + 4 * var(--control-h) + var(--xs))}}
+@media(max-width:1120px){.workbench .production .ledger-tabs{gap:var(--s)}.production .ledger-tabs button{font-size:var(--body)}.production .prod-filter #find input{width:auto}}
+@media(max-width:900px){
+  .production .ledger-tabs small{display:none}
+  .workbench .production .ledger-tabs{justify-content:space-between;gap:0}
+  .workbench .production .ledger-tabs button{min-height:var(--row);padding-inline:var(--xs)}
+  .production .figures{grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--s) var(--m)}
+  .production .figures>div{display:flex;align-items:center;gap:var(--s);flex-wrap:wrap}
+  .production .figures b{font-size:var(--body)}
+  .workbench .prod-filter,.workbench .prod-title{flex-wrap:wrap}
+  .production .order-links{gap:var(--xs)}
+  .production .line button,.production .order-links button{min-height:var(--control-h);font-size:var(--sm)}
+  .production .order-links button{padding-inline:var(--xs)}
+  .production .line h2{font-size:var(--body)}
+  .workbench .production .grid{max-height:var(--register)}
+  dialog .grid:has([data-go=lotVisit]) table{min-width:100%}
+  dialog .grid:has([data-go=lotVisit]) :is(td,th){font-size:var(--sm);padding-inline:var(--xs)}
+  dialog .grid button[data-go=lotVisit]{font-size:var(--sm);padding-inline:0}
+  .production .prod-filter #find{margin-top:var(--xs)}
+  .production .prod-filter #find input{width:var(--reach);flex:1}
+}

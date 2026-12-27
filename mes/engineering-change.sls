@@ -1,0 +1,315 @@
+;; Offline joint maintenance. Only full, native Factory definitions leave the
+;; authoring boundary. No independent execution, persistence or approval here.
+(library (mes engineering-change)
+  (export register-engineering rebuild-engineering review-engineering
+          (rename (dependencies product-dependencies)) product-notices
+          forecast-engineering prepare-engineering apply-engineering verify-engineering engineering-materials)
+  (import (chezscheme) (mes factory model) (mes factory manifest)
+          (only (mes factory evolution) audit-business-change!)
+          (only (mes factory organization) make-source-index)
+          (only (mes metamodel) valid-id? schema-entity entity-fields) (mes product-family) (mes recipe-family)
+          (mes engineering-impact) (mes engineering-cycles))
+
+  (define (check ok message . context)
+    (unless ok (apply error 'engineering-change message context)))
+  (define (form? x tag n)
+    (and (list? x) (= n (length x)) (eq? tag (car x))))
+  (define (section? x tag) (and (list? x) (pair? x) (eq? tag (car x))))
+  (define (positive-integer? x) (and (fixnum? x) (> x 0)))
+  (define (increment x)
+    (check (positive-integer? (+ x 1)) "版次超出范围" x) (+ x 1))
+  (define (unique! xs)
+    (unless (null? xs)
+      (check (not (member (car xs) (cdr xs))) "变更目标或保护项重复" (car xs))
+      (unique! (cdr xs))))
+  ;; A plan must not alias the caller's mutable worksheets or request.
+  (define (snapshot x)
+    (cond [(pair? x) (cons (snapshot (car x)) (snapshot (cdr x)))]
+          [(string? x) (string->immutable-string x)] [else x]))
+  (define (same! a b)
+    (check (and (equal? (factory-datum a) (factory-datum b))
+                (equal? (factory-ir a) (factory-ir b))
+                (equal? (factory-package-text a) (factory-package-text b)))
+           "两条构建路径的原生工程、IR 或制品不一致"))
+
+  ;; The independent profile basis covers unused profiles too. Do not generate
+  ;; the expected bindings by reading the very catalog being reviewed.
+  (define (check-sources! sources profiles selected)
+    (check (and (form? sources 'sources 6) (valid-id? (cadr sources))
+                (valid-id? (caddr sources)) (form? (cadddr sources) 'cycle 4)
+                (valid-id? (cadr (cadddr sources))) (valid-id? (caddr (cadddr sources)))
+                (positive-integer? (cadddr (cadddr sources))) (section? (list-ref sources 4) 'profiles))
+           "需要工程标识、产品依据、工步、工时依据、毫秒值及完整组合依据")
+    ;; A matching number is NOT evidence that a member should inherit.
+    (check (equal? (list-ref sources 5)
+                   (cons 'members (map (lambda (v) (list (car v) (cadr v) 'inherit)) (cddddr selected))))
+           "须按原范围逐一确认继承，固定例外或成员漂移须另行设计")
+    (let ([expected (cdr (list-ref sources 4))])
+      (check (equal? (length expected) (length profiles)) "组合依据范围不完整")
+      (for-each (lambda (p)
+                  (check (member p expected) "允许组合与独立参数依据不符" (car p))) profiles)))
+
+  (define (multi? sources) (form? sources 'sources 7))
+  (define (format-tag sources) (if (multi? sources) 'engineering-v2 'engineering-v1))
+
+  ;; A handoff stores ordered route slots, not a second copy of executable
+  ;; routes. Independently regenerate the worksheet on every import.
+  (define (bundle f revision sources catalog selected)
+    (define state (cycle-state sources revision))
+    (let-values ([(rebuilt profiles raw) (product-cycle-projection f catalog selected selected state)])
+      (same! f rebuilt)
+      (check-sources! (list-head sources 6) profiles selected)
+      (let* ([book (cycle-worksheet raw state revision)]
+             [base (family-base f book)])
+        (same! f (build-families base book))
+        `(,(format-tag sources) ,revision ,sources ,catalog ,selected ,base ,book ,(factory-package-text f)))))
+  (define (register-engineering f catalog selected sources)
+    (check (form? sources 'sources 6) "首次登记需要原始依据，不接受外带变更记录")
+    (snapshot (bundle f 1 sources catalog selected)))
+  (define (rebuild-engineering pack)
+    (check (and (list? pack) (= 8 (length pack)) (positive-integer? (cadr pack))
+                (or (form? (caddr pack) 'sources 6) (multi? (caddr pack)))
+                (eq? (car pack) (format-tag (caddr pack)))) "联合维护包格式或代次不符")
+    (let* ([f (build-families (list-ref pack 5) (list-ref pack 6))]
+           [actual (bundle f (cadr pack) (caddr pack) (cadddr pack) (list-ref pack 4))])
+      (check (equal? actual pack) "底稿、继承决定、依赖资料或制品不符")
+      f))
+  ;; Trace template slots to the native fields they write. The product
+  ;; configurator permits parameterized fields only on direct op children.
+  ;; Ordinals are explanatory, never identities for applying edits.
+  (define (dependencies catalog)
+    (define bindings (make-hashtable string-hash string=?))
+    (define (use! name path)
+      (hashtable-update! bindings name (lambda (xs) (cons path xs)) '()))
+    (define (scan parent items)
+      (define counts (make-eq-hashtable))
+      (for-each (lambda (item)
+        (define kind (car item))
+        (define ordinal (+ 1 (hashtable-ref counts kind 0)))
+        (define fields (entity-fields (schema-entity factory-schema kind)))
+        (hashtable-set! counts kind ordinal)
+        (for-each (lambda (attr value)
+                    (when (form? value 'arg 2)
+                      (use! (cadr value) (append parent (list kind ordinal (cadr attr))))))
+                  fields (list-head (cdr item) (length fields)))) items))
+    (define (axis a)
+      (cons (car a) (map (lambda (p) (cons (car p) (reverse (hashtable-ref bindings (car p) '()))))
+                         (cdadr a))))
+    (scan '(bom) (cdr (assq 'bom (cddddr catalog))))
+    (for-each (lambda (op) (scan (list 'op (cadr op)) (list-tail op 8)))
+              (cdr (assq 'steps (cddddr catalog))))
+    (for-each (lambda (test) (use! (cadr test) (list 'applies (car test) 'standard)))
+              (cdr (assq 'tests (cddddr catalog))))
+    (map axis (cdr (assq 'axes (cddddr catalog)))))
+  ;; Cheap diagnostics for a checked product projection. Only these option
+  ;; sites have references wholly resolved in the factory root. The catalog
+  ;; cannot add/remove those definitions. Text (program codes, main checks)
+  ;; is NOT a root reference. A match is not evidence of compilability.
+  (define (product-notices f catalog profiles state)
+    (define deps (dependencies catalog))
+    (define named (make-source-index (factory-datum f)))
+    (define targets (cdr (assq 'targets (cddddr catalog))))
+    (define count (length (cdr (assq 'steps (cddddr catalog)))))
+    (define names (map car (cdar profiles)))
+    (define (check-path axis key path)
+      (define tail (reverse path))
+      (define kind (caddr tail))
+      (define field (car tail))
+      (if (not (memq kind '(need feed require))) '()
+          (let* ([attr (find (lambda (x) (eq? field (cadr x)))
+                             (entity-fields (schema-entity factory-schema kind)))]
+                 [type (cadddr attr)])
+            (define (gap profile)
+              (define value (cadr (assoc key (cdr profile))))
+              (define (resolved? ref) (if (symbol? ref) (named ref value) (equal? value ref)))
+              (and (not (and (valid-id? value) (= 1 (length (filter resolved? (cdr type))))))
+                   (row 'code 'unresolved-option-reference 'profile (car profile) 'axis axis 'parameter key
+                        'target path 'type type 'value (and (string? value) value) 'members targets)))
+            (if (and (pair? type) (eq? (car type) 'ref)) (filter values (map gap profiles)) '()))))
+    (define (axis-gaps axis)
+      (apply append (map (lambda (slot)
+        (apply append (map (lambda (path) (check-path (car axis) (car slot) path)) (cdr slot)))) (cdr axis))))
+    (define (isolation slot)
+      (define name (get slot 'preferred))
+      (and (not (equal? name (get slot 'worksheet-key)))
+           (let ([owner (find (lambda (axis) (assoc name (cdr axis))) deps)])
+             (put slot 'code 'isolated-cycle-key 'axis (car owner) 'targets (cdr (assoc name (cdr owner)))))))
+    (append (apply append (map axis-gaps deps))
+            (filter values (map isolation (cycle-slots names state count)))))
+
+  (define (engineering-materials pack key)
+    (rebuild-engineering pack)
+    (snapshot (case key
+      [(dependencies) (dependencies (cadddr pack))]
+      [(timing) (cycle-state (caddr pack) (cadr pack))]
+      [(sources) (caddr pack)] [(catalog) (cadddr pack)] [(selection) (list-ref pack 4)]
+      [(base) (list-ref pack 5)] [(worksheet) (list-ref pack 6)]
+      [else (error 'engineering-change "未知工程资料" key)])))
+
+  (define (revise-selection previous edits)
+    (define rows (cddddr previous))
+    (define (update r)
+      (let ([edit (assoc (car r) edits)])
+        (if (not edit) r
+            (begin (check (equal? (cadr edit) (caddr r)) "原组合已变化" (car r) (caddr r))
+                   (list (car r) (cadr r) (caddr edit))))))
+    (for-each (lambda (e)
+                (check (and (list? e) (= (length e) 3) (for-all valid-id? e)
+                            (assoc (car e) rows) (not (equal? (cadr e) (caddr e))))
+                       "请选择受管工艺及不同的原、目标组合" e)) edits)
+    (unique! (map car edits))
+    (append (list-head previous 3) (list (increment (cadddr previous))) (map update rows)))
+  (define (at-catalog selection catalog)
+    (cons* 'configure (cadr selection) (cadddr catalog) (cdddr selection)))
+  (define (timed f before after)
+    (let-values ([(g changes) (preview-families f before after)]) g))
+
+  (define (check-impact! f g selected changed protections impact before after)
+    (define affected (get impact 'products))
+    (define (source-op factory route step)
+      (let ([r (find (lambda (r) (equal? route (cadr r))) (rows 'recipe (cdddr (factory-datum factory))))])
+        (and r (find (lambda (op) (equal? step (cadr op))) (cdddr r)))))
+    (define (preserved? p)
+      (case (and (list? p) (pair? p) (car p))
+        [(policy)
+         (check (= 3 (length p)) "需要保护工艺与工步" p)
+         (equal? (cycle-policy before (cadr p) (caddr p)) (cycle-policy after (cadr p) (caddr p)))]
+        [(profile)
+         (check (and (= 2 (length p)) (assoc (cadr p) (cddddr selected))) "保护项不是受管工艺" p)
+         (equal? (assoc (cadr p) (cddddr selected)) (assoc (cadr p) (cddddr changed)))]
+        [(operation)
+         (let ([before (and (= 3 (length p)) (source-op f (cadr p) (caddr p)))])
+           (check before "保护工序不存在" p)
+           (and (equal? before (source-op g (cadr p) (caddr p)))
+                (not (exists (lambda (o) (and (equal? (get o 'recipe) (cadr p))
+                                              (equal? (get o 'step) (caddr p))))
+                             (get impact 'operations)))))]
+        [(product)
+         (check (and (= 2 (length p)) (exists (lambda (part) (and (equal? (part-id part) (cadr p))
+                           (equal? "finish" (part-kind part)))) (parts f))) "保护成品不存在" p)
+         (not (member (cadr p) affected))]
+        [else (error 'engineering-change "未知保护项" p)]))
+    (unique! protections)
+    (for-each (lambda (p) (check (preserved? p) "违反保护条件" p)) protections)
+    (check (null? (get impact 'review)) "存在额外工程审查项" (get impact 'review)))
+
+  ;; Preserve the original one-cycle package and review when a v1 request
+  ;; is used. A timing section explicitly starts the decision history.
+  (define (decisions sources gen ticket clock)
+    (if (section? clock 'timing)
+        (cycle-transition sources gen ticket (cdr clock))
+        (let* ([first (cadddr sources)] [step (cadr first)] [ms (cadddr first)])
+          (check (and (not (multi? sources)) (form? clock 'cycle 4) (equal? step (cadr clock))
+                      (equal? ms (caddr clock)) (positive-integer? (cadddr clock)))
+                 "请核对工步与毫秒原值，多工时包须用 timing 变更单" step ms)
+          (let ([updated (if (= ms (cadddr clock)) sources
+                             (cons* 'sources (cadr sources) (caddr sources)
+                                    (list 'cycle step ticket (cadddr clock)) (list-tail sources 4)))])
+            (values (cycle-state sources gen) (cycle-state updated gen) updated)))))
+
+  ;; Product first and timing first must converge. No intermediate table or
+  ;; partial model is returned if either direction fails.
+  (define (combine pack request forecast?)
+    (define f (rebuild-engineering pack))
+    (define sources (caddr pack))
+    (define catalog (cadddr pack))
+    (define selected (list-ref pack 4))
+    (define gen (cadr pack))
+    (define revision (increment gen))
+    (check (and (form? request 'engineering-change 8)
+                (equal? (cadr request) (cadr sources)) (equal? (caddr request) gen)
+                (valid-id? (cadddr request))
+                (section? (list-ref request 5) 'select) (section? (list-ref request 6) 'protect)
+                (if forecast? (equal? (list-ref request 7) '(estimate))
+                    (section? (list-ref request 7) 'expect))) "变更单格式、工程或基线代次不符")
+    (let-values ([(before after new-source) (decisions sources gen (cadddr request) (list-ref request 4))])
+      (define edits (cdr (list-ref request 5)))
+      (define protected (cdr (list-ref request 6)))
+      (define expected (cdr (list-ref request 7)))
+      (check (or (pair? edits) (not (equal? (cycle-state sources gen) after))) "变更单没有变化")
+      (let* ([proposed (revise-selection selected edits)]
+             [new-cat (cycle-catalog catalog before after)]
+             [next (at-catalog proposed new-cat)])
+        (let-values ([(product-only profiles product-book) (product-cycle-projection f catalog selected proposed before)]
+                     [(original old-profiles old-book) (product-cycle-projection f catalog selected selected before)])
+          (define (adjust a raw)
+            (define family (caddr raw))
+            (define updated (append (list-head family 3) (list (assq 'steps (cddddr new-cat))) (cddddr family)))
+            (timed a (cycle-worksheet raw before gen)
+                     (cycle-worksheet (list (car raw) (cadr raw) updated) after revision)))
+          (define g (adjust product-only product-book))
+          (define timed-only (adjust original old-book))
+          (define-values (other other-profiles other-book)
+            (product-cycle-projection timed-only new-cat (at-catalog selected new-cat) next after))
+          (define impact (engineering-impact f g))
+          (same! g other)
+          (audit-business-change! f g)
+          (check-impact! f g selected next protected impact before after)
+          (unless forecast?
+            (let ([affected (get impact 'products)])
+              (check (and (for-all valid-id? expected)
+                          (equal? (list-sort string<? expected) (list-sort string<? affected)))
+                     "受影响成品与变更单不符" expected affected)))
+          (values (and (not forecast?) (bundle g revision new-source new-cat next))
+                  `((generation ,gen ,revision)
+                    (catalog ,(caddr catalog) ,(cadddr catalog) ,(cadddr new-cat))
+                    (selection ,(cadddr selected) ,(cadddr next))
+                    ,sources
+                    (dependencies ,@(dependencies catalog))
+                    (choices ,@(cddddr next))
+                    ,(if (or forecast? (multi? new-source)) (cons 'timing (cycle-report before after))
+                         (list 'cycle-source (cadddr new-source)))
+                    (product-effects ,(get (engineering-impact f product-only) 'products))
+                    (cycle-effects ,(get (engineering-impact product-only g) 'products))
+                    (impact ,impact))
+                  ;; Do not add current advisories to a sealed v1 review.
+                  (delay (product-notices g new-cat other-profiles after)))))))
+
+  (define (with-notices report pending)
+    (let ([notes (force pending)])
+      (if (null? notes) report (append report (list (cons 'option-notices notes))))))
+
+  ;; Estimate is not a review. It has neither an asserted impact set nor
+  ;; a candidate bundle and cannot be used as an input to apply/verify.
+  (define (forecast-engineering pack request)
+    (let-values ([(unused report pending) (combine pack request #t)])
+      (define impact (cadr (assq 'impact report)))
+      (snapshot (with-notices `(estimate ,(cadr request) ,(caddr request) ,(cadddr request)
+                  ,(assq 'timing report) ,(assq 'product-effects report) ,(assq 'cycle-effects report)
+                  (products ,@(get impact 'products))
+                  ,@(filter advisory? impact)) pending))))
+
+  (define (advisory? entry) (memq (car entry) '(batch-review feed-review)))
+
+  ;; Keep the v1 sealed body stable. Only project the RECOMPUTED report;
+  ;; never strip, ignore or accept an extra field in a received review.
+  ;; review-engineering returns the current advisory alongside the impact.
+  (define (review-body report)
+    (define entry (assq 'impact report))
+    (define impact (cadr entry))
+    (map (lambda (p) (if (eq? entry p) (list 'impact (remp advisory? impact)) p)) report))
+  (define (prepare-engineering pack request)
+    (let-values ([(candidate report pending) (combine pack request #f)])
+      (snapshot `(engineering-review-v1 ,request ,(review-body report) ,pack ,candidate))))
+  (define (verify-review pack review)
+    (check (and (form? review 'engineering-review-v1 5) (equal? (cadddr review) pack))
+           "预览不属于当前完整基线，请重新核对")
+    (let-values ([(candidate report pending) (combine pack (cadr review) #f)])
+      (check (and (equal? (review-body report) (caddr review)) (equal? candidate (list-ref review 4)))
+             "预览内容或候选资料已变化，请重新核对")
+      (values candidate report pending)))
+  (define (review-engineering review)
+    (check (form? review 'engineering-review-v1 5) "联合预览格式不符")
+    (let-values ([(candidate report pending) (verify-review (cadddr review) review)])
+      (snapshot (cons (cadr review) (with-notices report pending)))))
+  (define (apply-engineering pack request review)
+    (check (and (form? review 'engineering-review-v1 5) (equal? (cadr review) request))
+           "变更单与预览不一致，请重新核对")
+    (let-values ([(candidate report pending) (verify-review pack review)]) (snapshot candidate)))
+  ;; A standalone handoff can be internally consistent yet come from another
+  ;; proposal. Check against a separately retained review, not a file name.
+  (define (verify-engineering review received)
+    (check (form? review 'engineering-review-v1 5) "联合预览格式不符")
+    (let-values ([(candidate report pending) (verify-review (cadddr review) review)])
+      (check (equal? candidate received) "移交材料与复核候选不符")
+      (rebuild-engineering received))))

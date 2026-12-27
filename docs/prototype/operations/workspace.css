@@ -1,0 +1,33 @@
+.workbench article>.briefing{padding-block:var(--cell);border-left:var(--stripe) solid var(--raised)}
+.briefing .line small{display:flex;align-items:center;gap:var(--xs);color:var(--hold);background:var(--amber);padding:var(--xs) var(--s)}
+.brief-line,.guide-line{display:flex;align-items:center;justify-content:space-between;gap:var(--m);line-height:var(--body-line)}
+.brief-line .actions,.guide-line button{flex:none}
+.brief-line span,.guide-line span,.queue p,.desk-context p{color:var(--text);line-height:var(--body-line)}
+.briefing button,.guide-line button,.journal button:not(.entry),.queue .link{min-height:var(--xl);padding:var(--xs) var(--s)}
+.workbench .briefing+.ledger>.line+.grid{max-height:calc(var(--xl) + 3 * var(--row))}
+.guide-line{padding-block:var(--cell);border-top:var(--line) solid var(--grid)}
+.queue .ledger-tabs{border-bottom:var(--line) solid var(--grid)}
+.queue .note{margin-block:var(--s)}.queue>p:last-child{margin-bottom:var(--s)}
+.workbench .journal-filter{flex-wrap:wrap;margin-bottom:var(--s)}
+.journal #find>*+*{margin:0}.journal #find button{min-height:var(--control-h)}
+.workbench .journal>.line+.grid{max-height:calc(var(--register) + var(--head))}
+.journal .register td:nth-child(3){white-space:normal}
+.journal>small{margin-block:var(--s);line-height:var(--body-line)}
+.desk-context .line+.line{padding-top:var(--m);border-top:var(--line) solid var(--grid)}
+.desk-context .desk-object{background:var(--canvas);padding:var(--s);font-weight:var(--bold)}
+.desk-context .context-actions .link{color:var(--raised)}
+.desk-context dt,.desk-context dd{overflow-wrap:anywhere}
+@media(max-width:1360px){.workbench .briefing+.ledger>.line+.grid{max-height:calc(var(--xl) + 3 * var(--control-h))}}
+@media(max-width:1120px){.brief-line{flex-wrap:wrap;gap:var(--s)}.journal #find input{width:auto}}
+@media(max-width:900px){
+  .workbench .briefing h2,.workbench .guide h2,.workbench .queue h2,.workbench .journal h2{font-size:var(--body)}
+  .brief-line,.guide-line{font-size:var(--sm);gap:var(--s)}
+  .workbench .briefing button,.guide-line button,.workbench .journal button:not(.entry){min-height:var(--control-h);font-size:var(--sm)}
+  .journal #find input{width:var(--reach);flex:1;font-size:var(--sm)}
+  .workbench .journal .register :is(td,th){padding-inline:var(--xs);min-width:0}
+  .journal .register .entry{padding:0;white-space:normal;min-width:var(--station-height)}
+  .workbench .journal .register :is(td,th):first-child{padding-left:var(--s)}
+  .workbench .journal .register td:nth-child(3){overflow-wrap:anywhere}
+  .workbench article>.line:has([data-go=deskBack]){flex-wrap:wrap}
+  .workbench [data-go=deskBack]{font-size:var(--sm);padding-inline:var(--s)}
+}

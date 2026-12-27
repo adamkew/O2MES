@@ -25,7 +25,7 @@
     (op "终检" "inspect" 0 20 1 "-" 0 (require "量仪") (require "检验岗") (control "直接" "外径" "恢复")))
   (execution "-" "QA" "LEAD" "外径"
     (strategy "确认" "-" "confirmed" 180000) (strategy "直接" "-" "direct" 180000)
-    (standard "外径" "-" 1 "um" 7980 8020 "G1") (applies "外径" "SPOOL" "终检")
+    (standard "外径" "-" 1 "um" 7980 8020 "G1") (applies "外径" "SPOOL" "终检" "阀芯-A")
     (policy "恢复" "-" "unavailable" "delay" 5000 (alternative "resume" 0)))
   (operations "宁波厂" "精工集团" "仓管岗"
     (area "生产" "加工区") (area "物流" "物流区")

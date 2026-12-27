@@ -1,6 +1,6 @@
 (library (mes factory mom quality)
   (export control-specs measure checked-disposition)
-  (import (chezscheme) (mes factory model) (mes factory flow) (mes factory resources)
+  (import (chezscheme) (mes factory inspection-source) (mes factory model) (mes factory flow) (mes factory resources)
           (only (mes metamodel) valid-id?))
 
   (define (control-specs f lot)
@@ -24,7 +24,9 @@
                    (not (exists (lambda (x) (equal? key (get x 'spec))) (readings s token))))
               "invalid or repeated measurement" key)
     (let* ([pass (<= (get spec 'lower) value (get spec 'upper))]
-           [entry (row 'job (get lot 'order) 'lot (get lot 'id) 'token token 'spec key 'employee employee
+           [entry (put (inspection-stamp #f spec) 'job (get lot 'order) 'lot (get lot 'id) 'token token
+                       'spec key 'employee employee 'recipe (get spec 'recipe) 'step (get spec 'step)
+                       'revision (if (null? (get spec 'files)) 1 (get (car (get spec 'files)) 'specRevision))
                        'lower (get spec 'lower) 'upper (get spec 'upper)
                        'value value 'unit unit 'pass pass 'time (get s 'time))])
       (emit (put s 'measurements (cons entry (get s 'measurements))) 'measured

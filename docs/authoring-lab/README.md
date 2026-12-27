@@ -1,6 +1,6 @@
 # Q7｜建模与交接独立预试包（组织者用，含答案）
 
-[完整试验计划](../factory-authoring-trial.md) · [工艺族](../factory-blueprints/recipe-families.md) · [产品选项与影响](../factory-blueprints/product-families.md)
+[完整试验计划](../factory-authoring-trial.md) · [P4 未完成设计续作实验（另计，含答案）](proposal-probe.md) · [P4.2 编辑冲突实验（含答案）](proposal-review.md) · [P4.3 隔日换版与回执核对（含答案）](proposal-relay.md) · [架构复评与错配反例（含答案）](../architecture/manufacturing-dsl-reassessment.md) · [P5 前置：工程编辑契约与拒绝用例（含答案）](../architecture/engineering-edit-contract.md) · [工程保存与跨进程恢复（含答案）](../architecture/engineering-save-rehearsal.md) · [多人编辑与历史成本对照（含答案）](../architecture/engineering-management-review.md) · [工艺族](../factory-blueprints/recipe-families.md) · [产品选项与影响](../factory-blueprints/product-families.md)
 
 **现在能比较的是操作前提与错误拦截，不能比较真人速度。** 本轮由同一开发侧准备合成任务与复核件，在独立临时副本预演。没有未参与开发的工程师提交；没有首次建厂工时、求助率或跨人复建结论。这里的试制指内存仿真，不是生产、现场验收或六厂资料包适配。
 

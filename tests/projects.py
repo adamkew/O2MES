@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
+from draft_client import save_draft
 from urllib.request import Request, ProxyHandler, build_opener
 
 
@@ -44,7 +45,7 @@ with TemporaryDirectory() as directory:
         car = api('lydia/workspace')
         schema = api('lydia/metamodel')
         assert schema == composed['schema'] == car['schema'] == api('smt/metamodel')
-        assert schema['version'] == 27 and not car['model']['unitCalls']
+        assert schema['version'] == 28 and not car['model']['unitCalls']
         draft = api('lydia/compile', dict(model=dict(composed['model'], version=2)))
         request = dict(source=draft['source'], scenario=car['scenario'])
         for ms in (641, 943, 1050):
@@ -64,11 +65,11 @@ with TemporaryDirectory() as directory:
         assert api('lydia/workspace')['source'] == car['source'] and not api('lydia/runs')['runs']
         q = api('lydia/qualify', dict(request, expected=1, note='总装单元试制', author='工程'))
         assert q['pass'] and len(q['results'][0]['checks']) == 11
-        saved = api('lydia/draft', dict(request, expected=car['project']['generation'], selected=car['selected']))
+        saved = save_draft(api, 'lydia/draft', dict(request, expected=car['project']['generation'], selected=car['selected']))
         assert saved['model'] == draft['model'] and saved['status']['fulfilled']
         bad = dict(request, source=request['source'].replace('"合装" "GA-01"', '"合装" "ADJ-01"'),
                    expected=saved['generation'], selected=car['selected'])
-        api('lydia/draft', bad, reject=True)
+        api('lydia/draft/prepare', bad, reject=True)
         assert api('lydia/workspace')['project']['generation'] == saved['generation']
         template = dict(root='总装车间', name='单元试验', previous=0, recipient='', expected=saved['generation'])
         for port in (dict(step='整车合装'), dict(steps=['前照灯调整', '下线终检'])):
@@ -77,7 +78,7 @@ with TemporaryDirectory() as directory:
         assert not api('lydia/space-templates')['templates']
         archive = api('lydia/simulate', request)
         assert len(archive['events']) == 108
-        api('lydia/draft', dict(request, source=car['source'], expected=saved['generation'], selected=car['selected']))
+        save_draft(api, 'lydia/draft', dict(request, source=car['source'], expected=saved['generation'], selected=car['selected']))
     with studio(directory) as api:
         assert not api('lydia/workspace')['model']['unitCalls']
         restored = api('lydia/runs/' + archive['id'])
@@ -104,7 +105,7 @@ with TemporaryDirectory() as directory:
         assert [r["id"] for r in proof["results"]] == [c["id"] for c in w["project"]["cases"]]
         assert proof["pass"] and all(r["pass"] for r in proof["results"])
         assert prior["manifest"] == history["manifest"]
-        assert latest["manifest"]["metamodel"] == history["schema"]["version"] == 27
+        assert latest["manifest"]["metamodel"] == history["schema"]["version"] == 28
         assert latest["carried_through_seq"] == 1
         assert api("factory/releases/2")["events"] == history["events"]
         assert api("factory/live", dict(receipt, revision=2))["duplicate"]
@@ -181,10 +182,11 @@ with TemporaryDirectory() as directory:
         api(new+"/rename", dict(expected=0, name="厂二"))
         short = w["project"]["cases"][2]
         draft = dict(expected=1, source=w["source"], scenario=short["scenario"], selected="S03")
-        updated = api(new+"/draft", draft)
+        competing = api(new+"/draft/prepare", draft)
+        updated = save_draft(api, new+"/draft", draft)
         assert updated["status"]["serial"] == 99
-        api(new+"/draft", draft, reject=True)
-        api(new+"/draft", dict(draft, expected=2, source="(plant bad)"), reject=True)
+        api(new+"/draft", dict(draft, confirmation=competing['confirmation']), reject=True)
+        api(new+"/draft/prepare", dict(draft, expected=2, source="(plant bad)"), reject=True)
         assert api(new+"/workspace")["project"]["generation"] == 2
         api(new+"/compile", {"model": api("default/workspace")["model"]}, reject=True)
         run = api(new+"/simulate", draft)
@@ -206,7 +208,7 @@ with TemporaryDirectory() as directory:
         assert active["revision"] == 1
         assert active.get("manifest"), "factory releases must expose the bound manifest"
         initial = active["manifest"]
-        assert initial["model"] == 3 and initial["metamodel"] == 27
+        assert initial["model"] == 3 and initial["metamodel"] == 28
         assert initial["ontology"] == "mfg" and initial["ontology_version"] == 2
         assert all(initial[k] for k in ("rules", "compiler", "runtime", "digest"))
         assert api("factory/active")["revision"] == 1

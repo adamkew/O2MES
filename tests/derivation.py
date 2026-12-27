@@ -21,7 +21,7 @@ def verify_catalog(api, directory):
         compiled = api(key+"/compile", dict(source=(Path("examples") / t["model"]).read_text()))
         assert inputs["id"] == t["id"] and inputs["source"] == w["source"] == compiled["source"] == active["source"]
         assert w["schema"] == api(key+"/metamodel") == compiled["schema"] == active["schema"]
-        assert w["schema"]["version"] == 27 and len(w["schema"]["entities"]) == 146
+        assert w["schema"]["version"] == 28 and len(w["schema"]["entities"]) == 148
         assert all(w["model"][k] == [] for k in ("unitDefinitions", "unitInstances", "unitCalls"))
         assert any(e["id"] == "device-contract" for e in w["schema"]["entities"])
         assert w["status"]["manifest"] == active["manifest"] == compiled["manifest"]

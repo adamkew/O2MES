@@ -59,7 +59,7 @@
       (inspection-plan "all" 1 "fixed") (control "直接" "光束偏移" "恢复")))
   (execution "-" "QA" "PLAN" "光束偏移"
     (strategy "接单" "-" "confirmed" 180000) (strategy "直接" "-" "direct" 180000)
-    (standard "光束偏移" "-" 1 "mm" 0 10 "EOL-01") (applies "光束偏移" "EV" "下线终检")
+    (standard "光束偏移" "-" 1 "mm" 0 10 "EOL-01") (applies "光束偏移" "EV" "下线终检" "EV-R1")
     (calibration "EOL-01" 4102444800000)
     (policy "恢复" "-" "unavailable" "delay" 5000 (alternative "resume" 0)))
   (operations "沈阳里达厂区（仿真）" "华晨宝马（公开参考）" "物流岗"

@@ -1,0 +1,67 @@
+.lab :is(article,aside){padding:var(--m)}
+.lab .line+*,.lab .note+*,.lab .eq-map+small,.lab .chart+small,.lab .strip small,.lab aside section{margin-top:var(--s)}
+.lab section{margin-top:var(--m)}
+.lab .grid{max-height:var(--right);scroll-padding-top:var(--control-h)}
+.lab th{position:sticky;top:0;z-index:1}
+.lab :is(th,td){padding:var(--s);height:var(--control-h)}
+.lab .name{min-height:var(--xl)}
+.lab .strip strong{font-size:var(--section)}
+.lab article>.strip{padding:var(--l)}
+.lab .defs{position:absolute;width:0;height:0;overflow:hidden}
+.lab .line .badge,.lab .actions .badge{margin:0}
+.lab aside dl{margin-block:var(--m)}
+.lab :is(.sim-log,.hit-list,.old-results) :is(th,td):last-child,.lab .sim-log :is(th,td):nth-child(4){text-align:right}
+.lab .pair{justify-content:flex-start;gap:var(--m);margin-block:var(--m)}
+.lab .pair>div{display:flex;align-items:center;gap:var(--s);font-weight:var(--bold)}
+.lab .pair .picklist{max-width:var(--left)}
+.lab .sim-diff{table-layout:fixed}
+.lab .sim-diff :is(th,td):first-child{width:var(--axis)}
+.lab .sim-diff .selected td:last-child{font-weight:var(--bold);color:var(--accent-ink)}
+.stop-fields[hidden]{display:none}
+.stop-fields>*+*{margin-top:0}
+.stop-fields small{grid-column:1/-1}
+.lab .bar{font-size:var(--sm);white-space:nowrap}
+.lab .sim-log .name span{margin-left:var(--s)}
+.lab .axis b,.lab .track>b{position:sticky;left:0;z-index:1;background:var(--surface)}
+.lab .axis b{background:var(--canvas)}
+.lab .chart{scroll-padding-left:var(--axis)}
+.lab .stop-mark{position:absolute;left:var(--start);width:var(--span);background:var(--error);height:var(--xs);bottom:var(--xs)}
+.lab .replay-controls,.lab .frame-label{display:flex;gap:var(--m);align-items:center}
+.replay-controls button{flex-shrink:0}
+.replay-controls input{border:none;flex:1;padding-inline:0}
+.lab .frame-label{background:var(--rail);color:var(--on-rail);padding:var(--s) var(--m);margin-top:var(--s);flex-wrap:wrap;justify-content:space-between}
+.frame-label b{font-size:var(--section);color:var(--surface)}
+.lab .eq-pin.in-request:not([aria-pressed=true]) span{background:var(--raised);color:var(--surface)}
+.lab .eq-pin.in-request[aria-pressed=true] span{color:var(--accent-ink)}
+.lab .eq-pin:focus-visible{outline:var(--ring) solid var(--focus);outline-offset:0}
+.lab .request-log{position:relative;overflow:auto;max-height:calc(var(--right) + var(--axis))}
+.lab .request-log button{padding:var(--s);border-bottom:var(--line) solid var(--grid);overflow-wrap:anywhere}
+.lab .request-log small{margin-top:var(--xs)}
+.lab #jumpRecord>*{margin:0}
+.lab #jumpRecord input{flex:1}
+.lab #jumpRecord small{flex-basis:100%}
+@media(max-width:900px){
+  .lab :is(article,aside){padding:var(--s)}
+  .lab .line{gap:var(--s)}
+  .lab article>.strip{padding:var(--m)}
+  .lab .frame-label{display:grid;grid-template-columns:1fr 1fr;gap:var(--xs);font-size:var(--sm);padding:var(--s)}
+  .lab .frame-label b{font-size:var(--body)}
+  .lab .replay-controls{gap:var(--s)}
+  .lab .replay-controls button{padding-inline:var(--s)}
+  .lab .grid :is(td,th){padding:var(--xs);font-size:var(--sm)}
+  .lab .grid .name{min-height:var(--control-h)}
+  .lab .sim-log .name span{display:block;margin:0}
+  #scenarioForm .stop-fields:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s)}
+  #scenarioForm .stop-fields label{min-width:0}
+  #scenarioForm .stop-fields :is(select,input){font-size:var(--sm);padding:var(--xs)}
+  .lab .grid .old-results .name{min-width:var(--head)}
+  .lab .grid .old-results :is(th,td){padding-inline:var(--ring)}
+  .lab .grid .sim-log .name,.lab .grid .hit-list .name{width:var(--head)}
+  .lab .grid .sim-log :is(th,td):nth-child(3){max-width:var(--reach)}
+  .lab .pair{gap:var(--s)}
+  .lab .pair>div{display:grid;grid-template-columns:var(--control-h) 1fr;width:100%}
+  .lab .pair .picklist{max-width:none}
+  .lab .grid .sim-diff :is(td,th):first-child{width:var(--head)}
+  .lab .hit-list :is(td,th){overflow-wrap:normal}
+  .lab .request-log{max-height:var(--left)}
+}

@@ -26,7 +26,7 @@
       (inspection-plan "sample" 2 "pool") (apply-standard "quality/sampling-v1") (control "直启" "孔径" "复原")))
   (execution "-" "QA-SZ" "L-SZ" "孔径"
     (strategy "确认" "-" "confirmed" 180000) (strategy "直启" "-" "direct" 180000)
-    (standard "孔径" "-" 1 "um" 9980 10020 "Q-88") (applies "孔径" "RING" "测孔")
+    (standard "孔径" "-" 1 "um" 9980 10020 "Q-88") (applies "孔径" "RING" "测孔" "机加-B")
     (policy "复原" "-" "unavailable" "delay" 5000 (alternative "resume" 0)))
   (operations "深圳厂" "精工集团" "物流员"
     (area "加工区" "装配部") (area "物流区" "物流")

@@ -14,7 +14,7 @@
                       (json:set! obj k
                         (case k
                           [(outsideProcess gearTrain continuity fixedYield selection manufacturingUnit kitStandard firstStandard stationStandard application qualityRule predicate guard program device semantic control strategy standard policy recheck) (and v (serialize v))]
-                          [(meshes pins sites terms captions outcomes deadlines transitions inputs effects arguments rules tests hooks stages feeds settings candidates specifications standards alternatives) (map serialize v)]
+                          [(files meshes pins sites terms captions outcomes deadlines transitions inputs effects arguments rules tests hooks stages feeds settings candidates specifications standards alternatives) (map serialize v)]
                           [(waitLimits) (map (lambda (w) (select w '(target maxMs policy))) v)]
                           [else v]))))
                   row)

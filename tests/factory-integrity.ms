@@ -221,7 +221,7 @@
          (perform "mfg:ShaftInspection" "AlloySteel") (control "auto" "ShaftOD" "recover")))
   (define execution (assq 'execution (cdddr form)))
   (define f (compile-factory
-              (subst (append execution '((applies "ShaftOD" "SHAFT" "预检"))) execution
+              (subst (append execution '((applies "ShaftOD" "SHAFT" "预检" "轴-A"))) execution
                      (subst (append (list-head route 4) (list check) (list-tail route 4)) route form))))
   (check-first-article f
     '((0 "lab" (samples "FirstOD" 30000 "um" "ShaftOD" 30000 "um"))

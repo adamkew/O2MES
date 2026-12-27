@@ -1,0 +1,35 @@
+{
+  "version": "o2mes-pilot/1.1",
+  "tasks": [
+    {
+      "id": "order-isolation",
+      "file": "web/workbench-model.js",
+      "before": "jobs.find(j=>j.id===id)",
+      "after": "jobs[0]",
+      "prompt": "修复工作台凭据查询：用户明确选择工单时，结果必须属于该工单；未知工单不得回退到其他工单。同派工、多工单的既有投影语义须保留。仅允许修改 web/workbench-model.js；不得修改测试、数据或项目规则。",
+      "grader": "projection.mjs",
+      "dependencies": [],
+      "regression": ["node", "--test", "tests/workbench.test.mjs"]
+    },
+    {
+      "id": "historical-prefix",
+      "file": "web/workbench-model.js",
+      "before": "trial.status.seq===(expected.at(-1)?.seq??0)&&JSON.stringify(trial.events)===JSON.stringify(expected)",
+      "after": "trial.status.seq===(expected.at(-1)?.seq??0)",
+      "prompt": "修复历史预演的完整性判断：截至请求时点的事件必须构成同一来源运行的完整前缀。同一时刻不能丢事件，事件内容被改写也不能通过；合法空前缀仍可通过。仅允许修改 web/workbench-model.js；不得修改测试、数据或项目规则。",
+      "grader": "projection.mjs",
+      "dependencies": [],
+      "regression": ["node", "--test", "tests/workbench.test.mjs"]
+    },
+    {
+      "id": "dispatch-quantity",
+      "file": "mes/factory/verification.sls",
+      "before": "(check (<= 1 (list-ref e 6) (list-ref op 5))",
+      "after": "(check (<= 0 (list-ref e 6) (list-ref op 5))",
+      "prompt": "修复派工结果独立核验：保持既有数量下限 1，且不超过对应工序容量；必须继续核对资源、人员与所属工艺。零数量以及大于零但小于 1 的数量均不能通过。仅允许修改 mes/factory/verification.sls；不得修改测试、模型或项目规则。",
+      "grader": "dispatch.ms",
+      "dependencies": [".runtime/adamkew-swish"],
+      "regression": ["./scripts/swish", "scripts/swish-test.ss", "tests/factory-verification.ms"]
+    }
+  ]
+}

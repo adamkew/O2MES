@@ -1,0 +1,948 @@
+{
+  "format": "o2mes-independent-oracles/1",
+  "case_id": "B",
+  "derivation": "hand-authored before checker; no runtime output or generator results used",
+  "baseline": {
+    "product_id": "B-Base",
+    "quantity": 12,
+    "variant_count": 3,
+    "net_material_quantities": {
+      "B-panel": 3,
+      "B-mcu": 12,
+      "B-transceiver": 24,
+      "B-driver": 48,
+      "B-r10k": 144,
+      "B-r1k": 144,
+      "B-c100n": 144,
+      "B-c10u": 72,
+      "B-connector": 24,
+      "B-paste": 3600,
+      "B-flux": 1200,
+      "B-cleaning-fluid": 12000,
+      "B-coating-material": 9600,
+      "B-bottom": 12,
+      "B-cover": 12,
+      "B-screw": 48,
+      "B-label": 12,
+      "B-box": 12
+    },
+    "auxiliary_material_quantities": {}
+  },
+  "variant_baselines": [
+    {
+      "product_id": "B-Base",
+      "quantity": 4,
+      "net_material_quantities": {
+        "B-panel": 1,
+        "B-mcu": 4,
+        "B-transceiver": 8,
+        "B-driver": 16,
+        "B-r10k": 48,
+        "B-r1k": 48,
+        "B-c100n": 48,
+        "B-c10u": 24,
+        "B-connector": 8,
+        "B-paste": 1200,
+        "B-flux": 400,
+        "B-cleaning-fluid": 4000,
+        "B-coating-material": 3200,
+        "B-bottom": 4,
+        "B-cover": 4,
+        "B-screw": 16,
+        "B-label": 4,
+        "B-box": 4
+      },
+      "auxiliary_material_quantities": {}
+    },
+    {
+      "product_id": "B-Plus",
+      "quantity": 4,
+      "net_material_quantities": {
+        "B-panel": 1,
+        "B-mcu": 4,
+        "B-transceiver": 8,
+        "B-driver": 24,
+        "B-r10k": 48,
+        "B-r1k": 48,
+        "B-c100n": 48,
+        "B-c10u": 24,
+        "B-connector": 8,
+        "B-paste": 1200,
+        "B-flux": 400,
+        "B-cleaning-fluid": 4000,
+        "B-coating-material": 3200,
+        "B-bottom": 4,
+        "B-cover": 4,
+        "B-screw": 16,
+        "B-label": 4,
+        "B-box": 4,
+        "B-protection": 8
+      },
+      "auxiliary_material_quantities": {}
+    },
+    {
+      "product_id": "B-Service",
+      "quantity": 4,
+      "net_material_quantities": {
+        "B-panel": 1,
+        "B-mcu": 4,
+        "B-transceiver": 8,
+        "B-driver": 16,
+        "B-r10k": 48,
+        "B-r1k": 48,
+        "B-c100n": 48,
+        "B-c10u": 24,
+        "B-connector": 8,
+        "B-paste": 1200,
+        "B-flux": 400,
+        "B-cleaning-fluid": 4000,
+        "B-coating-material": 3200,
+        "B-bottom": 4,
+        "B-cover": 4,
+        "B-screw": 16,
+        "B-label": 4,
+        "B-box": 4
+      },
+      "auxiliary_material_quantities": {}
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "B-expected-G00",
+      "scenario_id": "B-G00",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G00-assert-01",
+          "path": "receipt.accepted_good_quantity",
+          "operator": "eq",
+          "expected": 12,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G00-assert-02",
+          "path": "reconciliation.unresolved_quantity",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G00-assert-03",
+          "path": "genealogy.every_consumption_has_source",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G00-assert-04",
+          "path": "quality.all_current_required_evidence_present",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G00-assert-05",
+          "path": "authorization.independent_release_present",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G01",
+      "scenario_id": "B-G01",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G01-assert-01",
+          "path": "engineering.valid_without_orders",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G01-assert-02",
+          "path": "engineering.missing_reference_diagnostics",
+          "operator": "gte",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G01-assert-03",
+          "path": "engineering.diagnostic_points_to_edited_object",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G01-assert-04",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G02",
+      "scenario_id": "B-G02",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G02-assert-01",
+          "path": "planning.candidate_count",
+          "operator": "eq",
+          "expected": 2,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G02-assert-02",
+          "path": "planning.same_input_snapshot",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G02-assert-03",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G02-assert-04",
+          "path": "production.reservation_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G03",
+      "scenario_id": "B-G03",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G03-assert-01",
+          "path": "request.accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G03-assert-02",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G03-assert-03",
+          "path": "inventory.consumption_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G04",
+      "scenario_id": "B-G04",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G04-assert-01",
+          "path": "expired_qualification.start_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G04-assert-02",
+          "path": "resource.capacity_exceeded",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G04-assert-03",
+          "path": "production.unqualified_work_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G05",
+      "scenario_id": "B-G05",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G05-assert-01",
+          "path": "request.accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G05-assert-02",
+          "path": "quality.release_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G05-assert-03",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G06",
+      "scenario_id": "B-G06",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G06-assert-01",
+          "path": "duplicate.business_effect_count",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G06-assert-02",
+          "path": "failed_transaction.business_effect_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G06-assert-03",
+          "path": "failed_transaction.manufacturing_event_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G07",
+      "scenario_id": "B-G07",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G07-assert-01",
+          "path": "stale_evidence.accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G07-assert-02",
+          "path": "unapproved_extra_material.consumption_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G07-assert-03",
+          "path": "quality.original_failure_retained",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G08",
+      "scenario_id": "B-G08",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G08-assert-01",
+          "path": "self_verification.accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G08-assert-02",
+          "path": "calibration.original_found_value",
+          "operator": "eq",
+          "expected": 105,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G08-assert-03",
+          "path": "calibration.suspect_devices_only",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G08-assert-04",
+          "path": "quality.all_suspects_automatically_rejected",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G09",
+      "scenario_id": "B-G09",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G09-assert-01",
+          "path": "recovery.business_effect_count",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G09-assert-02",
+          "path": "recovery.replayed_device_commands",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G09-assert-03",
+          "path": "recovery.original_request_resolved",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G10",
+      "scenario_id": "B-G10",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G10-assert-01",
+          "path": "history.resolved_engineering_revision",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G10-assert-02",
+          "path": "history.future_fact_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G10-assert-03",
+          "path": "history.complete_transaction_only",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G11",
+      "scenario_id": "B-G11",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G11-assert-01",
+          "path": "receipt.accepted_good_quantity",
+          "operator": "eq",
+          "expected": 11,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G11-assert-02",
+          "path": "reconciliation.shortage_quantity",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G11-assert-03",
+          "path": "order.full_close_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G11-assert-04",
+          "path": "receipt.external_ack_invented",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G12",
+      "scenario_id": "B-G12",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G12-assert-01",
+          "path": "access.aggregate_visible",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G12-assert-02",
+          "path": "access.unauthorized_detail_rows",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G12-assert-03",
+          "path": "analysis.original_evidence_required",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G12-assert-04",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G13",
+      "scenario_id": "B-G13",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G13-assert-01",
+          "path": "engineering.valid_product_variants",
+          "operator": "eq",
+          "expected": 3,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G13-assert-02",
+          "path": "engineering.broken_reference_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G13-assert-03",
+          "path": "engineering.missing_route_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-G14",
+      "scenario_id": "B-G14",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-G14-assert-01",
+          "path": "change.wip_revision_after_proposal",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G14-assert-02",
+          "path": "change.unapproved_migration_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G14-assert-03",
+          "path": "resource.faulted_tool_usable",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-G14-assert-04",
+          "path": "resource.independent_recovery_required",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-S01",
+      "scenario_id": "B-S01",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S01-assert-01",
+          "path": "setup.program_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S01-assert-02",
+          "path": "production.start_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-S02",
+      "scenario_id": "B-S02",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S02-assert-01",
+          "path": "setup.reel_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S02-assert-02",
+          "path": "inventory.consumption_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-S03",
+      "scenario_id": "B-S03",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S03-assert-01",
+          "path": "panel.bad_position",
+          "operator": "eq",
+          "expected": "PN2:P03",
+          "evidence_required": true
+        },
+        {
+          "id": "B-S03-assert-02",
+          "path": "panel.good_before_replenishment",
+          "operator": "eq",
+          "expected": 11,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S03-assert-03",
+          "path": "panel.good_after_replenishment",
+          "operator": "eq",
+          "expected": 15,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S03-assert-04",
+          "path": "receipt.accepted_good_quantity",
+          "operator": "eq",
+          "expected": 12,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S03-assert-05",
+          "path": "inventory.surplus_good_boards",
+          "operator": "eq",
+          "expected": 3,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S03-assert-06",
+          "path": "panel.bad_position_renumbered",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {
+        "initial_positions": 12,
+        "initial_good": 11,
+        "shortage": 1,
+        "total_positions": 16,
+        "total_good": 15,
+        "scrapped_positions": 1,
+        "surplus_good": 3,
+        "additional_board_materials": {
+          "B-panel": 1,
+          "B-mcu": 4,
+          "B-transceiver": 8,
+          "B-driver": 16,
+          "B-r10k": 48,
+          "B-r1k": 48,
+          "B-c100n": 48,
+          "B-c10u": 24,
+          "B-connector": 8,
+          "B-paste": 1200,
+          "B-flux": 400,
+          "B-cleaning-fluid": 4000
+        }
+      }
+    },
+    {
+      "id": "B-expected-S04",
+      "scenario_id": "B-S04",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S04-assert-01",
+          "path": "setup.old_echo_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S04-assert-02",
+          "path": "production.start_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-S05",
+      "scenario_id": "B-S05",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S05-assert-01",
+          "path": "firmware.compatible",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S05-assert-02",
+          "path": "quality.final_release_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-S06",
+      "scenario_id": "B-S06",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S06-assert-01",
+          "path": "quality.first_pass_numerator",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S06-assert-02",
+          "path": "quality.first_pass_denominator",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S06-assert-03",
+          "path": "quality.final_good",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S06-assert-04",
+          "path": "quality.original_failure_retained",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {
+        "first_pass_numerator": 0,
+        "first_pass_denominator": 1,
+        "final_good": 1
+      }
+    },
+    {
+      "id": "B-expected-S07",
+      "scenario_id": "B-S07",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S07-assert-01",
+          "path": "assembly.active_board_bindings",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S07-assert-02",
+          "path": "assembly.partial_consumptions",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-S08",
+      "scenario_id": "B-S08",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S08-assert-01",
+          "path": "quality.old_eol_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S08-assert-02",
+          "path": "genealogy.old_binding_retained_as_history",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-S09",
+      "scenario_id": "B-S09",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S09-assert-01",
+          "path": "exposure.additional_use_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S09-assert-02",
+          "path": "exposure.clock_reset_by_relabel",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {
+        "exposure_s": 15000,
+        "excess_s": 600
+      }
+    },
+    {
+      "id": "B-expected-S10",
+      "scenario_id": "B-S10",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S10-assert-01",
+          "path": "substitution.accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S10-assert-02",
+          "path": "inventory.consumption_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "B-expected-S11",
+      "scenario_id": "B-S11",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "B-S11-assert-01",
+          "path": "quality.original_aoi_alarm_retained",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S11-assert-02",
+          "path": "quality.independent_review_retained",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "B-S11-assert-03",
+          "path": "quality.current_hold_cleared_by_approved_review",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    }
+  ]
+}

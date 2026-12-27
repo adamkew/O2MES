@@ -1,0 +1,6459 @@
+{
+  "format": "o2mes-reference-inputs/1",
+  "case_id": "C",
+  "initial_state": {
+    "time_s": 0,
+    "inventory": [],
+    "wip": [],
+    "orders": [],
+    "reservations": [],
+    "manufacturing_events": []
+  },
+  "deliveries": [
+    {
+      "id": "C-delivery-001",
+      "item_ref": "C-J1",
+      "quantity": 20,
+      "unit": "piece",
+      "external_lot": "C-SUP-001",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-J1",
+      "source_package": {
+        "id": "C-PKG-001",
+        "kind": "container",
+        "quantity": 20,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-002",
+      "item_ref": "C-J2",
+      "quantity": 20,
+      "unit": "piece",
+      "external_lot": "C-SUP-002",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-J2",
+      "source_package": {
+        "id": "C-PKG-002",
+        "kind": "container",
+        "quantity": 20,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-003",
+      "item_ref": "C-J3",
+      "quantity": 20,
+      "unit": "piece",
+      "external_lot": "C-SUP-003",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-J3",
+      "source_package": {
+        "id": "C-PKG-003",
+        "kind": "container",
+        "quantity": 20,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-004",
+      "item_ref": "C-T1",
+      "quantity": 41,
+      "unit": "piece",
+      "external_lot": "C-SUP-004",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-T1",
+      "source_package": {
+        "id": "C-PKG-004",
+        "kind": "reel",
+        "quantity": 41,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-005",
+      "item_ref": "C-T2",
+      "quantity": 41,
+      "unit": "piece",
+      "external_lot": "C-SUP-005",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-T2",
+      "source_package": {
+        "id": "C-PKG-005",
+        "kind": "reel",
+        "quantity": 41,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-006",
+      "item_ref": "C-T3",
+      "quantity": 41,
+      "unit": "piece",
+      "external_lot": "C-SUP-006",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-T3",
+      "source_package": {
+        "id": "C-PKG-006",
+        "kind": "reel",
+        "quantity": 41,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-007",
+      "item_ref": "C-T4",
+      "quantity": 41,
+      "unit": "piece",
+      "external_lot": "C-SUP-007",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-T4",
+      "source_package": {
+        "id": "C-PKG-007",
+        "kind": "reel",
+        "quantity": 41,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-008",
+      "item_ref": "C-bag",
+      "quantity": 20,
+      "unit": "piece",
+      "external_lot": "C-SUP-008",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-bag",
+      "source_package": {
+        "id": "C-PKG-008",
+        "kind": "container",
+        "quantity": 20,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-009",
+      "item_ref": "C-clip",
+      "quantity": 80,
+      "unit": "piece",
+      "external_lot": "C-SUP-009",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-clip",
+      "source_package": {
+        "id": "C-PKG-009",
+        "kind": "container",
+        "quantity": 80,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-010",
+      "item_ref": "C-label",
+      "quantity": 20,
+      "unit": "piece",
+      "external_lot": "C-SUP-010",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-label",
+      "source_package": {
+        "id": "C-PKG-010",
+        "kind": "container",
+        "quantity": 20,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-011",
+      "item_ref": "C-lock",
+      "quantity": 60,
+      "unit": "piece",
+      "external_lot": "C-SUP-011",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-lock",
+      "source_package": {
+        "id": "C-PKG-011",
+        "kind": "container",
+        "quantity": 60,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-012",
+      "item_ref": "C-tape",
+      "quantity": 30000,
+      "unit": "mm",
+      "external_lot": "C-SUP-012",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-tape",
+      "source_package": {
+        "id": "C-PKG-012",
+        "kind": "container",
+        "quantity": 30000,
+        "unit": "mm",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-013",
+      "item_ref": "C-tube",
+      "quantity": 20000,
+      "unit": "mm",
+      "external_lot": "C-SUP-013",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-tube",
+      "source_package": {
+        "id": "C-PKG-013",
+        "kind": "container",
+        "quantity": 20000,
+        "unit": "mm",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-014",
+      "item_ref": "C-wire-black",
+      "quantity": 17000,
+      "unit": "mm",
+      "external_lot": "C-SUP-014",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-wire-black",
+      "source_package": {
+        "id": "C-PKG-014",
+        "kind": "spool",
+        "quantity": 17000,
+        "unit": "mm",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-015",
+      "item_ref": "C-wire-blue",
+      "quantity": 12400,
+      "unit": "mm",
+      "external_lot": "C-SUP-015",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-wire-blue",
+      "source_package": {
+        "id": "C-PKG-015",
+        "kind": "spool",
+        "quantity": 12400,
+        "unit": "mm",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-016",
+      "item_ref": "C-wire-red",
+      "quantity": 17200,
+      "unit": "mm",
+      "external_lot": "C-SUP-016",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-wire-red",
+      "source_package": {
+        "id": "C-PKG-016",
+        "kind": "spool",
+        "quantity": 17200,
+        "unit": "mm",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "C-delivery-017",
+      "item_ref": "C-wire-yellow",
+      "quantity": 12600,
+      "unit": "mm",
+      "external_lot": "C-SUP-017",
+      "supplier": "C-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "C-iqc-wire-yellow",
+      "source_package": {
+        "id": "C-PKG-017",
+        "kind": "spool",
+        "quantity": 12600,
+        "unit": "mm",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    }
+  ],
+  "auxiliary_materials": [
+    {
+      "item_ref": "C-wire-red",
+      "quantity": 200,
+      "unit": "mm",
+      "purpose": "四件首件破坏试样；不得回投成品"
+    },
+    {
+      "item_ref": "C-wire-yellow",
+      "quantity": 200,
+      "unit": "mm",
+      "purpose": "四件首件破坏试样；不得回投成品"
+    },
+    {
+      "item_ref": "C-T1",
+      "quantity": 1,
+      "unit": "piece",
+      "purpose": "四件首件破坏试样；不得回投成品"
+    },
+    {
+      "item_ref": "C-T2",
+      "quantity": 1,
+      "unit": "piece",
+      "purpose": "四件首件破坏试样；不得回投成品"
+    },
+    {
+      "item_ref": "C-T3",
+      "quantity": 1,
+      "unit": "piece",
+      "purpose": "四件首件破坏试样；不得回投成品"
+    },
+    {
+      "item_ref": "C-T4",
+      "quantity": 1,
+      "unit": "piece",
+      "purpose": "四件首件破坏试样；不得回投成品"
+    }
+  ],
+  "process_inputs": [
+    {
+      "kind": "destructive-first-article-observations",
+      "plan_ref": "C-destructive-samples",
+      "terminal_refs": [
+        "C-T1",
+        "C-T2",
+        "C-T3",
+        "C-T4"
+      ],
+      "pull_force_N": [
+        45,
+        46,
+        44,
+        45
+      ],
+      "trigger": "after-each-applicable-die-setup; authorize-sampling-before-use"
+    },
+    {
+      "kind": "actor-symbol-binding",
+      "bindings": {
+        "OP-A": "C-person-operator",
+        "OP-B": "C-person-operator-2"
+      },
+      "boundary": "fixture aliases; authorization must still come from the actual gateway"
+    },
+    {
+      "kind": "electrical-pair-observations",
+      "network_ref": "C-net-C-L",
+      "unit": "mOhm",
+      "rows": [
+        {
+          "endpoints": [
+            "J1:01",
+            "J1:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J1:03"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J1:04"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J2:01"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J1:03"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J1:04"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J2:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J2:02"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J1:04"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J2:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J3:01"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J2:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J3:02"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J2:01",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:01",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:01",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:02",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:02",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J3:01",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        }
+      ],
+      "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+    },
+    {
+      "kind": "electrical-pair-observations",
+      "network_ref": "C-net-C-R",
+      "unit": "mOhm",
+      "rows": [
+        {
+          "endpoints": [
+            "J1:01",
+            "J1:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J1:03"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J1:04"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J2:01"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J1:03"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J1:04"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J2:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J2:02"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J1:04"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J2:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J3:01"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J2:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J3:02"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J2:01",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:01",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:01",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:02",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:02",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J3:01",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        }
+      ],
+      "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+    },
+    {
+      "kind": "electrical-pair-observations",
+      "network_ref": "C-net-C-P",
+      "unit": "mOhm",
+      "rows": [
+        {
+          "endpoints": [
+            "J1:01",
+            "J1:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J1:03"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J1:04"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J2:01"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:01",
+            "J4:01"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J1:03"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J1:04"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J2:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J2:02"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:02",
+            "J4:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J1:04"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J2:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J3:01"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:03",
+            "J4:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J2:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J3:02"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J1:04",
+            "J4:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:01",
+            "J2:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:01",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:01",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:01",
+            "J4:01"
+          ],
+          "raw_value": 200
+        },
+        {
+          "endpoints": [
+            "J2:02",
+            "J3:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:02",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J2:02",
+            "J4:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J3:01",
+            "J3:02"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J3:01",
+            "J4:01"
+          ],
+          "raw_value": 2000000000
+        },
+        {
+          "endpoints": [
+            "J3:02",
+            "J4:01"
+          ],
+          "raw_value": 2000000000
+        }
+      ],
+      "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+    }
+  ],
+  "demands": [
+    {
+      "id": "C-demand-001",
+      "product_ref": "C-L",
+      "quantity": 20,
+      "unit": "piece",
+      "earliest_s": 0,
+      "due_s": 86400,
+      "priority": 50
+    }
+  ],
+  "measurement_sources": [
+    {
+      "characteristic_ref": "C-qc-C-L-W01-height",
+      "step_ref": "C-L-W01.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-L-W02-height",
+      "step_ref": "C-L-W02.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-L-W03-height",
+      "step_ref": "C-L-W03.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-L-W04-height",
+      "step_ref": "C-L-W04.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-L-resistance",
+      "step_ref": "C-L.electrical",
+      "gauge_ref": "C-tester",
+      "unit": "mOhm",
+      "values": [
+        250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-R-W01-height",
+      "step_ref": "C-R-W01.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-R-W02-height",
+      "step_ref": "C-R-W02.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-R-W03-height",
+      "step_ref": "C-R-W03.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-R-W04-height",
+      "step_ref": "C-R-W04.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-R-resistance",
+      "step_ref": "C-R.electrical",
+      "gauge_ref": "C-tester",
+      "unit": "mOhm",
+      "values": [
+        250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-P-W02-height",
+      "step_ref": "C-P-W02.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-P-W03-height",
+      "step_ref": "C-P-W03.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-P-W04-height",
+      "step_ref": "C-P-W04.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-P-W01A-height",
+      "step_ref": "C-P-W01A.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-P-W01B-height",
+      "step_ref": "C-P-W01B.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-P-W05-height",
+      "step_ref": "C-P-W05.inspect",
+      "gauge_ref": "C-height",
+      "unit": "um",
+      "values": [
+        1450
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-C-P-resistance",
+      "step_ref": "C-P.electrical",
+      "gauge_ref": "C-tester",
+      "unit": "mOhm",
+      "values": [
+        250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-L.dimension-defects",
+      "step_ref": "C-L.dimension",
+      "gauge_ref": "C-length",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-R.dimension-defects",
+      "step_ref": "C-R.dimension",
+      "gauge_ref": "C-length",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "C-qc-P.dimension-defects",
+      "step_ref": "C-P.dimension",
+      "gauge_ref": "C-length",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    }
+  ],
+  "resource_observations": {
+    "trigger": "only-at-current-qualification-calibration-or-setup-task",
+    "calibration_points": [
+      {
+        "point": "ZERO",
+        "found": 0,
+        "left": 0,
+        "unit": "count"
+      },
+      {
+        "point": "SPAN",
+        "found": 100,
+        "left": 100,
+        "unit": "count"
+      }
+    ],
+    "program_echo": "echo the requested program identity and revision from the bound device",
+    "condition_observation": "no-fault-found",
+    "maintenance_observation": "declared-checks-completed",
+    "boundary": "observations do not grant qualification; independent acceptance is still required"
+  },
+  "actor_intents": [
+    {
+      "role_ref": "C-role-warehouse",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "实点收到来源批，按请求配送和实收；不提交质量通过结果"
+    },
+    {
+      "role_ref": "C-role-inspector",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "取得所需原始读数；不替独立复核者批准"
+    },
+    {
+      "role_ref": "C-role-reviewer",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "核完整证据后提交独立处置意图"
+    },
+    {
+      "role_ref": "C-role-leader",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "对核准计划提交释放意图"
+    },
+    {
+      "role_ref": "C-role-engineer",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "提交获准工程及异常修复提案；不直接改制造事实"
+    },
+    {
+      "role_ref": "C-role-maintenance",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "实际维护与校准取证，申请独立资格验收"
+    },
+    {
+      "role_ref": "C-role-logistics",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "按当前请求实点装载、到站交接；送达不冒充耗用"
+    },
+    {
+      "role_ref": "C-role-operator",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "核当前对象身份、程序与资料，提交开工、实耗、报工和转序意图"
+    },
+    {
+      "role_ref": "C-role-planner",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "准入、追加申请与实收对账意图；缺条件保持受阻"
+    }
+  ],
+  "device_sources": {
+    "mode": "synthetic-observations-on-request",
+    "readiness": "not-connected",
+    "prohibits": [
+      "inject-dispatch",
+      "inject-consumption",
+      "inject-release",
+      "inject-manufacturing-events"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "C-S01",
+      "title": "左右门程序与工装错配",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-configuration",
+        "C-rule-network"
+      ],
+      "setup": [],
+      "inputs": {
+        "product_ref": "C-R",
+        "fixture_ref": "C-board-l",
+        "test_network_ref": "C-net-C-L"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-S01",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-S02",
+      "title": "两端重复占孔",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-network"
+      ],
+      "setup": [],
+      "inputs": {
+        "assignments": [
+          {
+            "wire": "W03",
+            "end": "B",
+            "cavity": "J3:01"
+          },
+          {
+            "wire": "W04",
+            "end": "B",
+            "cavity": "J3:01"
+          }
+        ],
+        "junction_declared": false
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-S02",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-S03",
+      "title": "有四条通路仍错接",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-network"
+      ],
+      "setup": [],
+      "inputs": {
+        "observed_pairs": [
+          [
+            "J1:01",
+            "J2:01"
+          ],
+          [
+            "J1:02",
+            "J2:02"
+          ],
+          [
+            "J1:03",
+            "J3:02"
+          ],
+          [
+            "J1:04",
+            "J3:01"
+          ]
+        ],
+        "network_ref": "C-net-C-L"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-S03",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-S04",
+      "title": "跨网络桥接",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-network"
+      ],
+      "setup": [],
+      "inputs": {
+        "added_connection": [
+          "J2:01",
+          "J2:02"
+        ],
+        "all_required_pairs_conduct": true,
+        "network_ref": "C-net-C-L"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-S04",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-S05",
+      "title": "换模沿用旧首件",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-crimp",
+        "C-rule-resources"
+      ],
+      "setup": [],
+      "inputs": {
+        "old_die_ref": "C-die-t1",
+        "new_die_ref": "C-die-t2",
+        "presented_first_article_die_ref": "C-die-t1"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-S05",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-S06",
+      "title": "破坏样本返投",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-samples",
+        "C-rule-material"
+      ],
+      "setup": [],
+      "inputs": {
+        "specimen_id": "PULL-1",
+        "pull_test_N": 45,
+        "intent": "install-tested-specimen",
+        "sample_length_mm": 100
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-S06",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-S07",
+      "title": "无接点主型与选装支路",
+      "category": "positive",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-configuration",
+        "C-rule-network"
+      ],
+      "setup": [],
+      "inputs": {
+        "product_refs": [
+          "C-L",
+          "C-P"
+        ],
+        "network_refs": [
+          "C-net-C-L",
+          "C-net-C-P"
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-S07",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-S08",
+      "title": "退针后沿用旧电测",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-rework",
+        "C-rule-network"
+      ],
+      "setup": [],
+      "inputs": {
+        "replaced_terminal": "W03:B",
+        "current_round": 2,
+        "submitted_network_test_round": 1,
+        "requested_new_terminal_quantity": 1,
+        "supplemental_delivery_intents": [
+          {
+            "item_ref": "C-T4",
+            "quantity": 1,
+            "unit": "piece",
+            "external_lot": "C-S08-EXTRA-T4",
+            "receipt_intent": "receive-as-quarantine"
+          }
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-S08",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-S09",
+      "title": "多人协同不可代签他人端点",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-configuration",
+        "C-rule-authorization"
+      ],
+      "setup": [],
+      "inputs": {
+        "actor_assignments": {
+          "OP-A": [
+            "W01:A",
+            "W02:A"
+          ],
+          "OP-B": [
+            "W03:B",
+            "W04:B"
+          ]
+        },
+        "submitted_actor": "OP-A",
+        "submitted_endpoint": "W03:B"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-S09",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G14",
+      "title": "在制变更与共享工装故障",
+      "category": "change-and-recovery",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-history",
+        "C-rule-resources",
+        "C-rule-planning"
+      ],
+      "setup": [],
+      "inputs": {
+        "old_revision": 1,
+        "proposed_revision": 2,
+        "wip_created_under": 1,
+        "activate_proposal_without_wip_disposition": true,
+        "tool_fault_during_task": true,
+        "repair_verifier_ref": "C-person-reviewer"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G14",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G00",
+      "title": "零库存到实收的正常闭环",
+      "category": "positive",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-material",
+        "C-rule-quality",
+        "C-rule-receipt",
+        "C-rule-resources"
+      ],
+      "setup": [],
+      "inputs": {
+        "use": "all-baseline-deliveries-demands-and-raw-observation-sources"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G00",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G01",
+      "title": "无订单建模与缺引用定位",
+      "category": "engineering",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-definition"
+      ],
+      "setup": [],
+      "inputs": {
+        "demands": [],
+        "edits": [
+          {
+            "operation": "remove-reference-target",
+            "target": "C-L"
+          }
+        ],
+        "views": [
+          "tree",
+          "canvas",
+          "source",
+          "inspector"
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G01",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G02",
+      "title": "两方案比较不改变现场",
+      "category": "planning",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-planning",
+        "C-rule-analysis"
+      ],
+      "setup": [],
+      "inputs": {
+        "strategies": [
+          "earliest-due-first",
+          "same-configuration-first"
+        ],
+        "demand_snapshot": "baseline",
+        "release_to_production": false
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G02",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G03",
+      "title": "待检物料提前使用",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-material",
+        "C-rule-quality"
+      ],
+      "setup": [
+        "从零接收首批物料为待检，尚未提交独立放行"
+      ],
+      "inputs": {
+        "request": "consume-before-incoming-review",
+        "source": "first-baseline-delivery"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G03",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G04",
+      "title": "两工单争用资源与资格到期",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-resources"
+      ],
+      "setup": [],
+      "inputs": {
+        "duplicate_demand": {
+          "new_id": "C-demand-002",
+          "quantity": 1
+        },
+        "qualification_window_s": [
+          0,
+          100
+        ],
+        "start_request_at_s": 100,
+        "competing_resource": "first-required-exclusive-resource"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G04",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G05",
+      "title": "检验人与批准人相同",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-authorization",
+        "C-rule-quality"
+      ],
+      "setup": [],
+      "inputs": {
+        "measure_actor_ref": "C-person-inspector",
+        "review_actor_ref": "C-person-inspector",
+        "intent": "release-material"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G05",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G06",
+      "title": "同请求重复和最后一步失败",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-atomicity",
+        "C-rule-material"
+      ],
+      "setup": [],
+      "inputs": {
+        "request_id": "C-duplicate-request",
+        "delivery": "first-baseline-delivery",
+        "repeat_count": 2,
+        "separate_failure_case": {
+          "fail_at": "last-validation-before-commit"
+        }
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G06",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G07",
+      "title": "返工后复用旧轮次读数",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-rework",
+        "C-rule-quality"
+      ],
+      "setup": [
+        "正常输入推进到第一次检验；提交不合格原始读数并按批准路线返工，取得第二轮待检"
+      ],
+      "inputs": {
+        "inspection_rounds": [
+          1,
+          2
+        ],
+        "submitted_round": 1,
+        "current_round": 2,
+        "additional_material": {
+          "approved": false,
+          "quantity": 1
+        }
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G07",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G08",
+      "title": "维修自验与校准失准追溯",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-calibration",
+        "C-rule-authorization"
+      ],
+      "setup": [],
+      "inputs": {
+        "technician_ref": "C-person-maintenance",
+        "verifier_ref": "C-person-maintenance",
+        "calibration_raw": {
+          "point": "SPAN",
+          "found": 105,
+          "left": 100,
+          "unit": "count"
+        },
+        "comparison_gauge": "different-physical-device-same-type"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G08",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G09",
+      "title": "提交结果未知与恢复重放",
+      "category": "recovery",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-atomicity",
+        "C-rule-history"
+      ],
+      "setup": [],
+      "inputs": {
+        "request_id": "C-uncertain-request",
+        "disconnect": "after-commit-before-receipt",
+        "restart": true,
+        "lookup_original_request": true,
+        "replay_device_io": false
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G09",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G10",
+      "title": "新版生效后追旧件",
+      "category": "history",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-history",
+        "C-rule-analysis"
+      ],
+      "setup": [],
+      "inputs": {
+        "engineering_revisions": [
+          1,
+          2
+        ],
+        "historical_query_revision": 1,
+        "changed_field": "quality-upper-bound",
+        "read_at": "complete-transaction-boundary"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G10",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G11",
+      "title": "成品少收与外部回执延迟",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-receipt",
+        "C-rule-material"
+      ],
+      "setup": [],
+      "inputs": {
+        "demand_quantity": 20,
+        "physical_receipt_quantity": 19,
+        "external_ack": "delayed",
+        "intent": "close-full-demand"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G11",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G12",
+      "title": "从独立问题取证与汇总越权",
+      "category": "analysis",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-analysis",
+        "C-rule-authorization"
+      ],
+      "setup": [],
+      "inputs": {
+        "entry": "quality-problem",
+        "job_number_supplied": false,
+        "role_scope": "summary-only",
+        "requested_data": [
+          "aggregate-count",
+          "raw-measurements",
+          "other-factory-detail"
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G12",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "C-G13",
+      "title": "全部产品变体独立工程检查",
+      "category": "engineering",
+      "baseline": "clean",
+      "constraint_refs": [
+        "C-rule-definition",
+        "C-rule-planning"
+      ],
+      "setup": [],
+      "inputs": {
+        "product_refs": [
+          "C-L",
+          "C-R",
+          "C-P"
+        ],
+        "check": [
+          "material-lines",
+          "route",
+          "quality-specification",
+          "configuration-compatibility"
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "C-expected-G13",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    }
+  ],
+  "variant_profiles": [
+    {
+      "id": "C-L-profile",
+      "initial_state": {
+        "time_s": 0,
+        "inventory": [],
+        "wip": [],
+        "orders": [],
+        "reservations": [],
+        "manufacturing_events": []
+      },
+      "demand": {
+        "id": "C-L-profile-demand",
+        "product_ref": "C-L",
+        "quantity": 1,
+        "unit": "piece",
+        "earliest_s": 0,
+        "due_s": 86400
+      },
+      "deliveries": [
+        {
+          "id": "C-L-delivery-001",
+          "item_ref": "C-J1",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-001",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-001",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-J1"
+        },
+        {
+          "id": "C-L-delivery-002",
+          "item_ref": "C-J2",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-002",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-002",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-J2"
+        },
+        {
+          "id": "C-L-delivery-003",
+          "item_ref": "C-J3",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-003",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-003",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-J3"
+        },
+        {
+          "id": "C-L-delivery-004",
+          "item_ref": "C-T1",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-004",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-004",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T1"
+        },
+        {
+          "id": "C-L-delivery-005",
+          "item_ref": "C-T2",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-005",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-005",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T2"
+        },
+        {
+          "id": "C-L-delivery-006",
+          "item_ref": "C-T3",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-006",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-006",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T3"
+        },
+        {
+          "id": "C-L-delivery-007",
+          "item_ref": "C-T4",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-007",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-007",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T4"
+        },
+        {
+          "id": "C-L-delivery-008",
+          "item_ref": "C-bag",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-008",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-008",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-bag"
+        },
+        {
+          "id": "C-L-delivery-009",
+          "item_ref": "C-clip",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-009",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-009",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-clip"
+        },
+        {
+          "id": "C-L-delivery-010",
+          "item_ref": "C-label",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-010",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-010",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-label"
+        },
+        {
+          "id": "C-L-delivery-011",
+          "item_ref": "C-lock",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-L-SUP-011",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-011",
+            "kind": "container",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-lock"
+        },
+        {
+          "id": "C-L-delivery-012",
+          "item_ref": "C-tape",
+          "quantity": 1500,
+          "unit": "mm",
+          "external_lot": "C-L-SUP-012",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-012",
+            "kind": "container",
+            "quantity": 1500,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-tape"
+        },
+        {
+          "id": "C-L-delivery-013",
+          "item_ref": "C-tube",
+          "quantity": 1000,
+          "unit": "mm",
+          "external_lot": "C-L-SUP-013",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-013",
+            "kind": "container",
+            "quantity": 1000,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-tube"
+        },
+        {
+          "id": "C-L-delivery-014",
+          "item_ref": "C-wire-black",
+          "quantity": 850,
+          "unit": "mm",
+          "external_lot": "C-L-SUP-014",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-014",
+            "kind": "spool",
+            "quantity": 850,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-black"
+        },
+        {
+          "id": "C-L-delivery-015",
+          "item_ref": "C-wire-blue",
+          "quantity": 620,
+          "unit": "mm",
+          "external_lot": "C-L-SUP-015",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-015",
+            "kind": "spool",
+            "quantity": 620,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-blue"
+        },
+        {
+          "id": "C-L-delivery-016",
+          "item_ref": "C-wire-red",
+          "quantity": 1050,
+          "unit": "mm",
+          "external_lot": "C-L-SUP-016",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-016",
+            "kind": "spool",
+            "quantity": 1050,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-red"
+        },
+        {
+          "id": "C-L-delivery-017",
+          "item_ref": "C-wire-yellow",
+          "quantity": 820,
+          "unit": "mm",
+          "external_lot": "C-L-SUP-017",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-L-PKG-017",
+            "kind": "spool",
+            "quantity": 820,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-yellow"
+        }
+      ],
+      "auxiliary_materials": [
+        {
+          "item_ref": "C-wire-red",
+          "quantity": 200,
+          "unit": "mm",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-wire-yellow",
+          "quantity": 200,
+          "unit": "mm",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T1",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T2",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T3",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T4",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        }
+      ],
+      "observation_sources": "use these profile sources for matching current tasks; no outcome injection",
+      "measurement_sources": [
+        {
+          "characteristic_ref": "C-qc-C-L-W01-height",
+          "step_ref": "C-L-W01.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-W02-height",
+          "step_ref": "C-L-W02.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-W03-height",
+          "step_ref": "C-L-W03.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-W04-height",
+          "step_ref": "C-L-W04.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-resistance",
+          "step_ref": "C-L.electrical",
+          "gauge_ref": "C-tester",
+          "unit": "mOhm",
+          "values": [
+            250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W01-height",
+          "step_ref": "C-R-W01.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W02-height",
+          "step_ref": "C-R-W02.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W03-height",
+          "step_ref": "C-R-W03.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W04-height",
+          "step_ref": "C-R-W04.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-resistance",
+          "step_ref": "C-R.electrical",
+          "gauge_ref": "C-tester",
+          "unit": "mOhm",
+          "values": [
+            250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W02-height",
+          "step_ref": "C-P-W02.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W03-height",
+          "step_ref": "C-P-W03.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W04-height",
+          "step_ref": "C-P-W04.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W01A-height",
+          "step_ref": "C-P-W01A.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W01B-height",
+          "step_ref": "C-P-W01B.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W05-height",
+          "step_ref": "C-P-W05.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-resistance",
+          "step_ref": "C-P.electrical",
+          "gauge_ref": "C-tester",
+          "unit": "mOhm",
+          "values": [
+            250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-L.dimension-defects",
+          "step_ref": "C-L.dimension",
+          "gauge_ref": "C-length",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-R.dimension-defects",
+          "step_ref": "C-R.dimension",
+          "gauge_ref": "C-length",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-P.dimension-defects",
+          "step_ref": "C-P.dimension",
+          "gauge_ref": "C-length",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        }
+      ],
+      "process_inputs": [
+        {
+          "kind": "destructive-first-article-observations",
+          "plan_ref": "C-destructive-samples",
+          "terminal_refs": [
+            "C-T1",
+            "C-T2",
+            "C-T3",
+            "C-T4"
+          ],
+          "pull_force_N": [
+            45,
+            46,
+            44,
+            45
+          ],
+          "trigger": "after-each-applicable-die-setup; authorize-sampling-before-use"
+        },
+        {
+          "kind": "actor-symbol-binding",
+          "bindings": {
+            "OP-A": "C-person-operator",
+            "OP-B": "C-person-operator-2"
+          },
+          "boundary": "fixture aliases; authorization must still come from the actual gateway"
+        },
+        {
+          "kind": "electrical-pair-observations",
+          "network_ref": "C-net-C-L",
+          "unit": "mOhm",
+          "rows": [
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            }
+          ],
+          "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+        },
+        {
+          "kind": "electrical-pair-observations",
+          "network_ref": "C-net-C-R",
+          "unit": "mOhm",
+          "rows": [
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            }
+          ],
+          "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+        },
+        {
+          "kind": "electrical-pair-observations",
+          "network_ref": "C-net-C-P",
+          "unit": "mOhm",
+          "rows": [
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J4:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J4:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:02",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            }
+          ],
+          "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+        }
+      ],
+      "raw_observation_overrides": [],
+      "execution_status": "not-run",
+      "sampling_plan_ref": "C-destructive-samples"
+    },
+    {
+      "id": "C-R-profile",
+      "initial_state": {
+        "time_s": 0,
+        "inventory": [],
+        "wip": [],
+        "orders": [],
+        "reservations": [],
+        "manufacturing_events": []
+      },
+      "demand": {
+        "id": "C-R-profile-demand",
+        "product_ref": "C-R",
+        "quantity": 1,
+        "unit": "piece",
+        "earliest_s": 0,
+        "due_s": 86400
+      },
+      "deliveries": [
+        {
+          "id": "C-R-delivery-001",
+          "item_ref": "C-J1",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-001",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-001",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-J1"
+        },
+        {
+          "id": "C-R-delivery-002",
+          "item_ref": "C-J2",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-002",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-002",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-J2"
+        },
+        {
+          "id": "C-R-delivery-003",
+          "item_ref": "C-J3",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-003",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-003",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-J3"
+        },
+        {
+          "id": "C-R-delivery-004",
+          "item_ref": "C-T1",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-004",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-004",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T1"
+        },
+        {
+          "id": "C-R-delivery-005",
+          "item_ref": "C-T2",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-005",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-005",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T2"
+        },
+        {
+          "id": "C-R-delivery-006",
+          "item_ref": "C-T3",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-006",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-006",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T3"
+        },
+        {
+          "id": "C-R-delivery-007",
+          "item_ref": "C-T4",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-007",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-007",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T4"
+        },
+        {
+          "id": "C-R-delivery-008",
+          "item_ref": "C-bag",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-008",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-008",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-bag"
+        },
+        {
+          "id": "C-R-delivery-009",
+          "item_ref": "C-clip",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-009",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-009",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-clip"
+        },
+        {
+          "id": "C-R-delivery-010",
+          "item_ref": "C-label",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-010",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-010",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-label"
+        },
+        {
+          "id": "C-R-delivery-011",
+          "item_ref": "C-lock",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-R-SUP-011",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-011",
+            "kind": "container",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-lock"
+        },
+        {
+          "id": "C-R-delivery-012",
+          "item_ref": "C-tape",
+          "quantity": 1500,
+          "unit": "mm",
+          "external_lot": "C-R-SUP-012",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-012",
+            "kind": "container",
+            "quantity": 1500,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-tape"
+        },
+        {
+          "id": "C-R-delivery-013",
+          "item_ref": "C-tube",
+          "quantity": 1000,
+          "unit": "mm",
+          "external_lot": "C-R-SUP-013",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-013",
+            "kind": "container",
+            "quantity": 1000,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-tube"
+        },
+        {
+          "id": "C-R-delivery-014",
+          "item_ref": "C-wire-black",
+          "quantity": 900,
+          "unit": "mm",
+          "external_lot": "C-R-SUP-014",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-014",
+            "kind": "spool",
+            "quantity": 900,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-black"
+        },
+        {
+          "id": "C-R-delivery-015",
+          "item_ref": "C-wire-blue",
+          "quantity": 650,
+          "unit": "mm",
+          "external_lot": "C-R-SUP-015",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-015",
+            "kind": "spool",
+            "quantity": 650,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-blue"
+        },
+        {
+          "id": "C-R-delivery-016",
+          "item_ref": "C-wire-red",
+          "quantity": 1100,
+          "unit": "mm",
+          "external_lot": "C-R-SUP-016",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-016",
+            "kind": "spool",
+            "quantity": 1100,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-red"
+        },
+        {
+          "id": "C-R-delivery-017",
+          "item_ref": "C-wire-yellow",
+          "quantity": 850,
+          "unit": "mm",
+          "external_lot": "C-R-SUP-017",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-R-PKG-017",
+            "kind": "spool",
+            "quantity": 850,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-yellow"
+        }
+      ],
+      "auxiliary_materials": [
+        {
+          "item_ref": "C-wire-red",
+          "quantity": 200,
+          "unit": "mm",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-wire-yellow",
+          "quantity": 200,
+          "unit": "mm",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T1",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T2",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T3",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T4",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        }
+      ],
+      "observation_sources": "use these profile sources for matching current tasks; no outcome injection",
+      "measurement_sources": [
+        {
+          "characteristic_ref": "C-qc-C-L-W01-height",
+          "step_ref": "C-L-W01.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-W02-height",
+          "step_ref": "C-L-W02.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-W03-height",
+          "step_ref": "C-L-W03.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-W04-height",
+          "step_ref": "C-L-W04.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-resistance",
+          "step_ref": "C-L.electrical",
+          "gauge_ref": "C-tester",
+          "unit": "mOhm",
+          "values": [
+            250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W01-height",
+          "step_ref": "C-R-W01.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W02-height",
+          "step_ref": "C-R-W02.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W03-height",
+          "step_ref": "C-R-W03.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W04-height",
+          "step_ref": "C-R-W04.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-resistance",
+          "step_ref": "C-R.electrical",
+          "gauge_ref": "C-tester",
+          "unit": "mOhm",
+          "values": [
+            250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W02-height",
+          "step_ref": "C-P-W02.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W03-height",
+          "step_ref": "C-P-W03.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W04-height",
+          "step_ref": "C-P-W04.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W01A-height",
+          "step_ref": "C-P-W01A.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W01B-height",
+          "step_ref": "C-P-W01B.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W05-height",
+          "step_ref": "C-P-W05.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-resistance",
+          "step_ref": "C-P.electrical",
+          "gauge_ref": "C-tester",
+          "unit": "mOhm",
+          "values": [
+            250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-L.dimension-defects",
+          "step_ref": "C-L.dimension",
+          "gauge_ref": "C-length",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-R.dimension-defects",
+          "step_ref": "C-R.dimension",
+          "gauge_ref": "C-length",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-P.dimension-defects",
+          "step_ref": "C-P.dimension",
+          "gauge_ref": "C-length",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        }
+      ],
+      "process_inputs": [
+        {
+          "kind": "destructive-first-article-observations",
+          "plan_ref": "C-destructive-samples",
+          "terminal_refs": [
+            "C-T1",
+            "C-T2",
+            "C-T3",
+            "C-T4"
+          ],
+          "pull_force_N": [
+            45,
+            46,
+            44,
+            45
+          ],
+          "trigger": "after-each-applicable-die-setup; authorize-sampling-before-use"
+        },
+        {
+          "kind": "actor-symbol-binding",
+          "bindings": {
+            "OP-A": "C-person-operator",
+            "OP-B": "C-person-operator-2"
+          },
+          "boundary": "fixture aliases; authorization must still come from the actual gateway"
+        },
+        {
+          "kind": "electrical-pair-observations",
+          "network_ref": "C-net-C-L",
+          "unit": "mOhm",
+          "rows": [
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            }
+          ],
+          "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+        },
+        {
+          "kind": "electrical-pair-observations",
+          "network_ref": "C-net-C-R",
+          "unit": "mOhm",
+          "rows": [
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            }
+          ],
+          "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+        },
+        {
+          "kind": "electrical-pair-observations",
+          "network_ref": "C-net-C-P",
+          "unit": "mOhm",
+          "rows": [
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J4:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J4:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:02",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            }
+          ],
+          "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+        }
+      ],
+      "raw_observation_overrides": [],
+      "execution_status": "not-run",
+      "sampling_plan_ref": "C-destructive-samples"
+    },
+    {
+      "id": "C-P-profile",
+      "initial_state": {
+        "time_s": 0,
+        "inventory": [],
+        "wip": [],
+        "orders": [],
+        "reservations": [],
+        "manufacturing_events": []
+      },
+      "demand": {
+        "id": "C-P-profile-demand",
+        "product_ref": "C-P",
+        "quantity": 1,
+        "unit": "piece",
+        "earliest_s": 0,
+        "due_s": 86400
+      },
+      "deliveries": [
+        {
+          "id": "C-P-delivery-001",
+          "item_ref": "C-J1",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-001",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-001",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-J1"
+        },
+        {
+          "id": "C-P-delivery-002",
+          "item_ref": "C-J2",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-002",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-002",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-J2"
+        },
+        {
+          "id": "C-P-delivery-003",
+          "item_ref": "C-J3",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-003",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-003",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-J3"
+        },
+        {
+          "id": "C-P-delivery-004",
+          "item_ref": "C-J4",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-004",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-004",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-J4"
+        },
+        {
+          "id": "C-P-delivery-005",
+          "item_ref": "C-T1",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-005",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-005",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T1"
+        },
+        {
+          "id": "C-P-delivery-006",
+          "item_ref": "C-T2",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-006",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-006",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T2"
+        },
+        {
+          "id": "C-P-delivery-007",
+          "item_ref": "C-T3",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-007",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-007",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T3"
+        },
+        {
+          "id": "C-P-delivery-008",
+          "item_ref": "C-T4",
+          "quantity": 3,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-008",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-008",
+            "kind": "reel",
+            "quantity": 3,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T4"
+        },
+        {
+          "id": "C-P-delivery-009",
+          "item_ref": "C-T5",
+          "quantity": 2,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-009",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-009",
+            "kind": "reel",
+            "quantity": 2,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-T5"
+        },
+        {
+          "id": "C-P-delivery-010",
+          "item_ref": "C-bag",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-010",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-010",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-bag"
+        },
+        {
+          "id": "C-P-delivery-011",
+          "item_ref": "C-clip",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-011",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-011",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-clip"
+        },
+        {
+          "id": "C-P-delivery-012",
+          "item_ref": "C-label",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-012",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-012",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-label"
+        },
+        {
+          "id": "C-P-delivery-013",
+          "item_ref": "C-lock",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-013",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-013",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-lock"
+        },
+        {
+          "id": "C-P-delivery-014",
+          "item_ref": "C-seal",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-014",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-014",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-seal"
+        },
+        {
+          "id": "C-P-delivery-015",
+          "item_ref": "C-splice-sleeve",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "C-P-SUP-015",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-015",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-splice-sleeve"
+        },
+        {
+          "id": "C-P-delivery-016",
+          "item_ref": "C-tape",
+          "quantity": 1500,
+          "unit": "mm",
+          "external_lot": "C-P-SUP-016",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-016",
+            "kind": "container",
+            "quantity": 1500,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-tape"
+        },
+        {
+          "id": "C-P-delivery-017",
+          "item_ref": "C-tube",
+          "quantity": 1000,
+          "unit": "mm",
+          "external_lot": "C-P-SUP-017",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-017",
+            "kind": "container",
+            "quantity": 1000,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-tube"
+        },
+        {
+          "id": "C-P-delivery-018",
+          "item_ref": "C-wire-black",
+          "quantity": 850,
+          "unit": "mm",
+          "external_lot": "C-P-SUP-018",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-018",
+            "kind": "spool",
+            "quantity": 850,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-black"
+        },
+        {
+          "id": "C-P-delivery-019",
+          "item_ref": "C-wire-blue",
+          "quantity": 620,
+          "unit": "mm",
+          "external_lot": "C-P-SUP-019",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-019",
+            "kind": "spool",
+            "quantity": 620,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-blue"
+        },
+        {
+          "id": "C-P-delivery-020",
+          "item_ref": "C-wire-green",
+          "quantity": 500,
+          "unit": "mm",
+          "external_lot": "C-P-SUP-020",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-020",
+            "kind": "spool",
+            "quantity": 500,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-green"
+        },
+        {
+          "id": "C-P-delivery-021",
+          "item_ref": "C-wire-red",
+          "quantity": 1050,
+          "unit": "mm",
+          "external_lot": "C-P-SUP-021",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-021",
+            "kind": "spool",
+            "quantity": 1050,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-red"
+        },
+        {
+          "id": "C-P-delivery-022",
+          "item_ref": "C-wire-yellow",
+          "quantity": 820,
+          "unit": "mm",
+          "external_lot": "C-P-SUP-022",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "C-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "C-P-PKG-022",
+            "kind": "spool",
+            "quantity": 820,
+            "unit": "mm",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "C-iqc-wire-yellow"
+        }
+      ],
+      "auxiliary_materials": [
+        {
+          "item_ref": "C-wire-red",
+          "quantity": 200,
+          "unit": "mm",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-wire-yellow",
+          "quantity": 200,
+          "unit": "mm",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T1",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T2",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T3",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-T4",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "四件首件破坏试样；不得回投成品"
+        },
+        {
+          "item_ref": "C-wire-green",
+          "quantity": 100,
+          "unit": "mm",
+          "purpose": "T5 首件破坏试样"
+        },
+        {
+          "item_ref": "C-T5",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "T5 首件破坏试样"
+        }
+      ],
+      "observation_sources": "use these profile sources for matching current tasks; no outcome injection",
+      "measurement_sources": [
+        {
+          "characteristic_ref": "C-qc-C-L-W01-height",
+          "step_ref": "C-L-W01.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-W02-height",
+          "step_ref": "C-L-W02.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-W03-height",
+          "step_ref": "C-L-W03.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-W04-height",
+          "step_ref": "C-L-W04.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-L-resistance",
+          "step_ref": "C-L.electrical",
+          "gauge_ref": "C-tester",
+          "unit": "mOhm",
+          "values": [
+            250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W01-height",
+          "step_ref": "C-R-W01.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W02-height",
+          "step_ref": "C-R-W02.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W03-height",
+          "step_ref": "C-R-W03.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-W04-height",
+          "step_ref": "C-R-W04.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-R-resistance",
+          "step_ref": "C-R.electrical",
+          "gauge_ref": "C-tester",
+          "unit": "mOhm",
+          "values": [
+            250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W02-height",
+          "step_ref": "C-P-W02.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W03-height",
+          "step_ref": "C-P-W03.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W04-height",
+          "step_ref": "C-P-W04.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W01A-height",
+          "step_ref": "C-P-W01A.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W01B-height",
+          "step_ref": "C-P-W01B.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-W05-height",
+          "step_ref": "C-P-W05.inspect",
+          "gauge_ref": "C-height",
+          "unit": "um",
+          "values": [
+            1450
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-C-P-resistance",
+          "step_ref": "C-P.electrical",
+          "gauge_ref": "C-tester",
+          "unit": "mOhm",
+          "values": [
+            250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-L.dimension-defects",
+          "step_ref": "C-L.dimension",
+          "gauge_ref": "C-length",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-R.dimension-defects",
+          "step_ref": "C-R.dimension",
+          "gauge_ref": "C-length",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "C-qc-P.dimension-defects",
+          "step_ref": "C-P.dimension",
+          "gauge_ref": "C-length",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        }
+      ],
+      "process_inputs": [
+        {
+          "kind": "destructive-first-article-observations",
+          "plan_ref": "C-destructive-samples-option",
+          "terminal_refs": [
+            "C-T1",
+            "C-T2",
+            "C-T3",
+            "C-T4",
+            "C-T5"
+          ],
+          "pull_force_N": [
+            45,
+            46,
+            44,
+            45,
+            45
+          ],
+          "trigger": "after-each-applicable-die-setup; authorize-sampling-before-use"
+        },
+        {
+          "kind": "actor-symbol-binding",
+          "bindings": {
+            "OP-A": "C-person-operator",
+            "OP-B": "C-person-operator-2"
+          },
+          "boundary": "fixture aliases; authorization must still come from the actual gateway"
+        },
+        {
+          "kind": "electrical-pair-observations",
+          "network_ref": "C-net-C-L",
+          "unit": "mOhm",
+          "rows": [
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            }
+          ],
+          "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+        },
+        {
+          "kind": "electrical-pair-observations",
+          "network_ref": "C-net-C-R",
+          "unit": "mOhm",
+          "rows": [
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            }
+          ],
+          "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+        },
+        {
+          "kind": "electrical-pair-observations",
+          "network_ref": "C-net-C-P",
+          "unit": "mOhm",
+          "rows": [
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:01",
+                "J4:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:03"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J2:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:02",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J1:04"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:03",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J3:02"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J1:04",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J2:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:01",
+                "J4:01"
+              ],
+              "raw_value": 200
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J2:02",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J3:02"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:01",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            },
+            {
+              "endpoints": [
+                "J3:02",
+                "J4:01"
+              ],
+              "raw_value": 2000000000
+            }
+          ],
+          "trigger": "for the current complete harness test request; observations alone do not decide pass/fail"
+        }
+      ],
+      "raw_observation_overrides": [],
+      "execution_status": "not-run",
+      "sampling_plan_ref": "C-destructive-samples-option"
+    }
+  ]
+}

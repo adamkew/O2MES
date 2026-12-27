@@ -1,5 +1,6 @@
 (import (chezscheme) (swish imports) (swish mat) (tests support)
-        (mes protocol) (mes studio) (mes model) (mes journal))
+        (mes protocol) (mes studio) (mes model) (mes journal)
+        (only (mes representation) instance->json) (only (mes factory model) factory-schema read-factory factory-datum))
 
 (define (start dir)
   (make-studio-handler (read-model "examples/plant.scm") (call-with-input-file "examples/shift.scm" get-string-all)
@@ -73,6 +74,27 @@
                           '("operations" "incoming-plan" "incoming-check") "gauge")])
         (assert (not (field other 'range)))
         (assert (equal? (column (field d 'path) 'value) (column (field other 'path) 'value))))
+      ;; JSON is the normalized model, not source-level apply-standard syntax.
+      (let* ([src (read (open-input-string (field good 'source)))]
+             [x (assq 'execution (cdddr src))] [scope '(applies "涂层" "BUSH" "终检" "A")]
+             [primary '(control "直接" "涂层" "恢复")] [extra '(check "粗糙度")]
+             [plan '(inspection-plan "all" 1 "fixed")]
+             [std '(standard "粗糙度" "-" 1 "um" 0 5 "G1")])
+        (define (both raw code path key form)
+          (let* ([text (format "~s" raw)] [a (check (json:make-object [source text]) code path key)]
+                 [b (check (json:make-object [model (instance->json factory-schema raw)]) code path key)]
+                 [loc (field a 'range)])
+            (assert (not (field b 'range)))
+            (assert (equal? (render-json (field a 'path)) (render-json (field b 'path))))
+            (assert (equal? form (read (open-input-string (substring text (field loc 'start) (field loc 'end))))))))
+        (both (subst (append x (list scope)) x src) "invalid-inspection-scope" '("execution" "applies") "recipe" scope)
+        (both (subst (remove scope x) x src) "inspection-not-permitted" '("recipe" "op" "control") "standard" primary)
+        (both (subst (append plan (list extra)) plan (subst (append x (list std)) x src))
+              "inspection-not-permitted" '("recipe" "op" "inspection-plan" "check") "standard" extra)
+        (both (subst (subst "粗糙度" "涂层" primary) primary
+                     (subst (append x (list std (subst "粗糙度" "涂层" scope))) x src))
+              "invalid-spc-source" '("operations" "spc-plan") "characteristic"
+              '(spc-plan "COATING" 1 "A" "终检" "涂层" "um" 95 100 105 "BASELINE-COATING-001")))
       (let* ([raw (source "flange" '(test "state" "=" "accepted") '(test "state" "=" "running"))]
              [why (check (json:make-object [source raw]) "impossible-transition"
                          '("define-application" "define-transition") "from")]
@@ -83,6 +105,119 @@
                            [slice (substring raw (- (field span 'start) 1) (- (field span 'end) 1))])
                       (assert (equal? (list 'define-rule (field rule 'name))
                                       (list-head (read (open-input-string slice)) 2))))) rules))
+      (let* ([src (call-with-input-file "examples/business/suzhou.scm" read)]
+             [extra '(use-library "material/scan-start-v2")]
+             [raw (format "~s" (append src (list extra)))]
+             [why (check (json:make-object [source raw]) "standard-name-conflict" '() "id")]
+             [c (field why 'context)] [span (field why 'range)]
+             [conflicting (format "~s" (append src '((define-rule "最后一个批次" "all" (test "qty" "=" "3")))))]
+             [local (check (json:make-object [source conflicting]) "standard-name-conflict" '("define-rule") "id")]
+             [wrong (source "suzhou" '(apply-standard "quality/sampling-v1") '(apply-standard "manufacturing/closed-loop-v1" "岗"))]
+             [scope (check (json:make-object [source wrong]) "invalid-standard-use" '("recipe" "op") "id")])
+        (assert (equal? extra (read (open-input-string (substring raw (field span 'start) (field span 'end))))))
+        (assert (equal? '("material/scan-start-v1" "material/scan-start-v2") (field c 'packages)))
+        (assert (and (field c 'upgrade) (not (field c 'local))))
+        (assert (= 8 (length (field c 'duplicates))))
+        (assert (field (field local 'context) 'local))
+        (assert (equal? '("最后一个批次") (column (field local 'path) 'value)))
+        (assert (equal? '("车削-A" "内径检测") (column (field scope 'path) 'value)))
+        (assert (equal? "operations" (field (field scope 'context) 'expected))))
+      (let* ([test '(test "qty" "<=" "10")]
+             [raw (source "flange" test '(test "sku" "=" "RAW"))]
+             [why (check (json:make-object [source raw]) "blocked-start" '("recipe" "op" "use-application") "application")]
+             [c (field why 'context)])
+        (assert (field why 'range))
+        (assert (equal? '("A" "车削" "法兰车削台") (column (field why 'path) 'value)))
+        (assert (equal? '("FLANGE" ("上料开工")) (list (field c 'sku) (field c 'actions))))
+        (assert (equal? '("允许投料" "本厂小批") (column (field why 'rules) 'name))))
+      (let* ([binding '(use-application "法兰车削台")]
+             [src (factory-datum (read-factory "examples/business/flange.scm"))]
+             [app (assq 'define-application (cdddr src))]
+             [add '(define-transition "领单" "dispatched" "accepted" "接单" "核实数量")]
+             [raw (append (subst (append app (list add)) app src)
+                    '((define-rule "接大单" "all" (test "qty" ">" "10"))
+                      (define-operation "领单" 1 (require-rule "接大单") (transaction (effect "ack")) (emit "接单"))))]
+             [text (format "~s" raw)] [path '("recipe" "op" "use-application")]
+             [a (check (json:make-object [source text]) "blocked-start" path "application")]
+             [b (check (json:make-object [model (instance->json factory-schema raw)]) "blocked-start" path "application")]
+             [c (field a 'context)] [span (field a 'range)])
+        (assert (equal? binding (read (open-input-string (substring text (field span 'start) (field span 'end))))))
+        (assert (and (not (field b 'range)) (equal? (render-json c) (render-json (field b 'context)))))
+        (assert (equal? '("dispatch-conflict" ("qty") ("上料开工" "领单"))
+                        (map (lambda (key) (field c key)) '(reason facts actions))))
+        (assert (equal? '("允许投料" "接大单" "本厂小批") (column (field a 'rules) 'name)))
+        (assert (for-all (lambda (rule) (field rule 'range)) (field a 'rules))))
+      (let* ([binding '(use-application "法兰车削台")]
+             [r (post studio url (json:make-object [source (source "flange" binding binding)]))]
+             [again (post studio url (json:make-object [model (field r 'model)]))]
+             [w (car (field r 'warnings))] [w2 (car (field again 'warnings))]
+             [src (read (open-input-string (field r 'source)))] [op (cadddr (assq 'recipe (cdddr src)))]
+             [raw (subst (append op '((dose "RAW" 1 "begin"))) op src)] [text (format "~s" raw)]
+             [path '("recipe" "op" "use-application")]
+             [a (check (json:make-object [source text]) "blocked-start" path "application")]
+             [b (check (json:make-object [model (instance->json factory-schema raw)]) "blocked-start" path "application")]
+             [c (field a 'context)] [span (field a 'range)])
+        (assert (equal? "conditional-scan-start" (field w 'code)))
+        (assert (equal? "source-slices" (field (field w 'context) 'reason)))
+        (assert (equal? path (column (field w 'path) 'entity)))
+        (assert (equal? (render-json (field w 'context)) (render-json (field w2 'context))))
+        (assert (and (field w 'range) (not (field w2 'range))))
+        (assert (equal? binding (read (open-input-string (substring text (field span 'start) (field span 'end))))))
+        (assert (and (not (field b 'range)) (equal? (render-json c) (render-json (field b 'context)))))
+        (assert (equal? '("no-scan-input" "scan" () (("RAW" 1 "begin" "dose")) (("上料开工" 1)))
+                        (map (lambda (k) (field c k)) '(reason defaultTiming scanParts inputTimings scanEffects)))))
+      (let* ([src (call-with-input-file "examples/business/shenzhen.scm" read)]
+             [binding (assq 'apply-standard (list-tail (list-ref (assq 'recipe (cdddr src)) 4) 8))]
+             [pin (subst "尚有多批" "-" binding)]
+             [raw (format "~s" (append (subst pin binding src)
+                                '((define-rule "尚有多批" "all" (test "pendingManual" ">" "1")))))]
+             [r (post studio url (json:make-object [source raw]))]
+             [again (post studio url (json:make-object [model (field r 'model)]))]
+             [w (car (field r 'warnings))] [v (car (field again 'warnings))]
+             [c (field w 'context)] [span (field w 'range)])
+        (assert (and (field r 'ok) (field again 'ok)))
+        (assert (equal? "manual-completion-conflict" (field w 'code)))
+        (assert (equal? '("机加-B" "注油" "material/manual-dose-v1") (column (field w 'path) 'value)))
+        (assert (equal? '("manual-settlement" "fresh-dispatch" ("OIL") ((1 3)) #f #f #f)
+                        (map (lambda (k) (field c k)) '(reason scope manualParts manualRanges directDebit directFinish deviceOnly))))
+        (assert (equal? '(("分次实耗" "running" 1 #f) ("核清完工" "running" 0 #t)) (field c 'manualEffects)))
+        (assert (member "尚有多批" (column (field w 'rules) 'name)))
+        (assert (equal? pin (read (open-input-string (substring raw (field span 'start) (field span 'end))))))
+        (assert (and (not (field v 'range)) (equal? (render-json c) (render-json (field v 'context))))))
+      (let* ([pin '(apply-standard "material/scan-start-v1" "inherit"
+                     (station-panel "齐套投料开工" "末箱确认" "核对机边料架与料箱，确认末箱。" "-"
+                       (field-caption "lot" "料架批号")))]
+             [src (call-with-input-file "examples/business/shenzhen.scm" read)]
+             [raw (format "~s" (append (subst (subst "异站" "-" pin) pin src)
+                                 '((define-rule "异站" "all" (test "step" "=" "注油")))))]
+             [r (post studio url (json:make-object [source raw]))]
+             [again (post studio url (json:make-object [model (field r 'model)]))]
+             [d (car (field r 'warnings))] [other (car (field again 'warnings))])
+        (assert (equal? "unreachable-bound-action" (field d 'code)))
+        (assert (equal? '("机加-B" "数控成形" "material/scan-start-v1") (column (field d 'path) 'value)))
+        (assert (equal? "齐套投料开工" (field (field d 'context) 'action)))
+        (assert (equal? (column (field d 'path) 'value) (column (field other 'path) 'value)))
+        (assert (field d 'range)) (assert (not (field other 'range))))
+      (let* ([arg '(argument "input" "receipt")]
+             [raw (source "flange" arg '(argument "literal" "fake-receipt"))]
+             [model (field (post studio url (json:make-object [source (source "flange" arg arg)])) 'model)]
+             [action (car (field model 'actions))]
+             [tx (car (field action 'transactions))]
+             [third (caddr (field (car (field tx 'effects)) 'arguments))]
+             [d (check (json:make-object [source raw]) "invalid-action-argument" '("define-operation") "id")]
+             [capabilities (field (get studio "/api/projects/factory/standards") 'capabilities)]
+             [scan (find (lambda (c) (equal? (field c 'command) "scan-material")) capabilities)])
+        (assert (equal? '("lot" "amount" "receipt") (field scan 'roles)))
+        (assert (equal? '("observation" "observation" "evidence") (field scan 'policies)))
+        (assert (field d 'range))
+        (json:set! third 'source "literal") (json:set! third 'value "fake-receipt")
+        (let ([other (check (json:make-object [model model]) "invalid-action-argument" '("define-operation") "id")])
+          (assert (not (field other 'range)))
+          (for-each (lambda (why)
+                      (let ([c (field why 'context)])
+                        (assert (equal? (map (lambda (k) (field c k)) '(action command effect argument parameter reason))
+                                        '("上料开工" "scan-material" 1 3 "receipt" "input-required")))
+                        (assert (not (hashtable-contains? c 'value))))) (list d other))))
       (check (json:make-object [source (source "transfer" '(stage "独立放行" "检验岗" "authorize" "-" (after-ms 5000 "调度岗"))
                                                          '(stage "独立放行" "机加岗" "authorize" "-"))])
              "no-independent-actor" '("workflow" "stage") "skill")
@@ -262,6 +397,105 @@
                               (model->datum (read-model "examples/plant.scm")) 'simulation)])
           (transaction db (execute "UPDATE events SET payload='(released \"bad\" \"shaft\")' WHERE seq=1")))
         (reject (call studio 'GET (url id) ""))))))
+
+(define draft-path "/api/projects/default/draft")
+(define (prepare studio obj) (post studio (string-append draft-path "/prepare") obj))
+(define (ticket obj) (json:make-object [confirmation (field obj 'confirmation)]))
+(define (lookup studio obj) (post studio (string-append draft-path "/status") (ticket obj)))
+(define (submit obj) (json:extend-object (field obj 'intent) [confirmation (field obj 'confirmation)]))
+(define (copy-json obj) (parse-json (render-json obj)))
+(define (draft-input w)
+  (let* ([p (field w 'project)] [cases (field p 'cases)] [s (field w 'scenario)])
+    (json:make-object [expected (field p 'generation)] [source (field w 'source)]
+      [selected (field w 'selected)] [scenario s]
+      [cases (append cases (list (json:make-object [id "other"] [title "另一个场景"] [scenario s])))])))
+
+(mat draft-first-delivery-must-match-preparation (studio)
+  (with-studio (lambda (studio dir)
+    (define w (workspace studio))
+    (define input (draft-input w))
+    (define prepared (prepare studio input))
+    (define commit (submit prepared))
+    (define (denied body) (reject (call studio 'POST draft-path body)))
+    (denied input)
+    (denied (ticket prepared))
+    (for-each (lambda (p)
+      (let ([x (copy-json commit)]) (json:set! x (car p) (cdr p)) (denied x)))
+      `((selected . "other") (expected . 1) (new_title . "另存") (extra . 1)
+        (source . ,(string-append "; altered\n" (field w 'source)))
+        (scenario . ,(string-append "; altered\n" (field w 'scenario)))))
+    (let ([x (copy-json commit)])
+      (json:set! (cadr (field x 'cases)) 'title "未选场景也不能换") (denied x))
+    (let ([x (copy-json commit)]) (json:delete! x 'cases) (denied x))
+    (reject (call studio 'POST "/api/projects/review/draft" commit))
+    (reject (call studio 'POST "/api/projects/review/draft/status" (ticket prepared)))
+    (assert (equal? "prepared" (field (lookup studio prepared) 'state)))
+    (assert (= 0 (field (field (workspace studio) 'project) 'generation)))
+    (let ([saved (post studio draft-path commit)])
+      (assert (equal? (field w 'selected) (field saved 'selected)))
+      (assert (= 1 (field saved 'generation)))
+      (assert (= 2 (length (field saved 'cases)))))
+    (assert (equal? "committed" (field (lookup studio prepared) 'state)))
+    (assert (equal? "committed" (field (post studio draft-path commit) 'state)))
+    (denied (json:extend-object (copy-json commit) [selected "other"]))
+    (assert (= 1 (field (field (workspace studio) 'project) 'generation)))
+    (assert (null? (runs studio))))))
+
+(mat draft-receipt-survives-reopen-and-later-changes (studio)
+  (with-studio (lambda (studio dir)
+    (define input (draft-input (workspace studio)))
+    (define first (prepare studio input))
+    (define other (prepare studio input))
+    (define exact (submit first))
+    (post studio draft-path exact)
+    (assert (equal? "stale" (field (lookup studio other) 'state)))
+    (reject (call studio 'POST draft-path (submit other)))
+    (let* ([w (workspace studio)]
+           [save-as (json:make-object [source (field w 'source)] [scenario (field w 'scenario)]
+                      [expected 1] [selected "third"] [new_title "保存为新场景"])]
+           [prepared (prepare studio save-as)] [reply (post studio draft-path (submit prepared))])
+      (assert (= 2 (field reply 'generation)))
+      (assert (= 3 (length (field reply 'cases)))))
+    (with-handler dir (lambda (reopened)
+      (let ([reply (lookup reopened first)])
+        (assert (= 1 (field reply 'generation)))
+        (assert (equal? "committed" (field reply 'state))))
+      (assert (= 1 (field (post reopened draft-path exact) 'generation)))
+      (let ([w (workspace reopened)])
+        (assert (= 2 (field (field w 'project) 'generation)))
+        (assert (equal? "third" (field w 'selected)))))))))
+
+(mat draft-confirmation-rejects-invalid-preview-and-renamed-base (studio)
+  (with-studio (lambda (studio dir)
+    (define input (draft-input (workspace studio)))
+    (define invalid (json:extend-object (copy-json input)
+                      [scenario "(scenario (at 0 \"t\" (release \"A\" \"bad\")))"]))
+    (define broken (prepare studio invalid))
+    (define good (prepare studio input))
+    (reject (call studio 'POST draft-path (submit broken)))
+    (assert (= 0 (field (field (workspace studio) 'project) 'generation)))
+    (assert (equal? "prepared" (field (lookup studio broken) 'state)))
+    (post studio "/api/projects/default/rename" (json:make-object [expected 0] [name "改名后需重核"]))
+    (reject (call studio 'POST draft-path (submit good)))
+    (assert (equal? "stale" (field (lookup studio good) 'state)))
+    (assert (= 1 (field (field (workspace studio) 'project) 'generation)))
+    (assert (null? (runs studio))))))
+
+(mat draft-same-confirmation-concurrent-deliveries (studio)
+  (with-studio (lambda (studio dir)
+    (define prepared (prepare studio (draft-input (workspace studio))))
+    (define payload (render-json (submit prepared)))
+    (define parent self)
+    (do ([i 0 (add1 i)]) [(= i 3)]
+      (spawn (lambda () (send parent (call studio 'POST draft-path payload)))))
+    (let loop ([left 3] [writes 0])
+      (if (zero? left) (assert (= writes 1))
+          (receive (after 10000 (error 'studio-test "timeout"))
+            [,response (accept response)
+             (assert (= 1 (field response 'generation)))
+             (assert (equal? "committed" (field response 'state)))
+             (loop (- left 1) (if (hashtable-contains? response 'source) (+ writes 1) writes))])))
+    (assert (= 1 (field (field (workspace studio) 'project) 'generation))))))
 
 (mat concurrent-saves (studio)
   (with-studio

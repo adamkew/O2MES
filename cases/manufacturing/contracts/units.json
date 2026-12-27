@@ -1,0 +1,29 @@
+{
+  "format": "o2mes-reference-units/1",
+  "units": {
+    "piece":{"dimension":"count","scale":"1"},
+    "count":{"dimension":"count","scale":"1"},
+    "g":{"dimension":"mass","base":"g","scale":"1"},
+    "mg":{"dimension":"mass","base":"g","scale":"1/1000"},
+    "mm":{"dimension":"length","base":"mm","scale":"1"},
+    "um":{"dimension":"length","base":"mm","scale":"1/1000"},
+    "nm":{"dimension":"length","base":"mm","scale":"1/1000000"},
+    "s":{"dimension":"time","base":"s","scale":"1"},
+    "ms":{"dimension":"time","base":"s","scale":"1/1000"},
+    "mC":{"dimension":"temperature","base":"degC","scale":"1/1000","kind":"absolute"},
+    "mK":{"dimension":"temperature-difference","base":"K","scale":"1/1000"},
+    "mV":{"dimension":"voltage","base":"V","scale":"1/1000"},
+    "mNm":{"dimension":"torque","base":"Nm","scale":"1/1000"},
+    "N":{"dimension":"force","scale":"1"},
+    "mOhm":{"dimension":"resistance","base":"Ohm","scale":"1/1000"},
+    "mdeg":{"dimension":"angle","base":"deg","scale":"1/1000"},
+    "mPa_s":{"dimension":"dynamic-viscosity","base":"Pa_s","scale":"1/1000"},
+    "mg_per_mL":{"dimension":"density","base":"g_per_mL","scale":"1/1000"},
+    "um_per_s":{"dimension":"velocity","base":"mm_per_s","scale":"1/1000"},
+    "HRC_x10":{"dimension":"hardness-indication","scale":"1/10","not_a_mass_or_length":true},
+    "dBA_x10":{"dimension":"logarithmic-sound-indication","scale":"1/10","not_linear_energy":true},
+    "deltaE_x1000":{"dimension":"color-difference-indication","scale":"1/1000"},
+    "permille":{"dimension":"ratio","scale":"1/1000"}
+  },
+  "rules":["同一物料账项单位必须一致；换算保留来源因子与有效条件", "数量用整数，BOM 用精确 quantity/per", "mL 到 g 需要本批实测密度，不能直接相加", "字段后缀说明定标，如 mm2_x100=截面积乘 100"]
+}

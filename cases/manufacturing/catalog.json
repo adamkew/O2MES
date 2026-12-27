@@ -1,0 +1,90 @@
+{
+  "format": "o2mes-reference-catalog/1",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "case_id": "A",
+      "path": "v1/A-bearing",
+      "title": "精密深沟球轴承制造厂",
+      "objects": 787,
+      "relations": 56,
+      "constraints": 16,
+      "routes": 8,
+      "steps": 152,
+      "variants": 4,
+      "scenarios": 26,
+      "assertions": 76,
+      "platform_execution": "not-run"
+    },
+    {
+      "case_id": "B",
+      "path": "v1/B-bcm",
+      "title": "汽车车身控制器制造厂",
+      "objects": 559,
+      "relations": 81,
+      "constraints": 17,
+      "routes": 7,
+      "steps": 77,
+      "variants": 3,
+      "scenarios": 26,
+      "assertions": 82,
+      "platform_execution": "not-run"
+    },
+    {
+      "case_id": "C",
+      "path": "v1/C-harness",
+      "title": "汽车低压线束制造厂",
+      "objects": 618,
+      "relations": 143,
+      "constraints": 16,
+      "routes": 17,
+      "steps": 100,
+      "variants": 3,
+      "scenarios": 24,
+      "assertions": 73,
+      "platform_execution": "not-run"
+    },
+    {
+      "case_id": "D",
+      "path": "v1/D-gearbox",
+      "title": "两级斜齿轮减速机制造厂",
+      "objects": 801,
+      "relations": 123,
+      "constraints": 16,
+      "routes": 19,
+      "steps": 142,
+      "variants": 3,
+      "scenarios": 24,
+      "assertions": 75,
+      "platform_execution": "not-run"
+    },
+    {
+      "case_id": "E",
+      "path": "v1/E-vehicle",
+      "title": "新能源汽车整车制造厂",
+      "objects": 893,
+      "relations": 184,
+      "constraints": 18,
+      "routes": 30,
+      "steps": 130,
+      "variants": 3,
+      "scenarios": 24,
+      "assertions": 73,
+      "platform_execution": "not-run"
+    },
+    {
+      "case_id": "F",
+      "path": "v1/F-coating",
+      "title": "工业水性涂料制造厂",
+      "objects": 407,
+      "relations": 38,
+      "constraints": 18,
+      "routes": 6,
+      "steps": 54,
+      "variants": 3,
+      "scenarios": 24,
+      "assertions": 73,
+      "platform_execution": "not-run"
+    }
+  ]
+}

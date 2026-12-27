@@ -1,0 +1,50 @@
+{
+  "format": "o2mes-platform-gap-review/1",
+  "case_id": "C",
+  "review_basis": "inspected working-tree definitions and execution paths; no case run, no universal absence proof",
+  "existing_concepts": "PPR, route, material, resource, quality, genealogy and fulfillment have platform counterparts; that is not evidence these complete cases execute",
+  "adapter_status": "not-implemented",
+  "findings": [
+    {
+      "id": "C-gap-network",
+      "title": "连接网络和实测比较",
+      "constraint_refs": [
+        "C-rule-network",
+        "C-rule-configuration"
+      ],
+      "status": "unsupported-or-unverified",
+      "missing": "产品内部针脚图、接点和全网测点对照语义",
+      "evidence": [
+        "metamodels/factory.scm",
+        "mes/factory/setup.sls"
+      ],
+      "impact": "不能用 mount、BOM 或安装位序号代替端点网络",
+      "disposition": "retain-requirement",
+      "execution": "not-run"
+    },
+    {
+      "id": "C-gap-crimp",
+      "title": "逐端工装和破坏性取样",
+      "constraint_refs": [
+        "C-rule-crimp",
+        "C-rule-samples"
+      ],
+      "status": "unsupported-or-unverified",
+      "missing": "模具冲次、逐端首件凭据、取样损耗与实物退出生产",
+      "evidence": [
+        "metamodels/factory.scm",
+        "mes/factory/pieces.sls"
+      ],
+      "impact": "连续长度不得展开成逐毫米扫码件",
+      "disposition": "retain-requirement",
+      "execution": "not-run"
+    }
+  ],
+  "required_adapter_contract": [
+    "map into the one Factory metamodel and IR",
+    "diagnose unsupported semantics without dropping data",
+    "bind external inputs through existing authenticated gateways",
+    "collect current-attempt facts for independent assertions"
+  ],
+  "result_policy": "unsupported, blocked, unverified and failed stay distinct; none count as passed"
+}

@@ -565,7 +565,7 @@ def flange(folder, link):
     source = source.replace('(perform "mfg:PlateCut" "CarbonSteel") (control "auto"',
                             '(consume-at "scan") (perform "mfg:PlateCut" "CarbonSteel") (control "ack"')
     source = source.replace('(applies "HoleDiameter"', '(standard "Depth" "mfg:DimensionRecord" 1 "um" 490 510 "CMM-1") '
-                            '(applies "Depth" "FLANGE" "法兰终检") (applies "HoleDiameter"')
+                            '(applies "Depth" "FLANGE" "法兰终检" "法兰-A") (applies "HoleDiameter"')
     source = source.replace('(feature "钻孔" "independent")',
                             '(inspection-plan "all" 1 "pool" (check "Depth")) (feature "钻孔" "independent")')
     case = dict(id="initial", title="供应订单", scenario='(scenario (at 1 "raw" (receive "PL-01" "PLATE" 2)))')

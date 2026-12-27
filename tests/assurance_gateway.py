@@ -12,6 +12,7 @@ import time
 
 from gateway import SECRETS, actions, child, command, create, eventually, gateway, request
 from fulfillment_gateway import erp_sink
+from draft_client import save_draft
 
 
 def run(folder, port, erp, accepted):
@@ -110,7 +111,7 @@ def run(folder, port, erp, accepted):
     revised = deepcopy(w['model'])
     revised['version'] += 1
     candidate = api('compile', dict(model=revised))
-    api('draft', dict(expected=w['project']['generation'], source=candidate['source'], scenario=w['scenario'], selected=w['selected']))
+    save_draft(api, 'draft', dict(expected=w['project']['generation'], source=candidate['source'], scenario=w['scenario'], selected=w['selected']))
     w = api('workspace')
     release = dict(source=w['source'], scenario=w['scenario'], expected=1, note='P1 标准资格验证', author='E1')
     qa = api('qualify', release)

@@ -22,7 +22,7 @@
     (strategy "工位确认" "-" "confirmed" 180000)
     (strategy "自动开工" "-" "direct" 180000)
     (standard "外径" "-" 1 "um" 9990 10010 "QA-01")
-    (applies "外径" "PIN" "外径终检")
+    (applies "外径" "PIN" "外径终检" "导向销-A")
     (policy "异常复核" "-" "unavailable" "delay" 5000
       (alternative "resume" 0) (alternative "transfer" 5) (alternative "restart" 20)))
   (recipe "导向销-A" "PIN"

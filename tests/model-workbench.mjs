@@ -9,9 +9,10 @@ import {createInterface} from 'node:readline'
 import {chromium} from 'playwright-core'
 const dir=await mkdtemp(join(tmpdir(),'o2mes-engineering-'))
 const proc=spawn('./bin/studio',['0','0',dir],{stdio:['ignore','pipe','inherit']})
+const lines=createInterface({input:proc.stdout})
 let browser,page
 try{
-  const [line]=await once(createInterface({input:proc.stdout}),'line',{signal:AbortSignal.timeout(25000)})
+  const [line]=await once(lines,'line',{signal:AbortSignal.timeout(25000)})
   const root=`http://127.0.0.1:${JSON.parse(line).port}`
   browser=await chromium.launch(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{channel:'chrome'})
   page=await browser.newPage({viewport:{width:1440,height:900}})
@@ -129,7 +130,17 @@ try{
   if(page)console.error((await page.locator('body').innerText()).slice(0,850))
   throw e
 } finally {
+  lines.close()
+  await page?.close({runBeforeUnload:false}).catch(()=>{})
+  if(proc.exitCode===null&&proc.signalCode===null){
+    const exit=once(proc,'exit')
+    proc.kill()
+    const stop=setTimeout(()=>{
+      console.warn('Temporary Studio teardown exceeded 3500ms; stopping only this test child')
+      proc.kill('SIGKILL')
+    },3500)
+    try{await exit}finally{clearTimeout(stop)}
+  }
   await browser?.close()
-  if(proc.exitCode===null&&proc.signalCode===null){const exit=once(proc,'exit');proc.kill();await exit}
   await rm(dir,{recursive:true,force:true})
 }

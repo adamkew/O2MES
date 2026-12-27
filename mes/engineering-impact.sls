@@ -2,8 +2,9 @@
 ;; are the authority. Compute reachability separately to avoid synthetic paths
 ;; made from edges which never existed in the same model.
 (library (mes engineering-impact)
-  (export engineering-impact)
-  (import (chezscheme) (mes factory model) (only (mes factory demand) explode)
+  (export engineering-impact engineering-impact/queries engineering-steps engineering-downstream)
+  (import (chezscheme) (mes factory model) (mes engineering-query) (mes engineering-batches) (mes engineering-feeds)
+          (only (mes factory demand) explode)
           (only (mes factory evolution) timing-compatible?))
 
   (define (index xs key)
@@ -22,50 +23,9 @@
     (differences (or a '()) (or b '()) car
                  (lambda (k x y) (list k (and x (cdr x)) (and y (cdr y))))))
 
-  (define (steps f)
-    (define positions (make-hashtable string-hash string=?))
-    (define resources (assets f))
-    (define members (make-hashtable string-hash string=?))
-    (define (pool-members pool)
-      (or (hashtable-ref members pool #f)
-          (let ([xs (filter (lambda (a) (asset-has-pool? a pool)) resources)])
-            (hashtable-set! members pool xs) xs)))
-    (define (describe entry)
-      (define route (get entry 'recipe))
-      (define position (hashtable-ref positions route #f))
-      (define i (car position))
-      (define op (cadr position))
-      (define (candidates pool)
-        (cons pool (map asset-id (filter (lambda (a) (asset-eligible? op a pool)) (pool-members pool)))))
-      (define control (and (assq 'control entry) (get entry 'control)))
-      (hashtable-set! positions route (cons (+ 1 i) (cddr position)))
-      ;; Report resolved specifications once even if both controls and
-      ;; operations contain the same standard. Preserve other IR fields.
-      (put (remp (lambda (x) (memq (car x) '(control specifications))) entry)
-           'ordinal (+ i 1) 'candidates (map candidates (operation-needs op))
-           'checks (cond [control (get control 'standards)] [(assq 'specifications entry) => cdr] [else '()])
-           'control (and control (remp (lambda (x) (memq (car x) '(standard standards))) control))))
-    (for-each (lambda (r) (hashtable-set! positions (recipe-id r) (cons 0 (recipe-ops r)))) (recipes f))
-    (reverse (fold-left (lambda (out e) (cons (describe e) out)) '() (factory-ir f))))
-
-  (define (downstream f changed)
-    (define parents (make-hashtable string-hash string=?))
-    (define seen (make-hashtable string-hash string=?))
-    (define edges '())
-    (define (visit id)
-      (unless (hashtable-contains? seen id)
-        (hashtable-set! seen id #t)
-        (for-each (lambda (p) (set! edges (cons (list id p) edges)) (visit p))
-                  (hashtable-ref parents id '()))))
-    (for-each (lambda (p)
-                (for-each (lambda (n)
-                            (hashtable-update! parents (car n) (lambda (xs) (cons (part-id p) xs)) '()))
-                          (part-bom p))) (parts f))
-    (for-each visit changed)
-    (let ([items (filter (lambda (p) (hashtable-contains? seen (part-id p))) (parts f))])
-      (row 'edges (reverse edges) 'parts (map part-id items)
-           'products (map part-id (filter (lambda (p) (equal? "finish" (part-kind p))) items))
-           'routes (map recipe-id (filter (lambda (r) (hashtable-contains? seen (recipe-part r))) (recipes f))))))
+  (define (engineering-steps f) (query-steps (make-engineering-query f)))
+  (define (engineering-downstream f changed)
+    (query-downstream (make-engineering-query f) changed))
 
   ;; Unit demand at zero available stock is an engineering comparison, not
   ;; an ATP query. Preserve unit, gross and rounded production requirement.
@@ -98,6 +58,9 @@
     (map (lambda (id) (cons id (reverse (hashtable-ref routes id '())))) (reverse order)))
 
   (define (engineering-impact before after)
+    (engineering-impact/queries (make-engineering-query before) (make-engineering-query after)))
+  (define (engineering-impact/queries old new)
+    (define before (query-factory old)) (define after (query-factory new))
     (define a (cdddr (factory-datum before))) (define b (cdddr (factory-datum after)))
     (define (op-key x) (list (get x 'recipe) (get x 'op)))
     (define (op-change k x y)
@@ -117,13 +80,13 @@
     (define (quality xs tag)
       (let ([x (assq 'execution xs)]) (if x (rows tag (list-tail x 5)) '())))
     (define routes (differences (defaults before) (defaults after) car pair-change))
-    (define (affected changes ops key factory)
-      (downstream factory (append (map car routes) (map car changes) (filter values (map (lambda (v) (get v key)) ops)))))
+    (define (affected changes ops key query)
+      (query-downstream query (append (map car routes) (map car changes) (filter values (map (lambda (v) (get v key)) ops)))))
     (unless (equal? (factory-name before) (factory-name after)) (error 'engineering-impact "不能跨厂推断工程影响"))
     (let* ([items (differences (rows 'part a) (rows 'part b) cadr pair-change)]
-           [old-steps (steps before)] [new-steps (steps after)]
+           [old-steps (query-steps old)] [new-steps (query-steps new)]
            [operations (differences old-steps new-steps op-key op-change)]
-           [l (affected items operations 'from before)] [r (affected items operations 'to after)]
+           [l (affected items operations 'from old)] [r (affected items operations 'to new)]
            [products (union (get l 'products) (get r 'products))]
            [demand (filter values (map (lambda (sku)
                      (let ([delta (differences (requirements before sku) (requirements after sku) car pair-change)])
@@ -131,7 +94,12 @@
            [other-a (outside-scope a)] [other-b (outside-scope b)]
            [tags (fold-left (lambda (xs item) (if (memq (car item) xs) xs (cons (car item) xs)))
                             '() (append other-a other-b))])
-      (row 'factory (factory-name before) 'versions (list (factory-version before) (factory-version after))
+      ;; Keep recomputed explanations separate from structural deltas:
+      ;; keep operations and product protection intact. Control plans project
+      ;; their own trial fields from the original IR and the feed proof.
+      (append (cond [(feed-review old new) => (lambda (r) (row 'feed-review r))] [else '()])
+              (cond [(batch-review old new) => (lambda (r) (row 'batch-review r))] [else '()])
+        (row 'factory (factory-name before) 'versions (list (factory-version before) (factory-version after))
            'timing-compatible (timing-compatible? before after)
            'parts items 'operations operations
            'standards (differences (quality a 'standard) (quality b 'standard) cadr pair-change)
@@ -148,4 +116,4 @@
            'default-routes routes
            'review (append (if (null? routes) '() '(default-routes))
                            (filter (lambda (tag) (not (equal? (rows tag other-a) (rows tag other-b))))
-                                   (reverse tags)))))))
+                                   (reverse tags))))))))

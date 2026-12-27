@@ -33,9 +33,9 @@
       (inspection-plan "all" 1 "fixed") (control "直测" "内泄漏" "恢复")))
   (execution "-" "LAB" "LEAD" "内泄漏"
     (strategy "确认" "-" "confirmed" 10000) (strategy "直测" "-" "direct" 10000)
-    (standard "孔径" "-" 1 "um" 10000 10008 "AIR") (applies "孔径" "SLEEVE" "气测")
-    (standard "外径" "-" 1 "um" 9994 10002 "AIR") (applies "外径" "SPOOL" "气测")
-    (standard "内泄漏" "-" 1 "ml/min" 0 10 "AIR") (applies "内泄漏" "VALVE" "泄漏试验")
+    (standard "孔径" "-" 1 "um" 10000 10008 "AIR") (applies "孔径" "SLEEVE" "气测" "精珩")
+    (standard "外径" "-" 1 "um" 9994 10002 "AIR") (applies "外径" "SPOOL" "气测" "精研")
+    (standard "内泄漏" "-" 1 "ml/min" 0 10 "AIR") (applies "内泄漏" "VALVE" "泄漏试验" "配副")
     (calibration "AIR" 28800000) (policy "恢复" "-" "unavailable" "delay" 2000 (alternative "resume" 0)))
   (operations "试验工段" "液压件" "仓管"
     (apply-standard "manufacturing/closed-loop-v1" "调度")

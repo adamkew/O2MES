@@ -1,0 +1,45 @@
+.equipment .ledger-tabs{border-bottom:var(--line) solid var(--grid);gap:var(--m)}
+.equipment .ledger-tabs button{font-size:var(--section)}
+.equipment .ledger-tabs small,.eq-filter b,.eq-gauges .link{margin-left:auto}
+.workbench .equipment .eq-filter,.workbench .equipment .eq-caption,.eq-gauges{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s);margin-block:var(--s)}
+.eq-filter b{margin-right:auto;margin-left:0}
+.equipment #find input{width:var(--left)}
+.equipment #find>*+*{margin-top:0}
+.equipment .link,.equipment .sub{padding:var(--xs) var(--s);min-height:var(--xl)}
+.equipment #find button{min-height:var(--control-h)}
+.equipment .link{color:var(--raised)}
+.eq-map{max-width:100%;overflow:auto;overscroll-behavior-x:contain}
+.eq-floor{--margin:var(--head);position:relative;min-width:0;height:calc(2 * var(--panorama) + var(--head));background-color:var(--canvas);background-image:linear-gradient(var(--grid) var(--line),transparent var(--line)),linear-gradient(90deg,var(--grid) var(--line),transparent var(--line));background-size:var(--m) var(--m)}
+.eq-pin{display:flex;flex-direction:column;gap:0;position:absolute;left:calc(var(--margin) + (100% - 2 * var(--margin)) * var(--x));top:var(--z);transform:translate(-50%,-50%);width:var(--reach);padding:var(--xs);font-size:var(--sm);color:var(--raised)}
+.eq-pin svg{width:100%;height:var(--head)}
+.eq-pin span{padding:0 var(--s);background:var(--surface);white-space:nowrap}
+.eq-pin:hover{background:var(--rule)}.eq-pin:active{background:var(--pressed)}
+.eq-pin[aria-pressed=true]{background:var(--selection);outline:var(--ring) solid var(--orange-side);outline-offset:var(--offset);color:var(--accent-ink)}
+.eq-pin[aria-pressed=true] span{background:var(--selection)}
+.eq-pin[aria-pressed=true]:hover span{text-decoration:underline}
+.eq-pin:focus-visible{outline:var(--ring) solid var(--focus);outline-offset:0}
+.equipment .grid{max-height:calc(var(--register) + var(--head))}
+.equipment .register :is(td,th):nth-last-child(-n+2){text-align:right;font-variant-numeric:tabular-nums}
+.equipment .grid+small{margin-block:var(--s)}
+.equipment section{margin-block:var(--m);padding-top:var(--s);border-top:var(--line) solid var(--grid)}
+.equipment section p{line-height:var(--body-line);margin-top:var(--s);color:var(--text)}
+.eq-time{padding:var(--s);background:var(--canvas);margin-bottom:var(--s)}
+.eq-track{height:var(--m);background:var(--rule);position:relative;overflow:hidden;margin-block:var(--s)}
+.eq-track i{position:absolute;inset-block:0;left:var(--from);width:var(--length);min-width:var(--ring);background:var(--raised)}
+.eq-track .chosen{background:var(--orange-side)}
+.eq-gauges+.note{margin-bottom:var(--m)}
+@media(max-width:1120px){.equipment .ledger-tabs{gap:var(--s)}.equipment .ledger-tabs button{font-size:var(--body)}.eq-pin{width:var(--station-height)}.eq-pin svg{height:var(--row)}.equipment #find input{width:auto}.equipment .eq-caption{gap:var(--s)}}
+@media(max-width:900px){
+  .workbench .equipment .ledger-tabs{justify-content:space-between;gap:0}.equipment .ledger-tabs small{display:none}
+  .equipment .ledger-tabs button{font-size:var(--sm);padding-inline:var(--xs)}
+  .equipment .link,.equipment .sub,.equipment .eq-filter,.equipment .eq-time,.equipment .picklist select,.eq-gauges{font-size:var(--sm);min-height:var(--control-h)}
+  .equipment #find input{width:var(--reach);flex:1;font-size:var(--sm)}
+  .eq-floor{height:var(--left);--margin:var(--xl);min-width:var(--right)}
+  .eq-pin{width:var(--head);padding-inline:0}.eq-pin span{padding-inline:var(--xs)}
+  .eq-caption .sub{width:100%}
+  .equipment .register .entry{padding:0;min-width:var(--head)}
+  .workbench .equipment .register :is(td,th){padding-inline:var(--xs);min-width:0}
+  .equipment .register :is(th,td):first-child{padding-left:var(--s);white-space:normal}
+  .equipment[data-equipment=assets] .register :is(th,td):nth-child(4),.equipment[data-equipment=usage] .register :is(th,td):nth-child(3){display:none}
+  .eq-gauges .link{margin-left:0}.equipment section h2,.equipment>.line h2{font-size:var(--body)}
+}

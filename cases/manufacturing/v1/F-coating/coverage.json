@@ -1,0 +1,352 @@
+{
+  "format": "o2mes-requirement-coverage/1",
+  "case_id": "F",
+  "requirements": [
+    {
+      "constraint_id": "F-rule-definition",
+      "requirement": "无订单、运行、布局和制造单元仍可建立完整工程；缺引用必须定位拒绝",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-G01",
+        "F-G13"
+      ],
+      "oracle_ids": [
+        "F-expected-G01",
+        "F-expected-G13"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-material",
+      "requirement": "来料量=在库+备料未耗+实耗+退供+有凭据损耗；上层不重复展开已装下层",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-G00",
+        "F-G03",
+        "F-G06",
+        "F-G11"
+      ],
+      "oracle_ids": [
+        "F-expected-G00",
+        "F-expected-G03",
+        "F-expected-G06",
+        "F-expected-G11"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-quality",
+      "requirement": "规范、单位、量具、测量条件和访问轮次匹配；原始失败与更正均保留",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-S06",
+        "F-G00",
+        "F-G03",
+        "F-G05",
+        "F-G07"
+      ],
+      "oracle_ids": [
+        "F-expected-S06",
+        "F-expected-G00",
+        "F-expected-G03",
+        "F-expected-G05",
+        "F-expected-G07"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-resources",
+      "requirement": "占用不超容量；同时验证设备、工装、人员日历和资格；换型需重做适用首件",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-S05",
+        "F-S09",
+        "F-G14",
+        "F-G00",
+        "F-G04"
+      ],
+      "oracle_ids": [
+        "F-expected-S05",
+        "F-expected-S09",
+        "F-expected-G14",
+        "F-expected-G00",
+        "F-expected-G04"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-planning",
+      "requirement": "同一需求和已声明输入比较交期、在制和等待；候选不得创建制造事件或占用现场库存",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-G14",
+        "F-G02",
+        "F-G13"
+      ],
+      "oracle_ids": [
+        "F-expected-G14",
+        "F-expected-G02",
+        "F-expected-G13"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-authorization",
+      "requirement": "预览不授权，汇总不下发明细；检验人不得自批，维修人与复机验收人独立",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-G05",
+        "F-G08",
+        "F-G12"
+      ],
+      "oracle_ids": [
+        "F-expected-G05",
+        "F-expected-G08",
+        "F-expected-G12"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-atomicity",
+      "requirement": "同一请求重送效果至多一次；明确拒绝前后制造账相同；结果未知查原请求",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-G06",
+        "F-G09"
+      ],
+      "oracle_ids": [
+        "F-expected-G06",
+        "F-expected-G09"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-rework",
+      "requirement": "原耗不重复扣减，追加实耗独立记录；拆换、返工后旧质量证据不能放行新轮次",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-G07"
+      ],
+      "oracle_ids": [
+        "F-expected-G07"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-history",
+      "requirement": "按原制品、窗口、运行和完整事务查询；新草稿不重解释旧事实，回放不发设备命令",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-G14",
+        "F-G09",
+        "F-G10"
+      ],
+      "oracle_ids": [
+        "F-expected-G14",
+        "F-expected-G09",
+        "F-expected-G10"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-receipt",
+      "requirement": "质量放行、包装、仓管实收、工单对账与外部回执分别留证；缺量不得全额关单",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-S07",
+        "F-G00",
+        "F-G11"
+      ],
+      "oracle_ids": [
+        "F-expected-S07",
+        "F-expected-G00",
+        "F-expected-G11"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-calibration",
+      "requirement": "有效量具取证；发现失准按可信校准以来实际关联调查，不将可疑范围判为全部不合格",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-G08"
+      ],
+      "oracle_ids": [
+        "F-expected-G08"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-analysis",
+      "requirement": "从质量或交付问题定位授权原始依据，定义分母和时间窗；改进成为新工程或计划提案",
+      "object_refs": [
+        "F-factory"
+      ],
+      "scenario_ids": [
+        "F-G02",
+        "F-G10",
+        "F-G12"
+      ],
+      "oracle_ids": [
+        "F-expected-G02",
+        "F-expected-G10",
+        "F-expected-G12"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-formula",
+      "requirement": "工艺配方、批次实例与追加批准独立；调整不改原定义和原投料",
+      "object_refs": [
+        "F-formula-White",
+        "F-formula-Gray",
+        "F-formula-Blue"
+      ],
+      "scenario_ids": [
+        "F-S01",
+        "F-S02",
+        "F-S09"
+      ],
+      "oracle_ids": [
+        "F-expected-S01",
+        "F-expected-S02",
+        "F-expected-S09"
+      ],
+      "gap_ids": [
+        "F-gap-batch"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-mass",
+      "requirement": "按实称投入与全部去向核算；不得以理论量覆盖实际损耗",
+      "object_refs": [
+        "F-mass-balance"
+      ],
+      "scenario_ids": [
+        "F-S01",
+        "F-S02",
+        "F-S04",
+        "F-S07"
+      ],
+      "oracle_ids": [
+        "F-expected-S01",
+        "F-expected-S02",
+        "F-expected-S04",
+        "F-expected-S07"
+      ],
+      "gap_ids": [
+        "F-gap-batch"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-merge",
+      "requirement": "兼容且放行的来源才可合批；每次分装保留来源比例和数量",
+      "object_refs": [
+        "F-bulk-White",
+        "F-bulk-Gray",
+        "F-bulk-Blue"
+      ],
+      "scenario_ids": [
+        "F-S03",
+        "F-S04"
+      ],
+      "oracle_ids": [
+        "F-expected-S03",
+        "F-expected-S04"
+      ],
+      "gap_ids": [
+        "F-gap-batch"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-cleaning",
+      "requirement": "清洗占用设备；完整记录清洗水与废液，未放行不能投下一批",
+      "object_refs": [
+        "F-cleaning-plan"
+      ],
+      "scenario_ids": [
+        "F-S05"
+      ],
+      "oracle_ids": [
+        "F-expected-S05"
+      ],
+      "gap_ids": [
+        "F-gap-feedback"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-feedback",
+      "requirement": "超差取样触发待处置，追加后重新取样；自动过时不代表合格",
+      "object_refs": [
+        "F-retention"
+      ],
+      "scenario_ids": [
+        "F-S02",
+        "F-S06"
+      ],
+      "oracle_ids": [
+        "F-expected-S02",
+        "F-expected-S06"
+      ],
+      "gap_ids": [
+        "F-gap-feedback"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "F-rule-units",
+      "requirement": "g 与 mL 不可直接相加；换算必须引用该批测定密度及条件",
+      "object_refs": [
+        "F-mass-balance"
+      ],
+      "scenario_ids": [
+        "F-S08"
+      ],
+      "oracle_ids": [
+        "F-expected-S08"
+      ],
+      "gap_ids": [
+        "F-gap-batch"
+      ],
+      "runtime_acceptance": "not-executed"
+    }
+  ]
+}

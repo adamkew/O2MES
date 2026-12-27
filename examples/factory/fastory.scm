@@ -51,9 +51,9 @@
   (execution "-" "QC" "PLAN" "特征数"
     (strategy "确认" "-" "confirmed" 600000)
     (standard "特征数" "-" 1 "项" 3 3 "CAM")
-    (applies "特征数" "KIT-A" "完整性复核")
-    (applies "特征数" "KIT-B" "完整性复核")
-    (applies "特征数" "KIT-C" "完整性复核")
+    (applies "特征数" "KIT-A" "完整性复核" "ASSY-A")
+    (applies "特征数" "KIT-B" "完整性复核" "ASSY-B")
+    (applies "特征数" "KIT-C" "完整性复核" "ASSY-C")
     (policy "核实" "-" "unavailable" "delay" 5000 (alternative "resume" 0)))
   (recipe "ASSY-A" "KIT-A"
     (op "领托入环" "run" 0 18000 1 "-" 0 (require "入环")

@@ -16,7 +16,7 @@
 
 ## 制造平台主线
 
-当前采用[原生制造单元与统一 IR](manufacturing-units.md)。开发期五个参考工厂和派生工程统一使用 Factory v27，旧日志不迁移，不维护双版本编译器。`make studio` 默认启用新的开发目录。
+当前采用[原生制造单元与统一 IR](manufacturing-units.md)。开发期五个参考工厂和派生工程统一使用 [Factory v28](inspection-sources.md)，旧日志不迁移，不维护双版本编译器。`make studio` 默认启用新的开发目录。
 
 | 优先级 | 已落地 | 下一项验收 |
 |---|---|---|

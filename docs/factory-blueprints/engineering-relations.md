@@ -2,7 +2,7 @@
 
 [原反例](reverse-review.md)中的同向啮合、只凭转序回执收回委外件、少写一个测点，分别需要工程约束、实物交接和检验完整性。不能只给工单加三个字段。以下是基于 [D](D-gearbox.md)、[C](C-harness.md) 的软件试验，非企业图纸或实绩。
 
-[原减速机](../../examples/industrial/gearbox.scm)、[原线束](../../examples/industrial/harness.scm)及原试制输入保留为对照。实际提案在 [专项 MAT](../../tests/factory-relations.ms) 的 `drive`、`networks` 中组装，走原生 Factory 源码、工程 JSON、编译与统一 IR。未声明关系的旧模型不会自动获得这些保证。[元模型](../../metamodels/factory.scm) 27（146 类实体），[制品契约](../../mes/factory/manifest.sls) compiler 30 / rules 28 / runtime 33。使用新的开发目录，不改写旧日志。
+[原减速机](../../examples/industrial/gearbox.scm)、[原线束](../../examples/industrial/harness.scm)及原试制输入保留为对照。实际提案在 [专项 MAT](../../tests/factory-relations.ms) 的 `drive`、`networks` 中组装，走原生 Factory 源码、工程 JSON、编译与统一 IR。未声明关系的旧模型不会自动获得这些保证。本文记录 v27 引入的能力。当前[元模型](../../metamodels/factory.scm) 28（148 类实体），[制品契约](../../mes/factory/manifest.sls) compiler 35 / rules 29 / runtime 34。通断矩阵的生成项不占用[普通检验许可](../inspection-sources.md)。使用新的开发目录，不改写旧日志。
 
 ## D：先验设计不等于台架实测
 

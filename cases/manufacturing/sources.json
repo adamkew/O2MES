@@ -1,0 +1,15 @@
+{
+  "format": "o2mes-reference-sources/1",
+  "use": "公开来源核实工艺门类及领域边界；全部具体型号、人员、批号、数量、尺寸、节拍、配方和阈值另行合成",
+  "sources": [
+    {"id":"NTN-process","title":"NTN Bearing manufacturing process","url":"https://www.ntnglobal.com/en/what_is_bearing/intermediate.html","supports":["套圈锻造车削热处理磨削与装配"],"does_not_supply":["本案例图纸、公差和选配算法"],"review":"public-page-read"},
+    {"id":"NTN-handbook","title":"NTN Rolling Bearings Handbook 9012E","url":"https://www.ntnglobal.com/en/products/catalog/pdf/9012E.pdf","supports":["轴承结构、游隙与测量条件"],"does_not_supply":["A 案例合成筛选表达式的物理适用证明"],"review":"public-pdf-read"},
+    {"id":"Eurocircuits-assembly","title":"Eurocircuits Assembly manufacturing technology","url":"https://www.eurocircuits.com/technical-guidelines/assembly-manufacturing-technology/","supports":["PCB 装配制造环节"],"does_not_supply":["汽车 BCM 后段涂覆、固件矩阵、EOL 设计；这些为本案例工程要求"],"review":"public-page-read"},
+    {"id":"Yazaki-process","title":"Yazaki Social and Environmental Report 2007, harness manufacturing","url":"https://www.yazaki-group.com/file/ser2007_1.pdf#page=50","supports":["裁线、压接、插接和线束装配"],"does_not_supply":["本案例网络和端子模具参数"],"review":"historical-public-pdf-read"},
+    {"id":"Sumitomo-crimp","title":"Sumitomo Electric Technical Review 84-22","url":"https://sumitomoelectric.com/sites/default/files/2020-12/download_documents/84-22.pdf","supports":["汽车导线材料和端接研究背景"],"does_not_supply":["完整线束工厂规范或本案例拉脱阈值"],"review":"public-pdf-read"},
+    {"id":"Gleason-gears","title":"Gleason Gear manufacturing services","url":"https://www.gleason.com/en/products/services/manufacturing-services/gear-manufacturing-services/gear-manufacturing-services","supports":["齿轮加工技术范围"],"does_not_supply":["减速机整厂路线和试验批准值"],"review":"public-page-read"},
+    {"id":"ZF-drives","title":"ZF Industrial Drives catalogue","url":"https://www.zf.com/products/media/industrial/industrial_gearboxes/kataloge/ZF-Industrial_Drives_EN_19.pdf","supports":["工业传动产品与应用背景"],"does_not_supply":["本案例两级齿轮结构或加工配方"],"review":"public-pdf-read"},
+    {"id":"Toyota-process","title":"Toyota plant tours","url":"https://global.toyota/en/company/plant-tours/","supports":["冲压、焊装、涂装、总装和检查的工厂分工"],"does_not_supply":["电池包工程及全部车辆性能要求"],"review":"public-page-read"},
+    {"id":"EPA-paint-process","title":"EPA AP-42 Section 6.4 Paint and Varnish","url":"https://www.epa.gov/sites/default/files/2020-10/documents/c06s04.pdf","supports":["称量、混合分散、研磨、调色调稀和包装工艺背景"],"does_not_supply":["现代水性产品配方、设备资格或排放合规结论"],"review":"historical-public-pdf-read; 1983 text reformatted 1995"}
+  ]
+}

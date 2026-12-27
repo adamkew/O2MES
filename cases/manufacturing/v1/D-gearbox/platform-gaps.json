@@ -1,0 +1,50 @@
+{
+  "format": "o2mes-platform-gap-review/1",
+  "case_id": "D",
+  "review_basis": "inspected working-tree definitions and execution paths; no case run, no universal absence proof",
+  "existing_concepts": "PPR, route, material, resource, quality, genealogy and fulfillment have platform counterparts; that is not evidence these complete cases execute",
+  "adapter_status": "not-implemented",
+  "findings": [
+    {
+      "id": "D-gap-subcontract",
+      "title": "委外保管与原批回厂",
+      "constraint_refs": [
+        "D-rule-subcontract"
+      ],
+      "status": "unsupported-or-unverified",
+      "missing": "外协责任、在外余额、分次回厂和原身份约束",
+      "evidence": [
+        "mes/factory/demand.sls",
+        "mes/factory/mom/fulfillment.sls"
+      ],
+      "impact": "不将供应商伪装成本站设备或采购新件",
+      "disposition": "retain-requirement",
+      "execution": "not-run"
+    },
+    {
+      "id": "D-gap-pairing",
+      "title": "配对选垫和试验条件",
+      "constraint_refs": [
+        "D-rule-pairing",
+        "D-rule-bench",
+        "D-rule-gears"
+      ],
+      "status": "unsupported-or-unverified",
+      "missing": "件间配对、动态选垫与多测点曲线判定",
+      "evidence": [
+        "metamodels/factory.scm",
+        "mes/factory/setup.sls"
+      ],
+      "impact": "完整保留跨车间、装调、拆箱复测要求",
+      "disposition": "retain-requirement",
+      "execution": "not-run"
+    }
+  ],
+  "required_adapter_contract": [
+    "map into the one Factory metamodel and IR",
+    "diagnose unsupported semantics without dropping data",
+    "bind external inputs through existing authenticated gateways",
+    "collect current-attempt facts for independent assertions"
+  ],
+  "result_policy": "unsupported, blocked, unverified and failed stay distinct; none count as passed"
+}

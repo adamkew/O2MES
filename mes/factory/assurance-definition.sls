@@ -36,11 +36,9 @@
                        spec (equal? (list-ref spec 4) (get p 'unit))
                        (< (get p 'lower) (get p 'center) (get p 'upper))
                        (= (+ (get p 'lower) (get p 'upper)) (* 2 (get p 'center)))
-                       (not (equal? (get p 'baseline) "-"))
-                       (exists (lambda (a) (and (equal? (cadr a) (get p 'characteristic))
-                                                (equal? (caddr a) (caddr (named 'recipe (get p 'recipe))))
-                                                (equal? (cadddr a) (get p 'step))))
-                               (rows 'applies (list-tail execution 5))))
+                       ;; The linked control must contain this actual ordinary
+                       ;; definition; a permission alone cannot supply evidence.
+                       (not (equal? (get p 'baseline) "-")))
                   "SPC 个体值图须绑定单件受控实测、单位及经过验证的对称三西格玛控制限" (get p 'id)))
       (get o 'spcPlans))
     (unique! (get o 'preventivePlans) 'service)

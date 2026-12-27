@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "profiles": {
+    "fast": ["knowledge", "harness", "projection"],
+    "core": ["knowledge", "harness", "projection", "mat"],
+    "browser": ["knowledge", "harness", "build", "workbench"],
+    "integration": ["knowledge", "harness", "projection", "mat", "build", "gateway", "fulfillment", "workbench"],
+    "full": ["knowledge", "harness", "all"]
+  },
+  "gates": {
+    "knowledge": {"command": ["python3", "-B", ".pi/harness/check.py"], "dependencies": []},
+    "harness": {"command": ["python3", "-B", "-m", "unittest", "discover", "-s", ".pi/harness/tests", "-v"], "dependencies": []},
+    "projection": {"command": ["npm", "test"], "dependencies": ["node_modules"]},
+    "mat": {"command": ["make", "test-mat"], "dependencies": [".runtime/adamkew-swish"], "timeout": 900},
+    "build": {"command": ["npm", "run", "build"], "dependencies": ["node_modules", ".runtime/goeteia"]},
+    "gateway": {"command": ["python3", "-B", "tests/gateway.py"], "dependencies": [".runtime/adamkew-swish"], "services": true},
+    "fulfillment": {"command": ["python3", "-B", "tests/fulfillment_gateway.py"], "dependencies": [".runtime/adamkew-swish"], "services": true},
+    "workbench": {"command": ["node", "tests/model-workbench.mjs"], "dependencies": ["node_modules", ".runtime/adamkew-swish"], "services": true},
+    "all": {"command": ["make", "test-all"], "dependencies": ["node_modules", ".runtime/adamkew-swish", ".runtime/goeteia"], "services": true, "timeout": 3600}
+  }
+}

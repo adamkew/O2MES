@@ -1,0 +1,52 @@
+{
+  "format": "o2mes-platform-gap-review/1",
+  "case_id": "B",
+  "review_basis": "inspected working-tree definitions and execution paths; no case run, no universal absence proof",
+  "existing_concepts": "PPR, route, material, resource, quality, genealogy and fulfillment have platform counterparts; that is not evidence these complete cases execute",
+  "adapter_status": "not-implemented",
+  "findings": [
+    {
+      "id": "B-gap-identity",
+      "title": "拼板、位号与暴露模型",
+      "constraint_refs": [
+        "B-rule-panel",
+        "B-rule-feeders",
+        "B-rule-exposure"
+      ],
+      "status": "unsupported-or-unverified",
+      "missing": "位置保持的一对多产出、逐位号供料谱系及暴露时钟",
+      "evidence": [
+        "metamodels/factory.scm",
+        "mes/factory/flow.sls",
+        "mes/factory/setup.sls"
+      ],
+      "impact": "保留四拼、双面及超时场景，不改为外购合格单板",
+      "disposition": "retain-requirement",
+      "execution": "not-run"
+    },
+    {
+      "id": "B-gap-software",
+      "title": "产品固件与拧紧点",
+      "constraint_refs": [
+        "B-rule-firmware",
+        "B-rule-torque"
+      ],
+      "status": "unsupported-or-unverified",
+      "missing": "产品软硬件矩阵、点位曲线和原始测试文件契约",
+      "evidence": [
+        "mes/factory/setup.sls",
+        "tests/factory-proof.ms"
+      ],
+      "impact": "设备程序回读不能替代固件写入或逐点通过",
+      "disposition": "retain-requirement",
+      "execution": "not-run"
+    }
+  ],
+  "required_adapter_contract": [
+    "map into the one Factory metamodel and IR",
+    "diagnose unsupported semantics without dropping data",
+    "bind external inputs through existing authenticated gateways",
+    "collect current-attempt facts for independent assertions"
+  ],
+  "result_policy": "unsupported, blocked, unverified and failed stay distinct; none count as passed"
+}

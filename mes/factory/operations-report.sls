@@ -109,12 +109,22 @@
       (define run (and (pair? kit) (find (lambda (r) (member (get lot 'id) (get r 'members))) (get s 'runs))))
       (if (not (pair? kit)) '()
           (map (lambda (b)
-                 (json:make-object [token (and run (get run 'token))] [lot (get lot 'id)]
-                   [source (get b 'lot)] [sku (get b 'sku)] [qty (get b 'qty)]
-                   [ticket (and (assq 'ticket b) (get b 'ticket))]
-                   [delivery (and (assq 'delivery b) (get b 'delivery))]
-                   [job (get lot 'order)] [policy (feed-timing (op-of f lot) (get b 'sku))]
-                   [scanned (and (assq 'scan b) #t)] [worker (and run (get run 'worker))])) kit)))
+                 (define timing (feed-timing (op-of f lot) (get b 'sku)))
+                 (define item
+                   (json:make-object [token (and run (get run 'token))] [lot (get lot 'id)]
+                     [source (get b 'lot)] [sku (get b 'sku)] [qty (get b 'qty)]
+                     [ticket (and (assq 'ticket b) (get b 'ticket))]
+                     [delivery (and (assq 'delivery b) (get b 'delivery))]
+                     [job (get lot 'order)] [policy timing]
+                     [scanned (and (assq 'scan b) #t)] [worker (and run (get run 'worker))]))
+                 ;; Advisory on this actual allocation only. A legal partial
+                 ;; receipt cannot eliminate a nonzero residue on its source.
+                 (when (equal? timing "manual")
+                   (let ([r (manual-remainder lot (get b 'qty))])
+                     (unless (zero? r)
+                       (json:set! item 'manual_split_issue
+                         (json:make-object [reason "not-divisible"] [pieces (get lot 'qty)] [remainder r])))))
+                 item) kit)))
     (define (response job)
       (let* ([id (get job 'id)]
              [order (find (lambda (o) (equal? id (get o 'id))) (get s 'orders))]

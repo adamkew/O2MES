@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+
+export async function verifyReplay({p,url,width,by,click,tab,pick,check,jump,close,shot}){
+  const start=async hash=>{await p.goto('about:blank');await p.goto(url+'#'+hash)}
+  const mode=i=>click('replayView',i)
+  const steps=async ids=>assert.deepEqual(await p.locator('.replay-node').evaluateAll(xs=>xs.map(e=>Number(e.dataset.id))),ids)
+  const active=async(go,id)=>assert.equal(await by(go,id).getAttribute('aria-pressed'),'true',go+' '+id)
+  const absent=async text=>assert.ok(!(await p.innerText('.replay')).includes(text),'unexpected '+text)
+  await start('analyze/quality');await click('reading',42);await click('validate');await click('runTab')
+  await check('.frame-label','#42 – #42');await active('simEvent',42);await active('replayStep',39)
+  await steps([8,11,16,21,29,34,39]);await check('.replay-facts','10008');await absent('10006')
+  await shot('virtualQuality');await mode(2);await check('[data-go=replayBar][data-id="39"]','未见报工')
+  await click('next');await check('.request-log','10006');await click('prev');await absent('10006')
+  await tab(2);await tab(1);await check('.frame-label','#42 – #42');await active('replayBar',39)
+  await click('back');await check('aside','所选测量 #42')
+  await start('execute/monitor');await pick('archive','1');await click('scope',2);await click('watchBar','1196:@B51')
+  await click('validate');await click('runTab');await check('.frame-label','#1194 – #1207');await active('simEvent',1200)
+  await active('replayMember','@B51');await steps([1055,1190,1196]);await absent('#1219');await absent('undefined')
+  assert.deepEqual(await p.locator('.replay-members button').allTextContents(),['@B41 × 1','@B42 × 10','@B43 × 10','@B51 × 9'])
+  await check('.replay-focus','整次 30 件');await check('.replay-focus','9 件');await shot('virtualBatch')
+  await mode(0);await active('simPin','HT-1');await click('replayPath',1196);await active('replayMember','@B51')
+  await mode(2);await active('replayBar',1196);await check('.replay-lanes','未见报工');await absent('20,100 s')
+  await click('next');await check('.frame-label','#1208 – #1208');await check('.frame-label','18,240 s');await active('replayBar',1196)
+  await click('prev');await click('prev');await absent('#1196');await check('article','未替换选择');await click('next');await active('replayBar',1196)
+  await click('replayFollow',1196);await active('replayMember','@B51');await mode(2);await jump(1196);await active('replayMember','@B51')
+  await jump(1201);await jump(1196);await check('.replay-focus','请选择成员');assert.equal(await p.locator('.replay-members [aria-pressed=true]').count(),0)
+  await by('replayMember','@B43').focus();await p.keyboard.press('Enter');await mode(1);await steps([980,999,1196]);await active('replayMember','@B43')
+  await jump(1220);await check('.replay-facts','磨床');await check('.replay-filter select option:checked','@B43');await steps([980,999,1196]);await absent('#1225')
+  await mode(2);await check('[data-go=replayBar][data-id="1196"]','20,100 s');await check('[data-go=replayBar][data-id="1215"]','未见报工');await shot('virtualAxis')
+  await click('replayBar',1196);await mode(1);await active('replayMember','@B43');await click('replayFollow',1219);await steps([1055,1190,1196,1219]);await active('replayStep',1219)
+  await jump(1253);await check('.replay-facts','@B43 → @B1');await click('relatedLot',1253);await steps([980,999,1196,1225,1237]);await check('.replay-facts','#1244');await absent('#1320');await shot('virtualConsumption')
+  await click('prev');await absent('#1253');assert.equal(await by('lotBack').count(),0);await click('next');await check('.replay-filter','返回 @B1')
+  await click('replayRecord',1253);await check('dialog','consumed');await close();await click('next');await click('lotBack');await check('.frame-label','#1241 – #1259');await active('simEvent',1253);assert.equal(await p.evaluate(()=>document.activeElement.dataset.id),'1253');assert.equal(await p.inputValue('[data-field=replayLot]'),'@B1')
+  await jump(121);await check('.replay-facts','等首件');await steps([]);await absent('#1055');await click('prev');await absent('@B51');await click('next');await check('.replay-facts','等首件')
+  if(width===390){await click('replayLog');await click('backList');assert.equal(await p.evaluate(()=>document.activeElement.dataset.go),'replayLog')}
+  await click('back');await check('aside','当前成员：@B51');await check('aside','9 件')
+}

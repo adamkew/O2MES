@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "updatedAt": 1797772916118,
+  "open": [
+    {
+      "key": "mes/factory/assurance-definition.sls|",
+      "severity": "P2",
+      "title": "控制图能绑定不到实测",
+      "file": "mes/factory/assurance-definition.sls",
+      "lines": "36-45"
+    },
+    {
+      "key": "mes/factory/mom/quality-review.sls|",
+      "severity": "P2",
+      "title": "切版后旧来料卡在待检",
+      "file": "mes/factory/mom/quality-review.sls",
+      "lines": "153-154"
+    },
+    {
+      "key": "mes/factory/mom/spc.sls|",
+      "severity": "P2",
+      "title": "控制图重建随历史平方增长",
+      "file": "mes/factory/mom/spc.sls",
+      "lines": "20-21"
+    },
+    {
+      "key": ".pi/harness/evals/projection.mjs|a-debug-statement-is-left-in-the-change-at-line-24",
+      "severity": "P3",
+      "title": "A debug statement is left in the change at line 24",
+      "file": ".pi/harness/evals/projection.mjs",
+      "lines": "24"
+    },
+    {
+      "key": ".pi/harness/pi-trial.mjs|a-debug-statement-is-left-in-the-change-at-line-93",
+      "severity": "P3",
+      "title": "A debug statement is left in the change at line 93",
+      "file": ".pi/harness/pi-trial.mjs",
+      "lines": "93"
+    },
+    {
+      "key": ".pi/harness/pi-trial.mjs|a-debug-statement-is-left-in-the-change-at-line-131",
+      "severity": "P3",
+      "title": "A debug statement is left in the change at line 131",
+      "file": ".pi/harness/pi-trial.mjs",
+      "lines": "131"
+    },
+    {
+      "key": ".pi/harness/skills.py|a-debug-statement-is-left-in-the-change-at-line-32",
+      "severity": "P3",
+      "title": "A debug statement is left in the change at line 32",
+      "file": ".pi/harness/skills.py",
+      "lines": "32"
+    },
+    {
+      "key": "docs/prototype/o2mes-2.0/verify.mjs|a-debug-statement-is-left-in-the-change-at-line-46",
+      "severity": "P3",
+      "title": "A debug statement is left in the change at line 46",
+      "file": "docs/prototype/o2mes-2.0/verify.mjs",
+      "lines": "46"
+    },
+    {
+      "key": "docs/prototype/planning/build.mjs|a-debug-statement-is-left-in-the-change-at-line-40",
+      "severity": "P3",
+      "title": "A debug statement is left in the change at line 40",
+      "file": "docs/prototype/planning/build.mjs",
+      "lines": "40"
+    }
+  ],
+  "dropped": [
+    {
+      "key": "mes/factory/unit-compiler.sls|",
+      "title": "单元定义另起一套工艺",
+      "file": "mes/factory/unit-compiler.sls",
+      "reason": "`link-units` 链接原路线的连续工序；`tests/factory-units.ms` 对照了无单元路线、错绑拒绝和原派工证据。"
+    },
+    {
+      "key": "mes/factory/manifest.sls|",
+      "title": "漏做旧开发数据库迁移",
+      "file": "mes/factory/manifest.sls",
+      "reason": "ADR-009 明确只保留当前执行契约，不迁移旧开发日志；这不免除当前契约内的跨发布窗口验收。"
+    }
+  ]
+}

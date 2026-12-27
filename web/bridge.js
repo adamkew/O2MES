@@ -15,6 +15,7 @@ import {documentAction} from './app-page.js'
 import {businessDesigner} from './business-designer.js'
 import {schemaEditor} from './engineering.js'
 import {offerLocation,sourceLocator} from './compile-diagnostic.js'
+import {captureEdit,draftData} from './draft-save.js'
 import {showDesk,closeDesk,refreshDesk,initialDesk} from './desks.js'
 import {switchArea,switchRole} from './operations-product.js'
 import {shadowView} from './shadow.js'
@@ -309,6 +310,13 @@ function sendRequest(path,payload,done){
         offerLocation(region,resolve(r.diagnostic),current,rules)
       }
     })
+  }
+  if(path==='/api/draft'&&form){
+    const watch=new AbortController()
+    const invalidate=()=>watch.abort()
+    form.addEventListener('input',invalidate,{signal:watch.signal})
+    dialog.addEventListener('close',invalidate,{signal:watch.signal})
+    return request(path,payload,r=>{watch.abort();done(r)},()=>!watch.signal.aborted&&form.isConnected&&dialog.open)
   }
   if(path!=='/api/live'||!payload?.command)return request(path,payload,done)
   const key=intentKey()
@@ -724,7 +732,7 @@ window.studio={
   next(ms){return view.run.events.find(e=>e.time_ms>ms)?.time_ms??view.run.status.time_ms},
   previous(ms){return view.run.events.findLast(e=>e.time_ms<ms)?.time_ms??0},
   prepareMode,speed,request:sendRequest,setRate(rate){$('rate').value=rate},
-  draftData(compiled,spec){return {source:compiled.source,scenario:spec.scenario,selected:spec.selected,new_title:spec.new_title,cases:spec.cases}},
+  captureEdit(spec){return captureEdit(workspace(),spec)},draftData,
   poll(done,afterCommand=false){
     clearInterval(polling)
     const update=r=>{connectivity(!r);done(r);if(!r)connectivity(true)}

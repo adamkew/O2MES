@@ -64,7 +64,8 @@ export function schemaEditor(run,modal,apply){
   const records=new Map(defs.map(e=>[e.id,[]])),paths=model.parts&&hierarchy(model)
   function collect(e,obj,path,recipe){
     if(e.id==='recipe'||e.id==='route')recipe=obj
-    const name=paths?.trail[e.id]?.(obj.id)??obj[e.fields[0]?.key]??e.label
+    const name=e.id==='applies'?[obj.standard,obj.part,obj.recipe==='-'?'全部路线（含新增）':obj.recipe,obj.step].join(' / ')
+      :paths?.trail[e.id]?.(obj.id)??obj[e.fields[0]?.key]??e.label
     records.get(e.id).push({obj,path:[...path,name].join(' / '),recipe})
     for(const c of e.children)for(const child of obj[c.key])collect(defs.find(t=>t.id===c.entity),child,[...path,name],recipe)
   }

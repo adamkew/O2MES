@@ -250,12 +250,18 @@
   (define form (factory-datum (cell)))
   (define ext (assq 'operations (cdddr form)))
   (define f (compile-factory
-              (subst (append ext '((specification "偏差" "A" "终检" "um" -20 20))) ext form)))
+              (subst (append ext `((specification "偏差" "A" "终检" "um" -20 20
+                                     (specification-file "QC" 2 ,(make-string 64 #\d) 7)))) ext form)))
   (define turn (step f (fresh f) 10 '(release-job "J1")))
   (define check (step f turn 30 (list 'report (token turn) 2 0 0)))
   (define ok (list 'disposition (token check) "E2" "accept" "复核"))
   (define a (step f check 32 (list 'measure (token check) "偏差" "E2" -20 "um")))
   (define b (step f a 33 (list 'measure (token check) "径值" "E2" 10020 "um")))
+  (let ([record (car (get a 'measurements))])
+    (assert (equal? '("specification" "A" "终检" 7 "QC" 2)
+                    (map (lambda (k) (get record k)) '(spec_source recipe step revision source_document source_revision))))
+    (assert (equal? (make-string 64 #\d) (get record 'source_digest))))
+  (assert (not (get (car (get b 'measurements)) 'source_document)))
   (reject (lambda () (step f a 34 ok)))
   (assert (= 2 (balance (get (step f b 34 ok) 'stock) "RING"))))
 

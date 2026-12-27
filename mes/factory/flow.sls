@@ -1,6 +1,6 @@
 (library (mes factory flow)
   (export fresh emit record-activity find-row change drop-lot count-qty order-of lot-of op-of
-          trial? plan! book book-with-versions adopt-wip imported-lot? choice-ready? divide stage stage-substitute stage-selection unstage consume new-lot child arrive
+          trial? plan! book book-with-versions adopt-wip imported-lot? choice-ready? divide stage stage-substitute stage-selection unstage manual-remainder consume new-lot child arrive
           gate-open? heat-load outstanding split-for-capacity clear-kit-scans segment-lot bind-usage stock-output)
   (import (mes factory activity) (chezscheme) (mes factory model) (mes factory demand) (mes factory inventory) (mes factory pieces) (mes factory selection) (only (mes factory assurance-state) lot-issue-blocker)
           (only (mes metamodel) valid-id?))
@@ -290,6 +290,9 @@
       (if (null? pending) s
           (put s 'usage (append (map (lambda (u) (put u 'token token)) pending) (get s 'usage))
                  'unbound-usage '()))))
+  ;; A manual receipt is for one source and must divide across this WIP,
+  ;; never the whole order or a pooled quantity from different sources.
+  (define (manual-remainder lot n) (mod n (get lot 'qty)))
   (define (consume f s id . request)
     (define lot (lot-of s id))
     (define op (op-of f lot))
@@ -326,7 +329,7 @@
            [n (and manual? (caddr request))])
       (when manual?
         (require! (and (pair? due) (null? (cdr due)) (fixnum? n) (<= 1 n (get (car due) 'qty))
-                       (zero? (mod n (get lot 'qty)))) "手工实耗须匹配已领来源且可按件分配"))
+                       (zero? (manual-remainder lot n))) "手工实耗须匹配已领来源且可按件分配"))
       (when (equal? timing "begin")
         (check-selection! f s lot op)
         (require! (not (exists (lambda (b) (equal? "scan" (feed-timing op (get b 'sku)))) rest))

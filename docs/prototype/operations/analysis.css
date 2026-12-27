@@ -1,0 +1,76 @@
+.study :is(article,aside){padding:var(--m)}
+.study article>section,.study aside section{margin-top:var(--m)}
+.study section .line+*,.study .grid+small,.study small+.grid,.study .line+.grid,.study .line+.note,.study .raw,.study aside .sub{margin-top:var(--s)}
+.study .switches{width:fit-content;max-width:100%}
+.study .switches button{white-space:nowrap}
+.study article>.line:first-of-type{padding-bottom:var(--s);border-bottom:var(--ring) solid var(--raised)}
+.study .grid,.study .ranking,.study .plot,.serial-proof{max-height:var(--right);overflow:auto;scroll-padding-block:var(--control-h)}
+.study .grid{position:relative}
+.study th{position:sticky;top:0;z-index:1}
+.study :is(td,th){padding:var(--s);height:var(--control-h)}
+.study td .link{padding:var(--xs);min-height:var(--xl)}
+.study tr.selected .name,.study .kept{color:var(--accent-ink)}
+.study .kept{padding:var(--s);background:var(--selection);margin-block:var(--s)}
+.study :is(.perf-list,.trace-timeline,.difference) :is(td,th):nth-last-child(-n+2){text-align:right}
+.study .difference td:first-child{font-weight:var(--bold)}
+.study .ranking{margin-top:var(--s);scroll-padding-block:var(--s)}
+.study .ranking .point{margin:0}
+.study .meter i{min-width:var(--ring)}
+.study :is(.listbtn,.link):focus-visible{outline-offset:var(--offset)}
+.study-sum{background:var(--rail);color:var(--surface);display:flex;gap:var(--s) var(--l);padding:var(--m);align-items:center;flex-wrap:wrap;border-radius:var(--label)}
+.study-sum b{font-size:var(--section)}
+.study-tools{margin-block:var(--m)}
+.study-tools .actions+small{margin:0}
+.study-quality .grid{max-height:var(--left)}
+.study-quality .plot{margin-block:var(--s)}
+.study-quality .plot .point{grid-template-columns:var(--reach) 1fr var(--axis)}
+.study-quality .plot .range i{background:var(--raised)}
+.study-quality .plot [aria-pressed=true] .range i{background:var(--orange-side)}
+.study-quality .plot .point+.point{margin-top:0}
+.study-quality .plot .range:before{background:var(--rule);border-color:var(--muted)}
+.study-quality aside .strip strong{font-size:var(--title)}
+#traceFind{flex-wrap:nowrap}
+#traceFind>*{margin:0}
+#traceFind input{flex:1}
+.trace-path{background:var(--rail);color:var(--surface);padding:var(--s) var(--m);border-radius:var(--label)}
+.trace-path h2{padding-block:var(--s)}
+.trace-path h2 small{color:var(--on-rail);margin-top:var(--xs)}
+.serial-origin{background:var(--selection);border-left:var(--stripe) solid var(--brand);padding:var(--s)}
+.serial-origin .link{padding:0;color:var(--accent-ink)}
+.trace-path .actions{padding-bottom:var(--s)}
+.trace-timeline td:first-child{position:relative;border-left:var(--ring) solid var(--raised);padding-left:var(--m)}
+.trace-timeline td:first-child:before{content:'';position:absolute;left:0;top:50%;height:var(--ring);width:var(--s);background:var(--raised)}
+.trace-timeline tr.selected td:first-child:before{background:var(--orange-side)}
+.study .trace-edges b{color:var(--accent-ink)}
+.study .trace-edges td:last-child button{white-space:nowrap}
+.study .trace-edges td:nth-child(2){background:var(--canvas)}
+.study .trace-edges tr:hover td:nth-child(2){background:var(--soft)}
+.study .trace-edges tr,.study .trace-hits tr{cursor:auto}
+.study .trace-edges :is(td,th):first-child,.study .trace-edges :is(td,th):nth-child(3){text-align:center}
+.study .trace-edges .link{margin-inline:auto}
+.study .serial-proof{margin-top:var(--s)}
+@media(max-width:900px){
+  .study :is(article,aside){padding:var(--s)}
+  .study .line{gap:var(--s)}
+  .study article>.line:first-of-type{display:grid}
+  .study article>.line:first-of-type+*{margin-top:var(--s)}
+  .study .switches button,.study .grid .link,.study .point{font-size:var(--sm);padding-inline:var(--xs)}
+  .study .switches button{padding-inline:var(--s);min-height:var(--control-h)}
+  .study .grid :is(th,td){padding-inline:var(--xs)}
+  .study .grid .trace-timeline td:first-child{padding-left:var(--m)}
+  .study .grid .trace-edges .link{padding-inline:0;white-space:normal}
+  .study .grid .trace-edges td:last-child button{white-space:normal}
+  .study .grid .perf-list :is(td,th):nth-child(4){display:none}
+  .study .grid .name{font-size:var(--sm);min-height:var(--control-h)}
+  .study .ranking .point{grid-template-columns:var(--axis) 1fr var(--reach)}
+  .study .plot .point{grid-template-columns:var(--reach) 1fr var(--reach)}
+  .study-sum{gap:var(--s) var(--m);padding:var(--s);font-size:var(--sm)}
+  .study-tools .actions{gap:var(--xs)}
+  .study-tools select,#traceFind input{font-size:var(--sm)}
+  .study-tools .picklist{max-width:var(--axis)}
+  .trace-path{padding:var(--s)}
+  .study .trace-edges .name{width:var(--head);white-space:normal}
+  .study .trace-edges td:nth-child(4) .name{word-spacing:0}
+  .study .grid .trace-edges :is(th,td){min-width:var(--control-h)}
+  .study .grid .reading-list .name{min-width:var(--reach)}
+}

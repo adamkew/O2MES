@@ -3,9 +3,15 @@
 export function diagnosticPath(model,diagnostic,read=(obj,key)=>obj[key]){
   if(!Array.isArray(diagnostic?.path)||!diagnostic.path.length)return null
   const nodes=[]
-  for(const {collection,key,value} of diagnostic.path){
+  for(const {collection,key,value,ordinal,identity} of diagnostic.path){
     const children=model?.[collection]
     if(!Array.isArray(children))return null
+    if(ordinal!==undefined){
+      const child=children[ordinal-1]
+      if(!Number.isInteger(ordinal)||!child||!identity||collection!=='scopes'||
+        !['standard','part','step','recipe'].every(k=>typeof identity[k]==='string'&&read(child,k)===identity[k]))return null
+      model=child;nodes.push(child);continue
+    }
     const hits=value===false?children:children.filter(child=>read(child,key)===value)
     if(hits.length!==1)return null
     model=hits[0];nodes.push(model)

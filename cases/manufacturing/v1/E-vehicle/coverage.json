@@ -1,0 +1,352 @@
+{
+  "format": "o2mes-requirement-coverage/1",
+  "case_id": "E",
+  "requirements": [
+    {
+      "constraint_id": "E-rule-definition",
+      "requirement": "无订单、运行、布局和制造单元仍可建立完整工程；缺引用必须定位拒绝",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-G01",
+        "E-G13"
+      ],
+      "oracle_ids": [
+        "E-expected-G01",
+        "E-expected-G13"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-material",
+      "requirement": "来料量=在库+备料未耗+实耗+退供+有凭据损耗；上层不重复展开已装下层",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-S06",
+        "E-S07",
+        "E-S09",
+        "E-G00",
+        "E-G03",
+        "E-G06",
+        "E-G11"
+      ],
+      "oracle_ids": [
+        "E-expected-S06",
+        "E-expected-S07",
+        "E-expected-S09",
+        "E-expected-G00",
+        "E-expected-G03",
+        "E-expected-G06",
+        "E-expected-G11"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-quality",
+      "requirement": "规范、单位、量具、测量条件和访问轮次匹配；原始失败与更正均保留",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-S08",
+        "E-G00",
+        "E-G03",
+        "E-G05",
+        "E-G07"
+      ],
+      "oracle_ids": [
+        "E-expected-S08",
+        "E-expected-G00",
+        "E-expected-G03",
+        "E-expected-G05",
+        "E-expected-G07"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-resources",
+      "requirement": "占用不超容量；同时验证设备、工装、人员日历和资格；换型需重做适用首件",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-G14",
+        "E-G00",
+        "E-G04"
+      ],
+      "oracle_ids": [
+        "E-expected-G14",
+        "E-expected-G00",
+        "E-expected-G04"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-planning",
+      "requirement": "同一需求和已声明输入比较交期、在制和等待；候选不得创建制造事件或占用现场库存",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-G14",
+        "E-G02",
+        "E-G13"
+      ],
+      "oracle_ids": [
+        "E-expected-G14",
+        "E-expected-G02",
+        "E-expected-G13"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-authorization",
+      "requirement": "预览不授权，汇总不下发明细；检验人不得自批，维修人与复机验收人独立",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-G05",
+        "E-G08",
+        "E-G12"
+      ],
+      "oracle_ids": [
+        "E-expected-G05",
+        "E-expected-G08",
+        "E-expected-G12"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-atomicity",
+      "requirement": "同一请求重送效果至多一次；明确拒绝前后制造账相同；结果未知查原请求",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-S02",
+        "E-G06",
+        "E-G09"
+      ],
+      "oracle_ids": [
+        "E-expected-S02",
+        "E-expected-G06",
+        "E-expected-G09"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-rework",
+      "requirement": "原耗不重复扣减，追加实耗独立记录；拆换、返工后旧质量证据不能放行新轮次",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-G07"
+      ],
+      "oracle_ids": [
+        "E-expected-G07"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-history",
+      "requirement": "按原制品、窗口、运行和完整事务查询；新草稿不重解释旧事实，回放不发设备命令",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-S05",
+        "E-G14",
+        "E-G09",
+        "E-G10"
+      ],
+      "oracle_ids": [
+        "E-expected-S05",
+        "E-expected-G14",
+        "E-expected-G09",
+        "E-expected-G10"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-receipt",
+      "requirement": "质量放行、包装、仓管实收、工单对账与外部回执分别留证；缺量不得全额关单",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-G00",
+        "E-G11"
+      ],
+      "oracle_ids": [
+        "E-expected-G00",
+        "E-expected-G11"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-calibration",
+      "requirement": "有效量具取证；发现失准按可信校准以来实际关联调查，不将可疑范围判为全部不合格",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-G08"
+      ],
+      "oracle_ids": [
+        "E-expected-G08"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-analysis",
+      "requirement": "从质量或交付问题定位授权原始依据，定义分母和时间窗；改进成为新工程或计划提案",
+      "object_refs": [
+        "E-factory"
+      ],
+      "scenario_ids": [
+        "E-G02",
+        "E-G10",
+        "E-G12"
+      ],
+      "oracle_ids": [
+        "E-expected-G02",
+        "E-expected-G10",
+        "E-expected-G12"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-vin",
+      "requirement": "车身号和 VIN 赋码唯一关联，重打标签不新增车辆",
+      "object_refs": [
+        "E-vin-standard"
+      ],
+      "scenario_ids": [
+        "E-S02"
+      ],
+      "oracle_ids": [
+        "E-expected-S02"
+      ],
+      "gap_ids": [
+        "E-gap-flow"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-mixed",
+      "requirement": "按配置齐套和实际容量进入；重排与返修回线需受控接受",
+      "object_refs": [
+        "E-body-buffer"
+      ],
+      "scenario_ids": [
+        "E-S01",
+        "E-S05",
+        "E-S08"
+      ],
+      "oracle_ids": [
+        "E-expected-S01",
+        "E-expected-S05",
+        "E-expected-S08"
+      ],
+      "gap_ids": [
+        "E-gap-flow"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-binding",
+      "requirement": "电池、电驱、车身序列号与配置匹配；每个拧紧点独立留证",
+      "object_refs": [
+        "E-critical-torque"
+      ],
+      "scenario_ids": [
+        "E-S03",
+        "E-S04"
+      ],
+      "oracle_ids": [
+        "E-expected-S03",
+        "E-expected-S04"
+      ],
+      "gap_ids": [
+        "E-gap-components"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-logistics",
+      "requirement": "按容器与实点交接；到站与实耗分别记账，AGV 也受共享容量约束",
+      "object_refs": [
+        "E-line-logistics"
+      ],
+      "scenario_ids": [
+        "E-S01",
+        "E-S06"
+      ],
+      "oracle_ids": [
+        "E-expected-S01",
+        "E-expected-S06"
+      ],
+      "gap_ids": [
+        "E-gap-flow"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-repair",
+      "requirement": "返修影响的安全及功能检查重新完成；保留原车身份及原失败",
+      "object_refs": [
+        "E-repair"
+      ],
+      "scenario_ids": [
+        "E-S05"
+      ],
+      "oracle_ids": [
+        "E-expected-S05"
+      ],
+      "gap_ids": [
+        "E-gap-flow"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "E-rule-battery",
+      "requirement": "电芯到模块到包逐层绑定，测试条件和 BMS 配置匹配",
+      "object_refs": [
+        "E-module-16",
+        "E-pack-8",
+        "E-pack-10"
+      ],
+      "scenario_ids": [
+        "E-S03",
+        "E-S07",
+        "E-S09"
+      ],
+      "oracle_ids": [
+        "E-expected-S03",
+        "E-expected-S07",
+        "E-expected-S09"
+      ],
+      "gap_ids": [
+        "E-gap-components"
+      ],
+      "runtime_acceptance": "not-executed"
+    }
+  ]
+}

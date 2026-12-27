@@ -1,6 +1,6 @@
 # 四厂从零建模｜工程设计评审稿 01
 
-**当前进展：[四厂软件试制记录](trials.md) → [反向评审与新增反例](reverse-review.md) → [实测选配最小契约提案](fit-contract.md) → [v25 指定组合实现及验证边界](fit-v1.md) → [v26 候选比较、重选与整拼守恒](selection-and-yield.md) → [v27 齿轮副、原件委外与针脚全检](engineering-relations.md) → [工艺族与型号差异建模试验](recipe-families.md) → [产品选项联动与变更影响](product-families.md)。** 已按 A、B、D、C 顺序，用原生 Factory 模型试制。下文及分册保留首版工程需求与当时的静态判断，不代表每项均已实现或取得生产批准。目标是让另一名工程师仅凭资料包建立工厂、比较计划、解释一笔异常及其影响范围；独立团队试验另行取证。
+**当前进展：[四厂软件试制记录](trials.md) → [反向评审与新增反例](reverse-review.md) → [实测选配最小契约提案](fit-contract.md) → [v25 指定组合实现及验证边界](fit-v1.md) → [v26 候选比较、重选与整拼守恒](selection-and-yield.md) → [v27 齿轮副、原件委外与针脚全检](engineering-relations.md) → [工艺族与型号差异建模试验](recipe-families.md) → [产品选项联动与变更影响](product-families.md) → [联合维护与交接复建](engineering-change.md) → [设计符合性与重试制范围](engineering-conformance.md) → [隔离试制与证据核验](engineering-trial.md)。** 已按 A、B、D、C 顺序，用原生 Factory 模型试制。下文及分册保留首版工程需求与当时的静态判断，不代表每项均已实现或取得生产批准。目标是让另一名工程师仅凭资料包建立工厂、比较计划、解释一笔异常及其影响范围；独立团队试验另行取证。
 
 | 评审包 | 先从什么起草 | 要证明的业务结果 | 若只有普通工艺路线，会漏掉什么 |
 |---|---|---|---|
@@ -8,6 +8,8 @@
 | [B 汽车车身控制器](B-bcm.md) | 双面贴装线与程序 | 从料盘、拼板位置追到装车控制器及软件 | 拼板数量正确，子板身份错位 |
 | [D 两级平行轴斜齿轮减速机](D-gearbox.md) | 多层产品结构和产能 | 自制、外协、采购汇合后，按实物成套并试车 | 外协只回了一部分，用转序完成掩盖在外余额 |
 | [C 汽车低压门线束](C-harness.md) | 连接表、端子与模具 | 从导线两端、孔位、压接证据追到整束电测 | 导线、端子数量全对，接线却错 |
+
+**跨厂语言工程**：[检验要求的作用域、展开来源和变更影响评审](../architecture/manufacturing-dsl-review.md) → [P1 离线只读工序定位、检验反查与成品路径](engineering-query.md) → [P2 展开字段、设计决定与旧证据筛查](engineering-origin.md) → [P3 工时、分站定额与检验限值复核](engineering-parameter.md) → [P1–P4.3 整体复评与正式接入条件](../architecture/manufacturing-dsl-reassessment.md)。用垫片、控制器和减速机区分允许使用、本站要求、静态影响与实际凭据。
 
 ## 评审口径
 

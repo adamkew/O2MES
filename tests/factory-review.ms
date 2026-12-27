@@ -43,6 +43,19 @@
 (define (entry x) (car (ref (job x) 'quality_cases)))
 (define (choices x) (ref (car (ref (entry x) 'tasks)) 'choices))
 
+(mat recheck-and-secondary-reading-keep-their-own-drawing (factory quality)
+  (define (attach datum spec id)
+    (subst (append spec `((inspection-file ,id 3 ,(make-string 64 #\a)))) spec datum))
+  (define raw (attach (attach source '(standard "内径" "-" 1 "um" 9980 10020 "G") "Q-1")
+                      '(standard "色差" "-" 1 "mDE" 0 1000 "D") "Q-2"))
+  (one (compile-factory raw) (lambda (send reject result restart)
+    (send root) (send (measure 10000 1000)) (restart)
+    (let* ([r (result)] [unit (car (ref (ref r 'execution) 'units))]
+           [readings (ref (car (ref (entry r) 'items)) 'readings)])
+      (assert (equal? "Q-1" (ref (car (ref unit 'rechecks)) 'source_document)))
+      (assert (equal? '("Q-1" "Q-2") (map (lambda (v) (ref v 'source_document)) readings)))
+      (assert (for-all (lambda (v) (equal? 3 (ref v 'source_revision))) readings))))))
+
 (mat closed-quality-contract-and-publication (factory business standard)
   (define strict (compile-factory (subst 0 50 source)))
   (define ex (assq 'execution (cdddr source)))

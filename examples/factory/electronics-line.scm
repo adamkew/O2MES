@@ -23,7 +23,7 @@
   (execution "-" "QC" "PLAN" "电压"
     (strategy "确认" "-" "confirmed" 180000)
     (standard "电压" "-" 1 "mV" 4950 5050 "DMM")
-    (applies "电压" "CTRL" "电压复核")
+    (applies "电压" "CTRL" "电压复核" "电测-A")
     (policy "复核" "-" "unavailable" "delay" 5000
       (alternative "resume" 0) (alternative "transfer" 5) (alternative "restart" 20)))
   (recipe "电测-A" "CTRL"

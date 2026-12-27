@@ -1,7 +1,7 @@
 (library (mes factory lineage)
   (export recall-blockers lineage-command unit-reasons unit-affected? impact-of)
   (import (chezscheme) (mes factory nonconformance) (mes factory model) (mes factory flow) (mes factory resources)
-          (mes factory pieces) (mes factory evidence) (only (mes factory inventory) expired?)
+          (mes factory pieces) (mes factory evidence) (mes factory inspection-source) (only (mes factory inventory) expired?)
           (only (mes factory operations) count-discrepancies)
           (only (mes metamodel) valid-id?))
 
@@ -188,7 +188,7 @@
     (define x (factory-execution f))
     (define spec (ops-item x 'standards (get x 'recheck)))
     (define pass (check-reading f s spec key rev value unit-name gauge actor))
-    (define record (row 'case_id id 'revision (get u 'revision) 'time_ms (get s 'time)
+    (define record (put (inspection-stamp #f spec) 'case_id id 'revision (get u 'revision) 'time_ms (get s 'time)
                         'characteristic key 'standard_version rev 'value value 'unit unit-name
                         'gauge gauge 'actor actor 'reference ref 'pass pass))
     (require! (not (exists (lambda (p) (assq 'vacant p)) (get u 'parts))) "存在空安装位，禁止复检放行")

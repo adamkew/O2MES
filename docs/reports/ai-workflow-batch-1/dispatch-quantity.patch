@@ -1,0 +1,12 @@
+--- injected/mes/factory/verification.sls
++++ candidate/mes/factory/verification.sls
+@@ -53,7 +53,8 @@
+                      [asset (find (lambda (x) (equal? (cadr x) (cadr link))) (list-tail instance 6))])
+                 (check (and asset (equal? (caddr asset) (list-ref e 4))) "单元设备与设计绑定不符" (cadr call)))))))
+       (factory-unit-calls f))
+-    (check (<= 0 (list-ref e 6) (list-ref op 5)) "派工超出工序容量")
++    (check (> (list-ref e 6) 0) "派工数量必须大于零")
++    (check (<= (list-ref e 6) (list-ref op 5)) "派工超出工序容量")
+     bind)
+ 
+   ;; Reconstruct each inspection from the journal, independently of the

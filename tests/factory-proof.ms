@@ -116,7 +116,10 @@
           (assert (ref r 'needs_program)))))))
 
 (mat one-tracked-subassembly-version-per-route (factory execution proof)
-  (define form (factory-datum f))
+  (define raw (factory-datum f))
+  (define x (assq 'execution (cdddr raw)))
+  (define copied (filter (lambda (s) (equal? (list-ref s 4) "SMT-C")) (rows 'applies (list-tail x 5))))
+  (define form (subst (append x (subst "SMT-D" "SMT-C" copied)) x raw))
   (define box (source-entry f 'recipe "BOX-C"))
   (define smt (source-entry f 'recipe "SMT-C"))
   (define (build version)

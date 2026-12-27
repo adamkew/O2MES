@@ -47,7 +47,7 @@ export function factoryProject(name,fields){
       (schedule "ERP"))
     (execution "-" ${inspector} ${lead} "缺陷数"
       (strategy "确认" "-" "confirmed" 300000)
-      (standard "缺陷数" "-" 1 "件" 0 0 ${gauge}) (applies "缺陷数" ${product} "终检")
+      (standard "缺陷数" "-" 1 "件" 0 0 ${gauge}) (applies "缺陷数" ${product} "终检" ${recipe})
       (policy "恢复" "-" "unavailable" "delay" 60000 (alternative "resume" 0) (alternative "restart" 1))))`
   const act=(i,what,args='')=>`(at ${i} "step-${i}" (for-run ${job} ${operation} "${what}" ${args}))`
   const scenario=`(scenario

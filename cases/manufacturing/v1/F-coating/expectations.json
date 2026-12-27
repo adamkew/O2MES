@@ -1,0 +1,852 @@
+{
+  "format": "o2mes-independent-oracles/1",
+  "case_id": "F",
+  "derivation": "hand-authored before checker; no runtime output or generator results used",
+  "baseline": {
+    "product_id": "F-White",
+    "quantity": 20,
+    "variant_count": 3,
+    "net_material_quantities": {
+      "F-resin": 30000,
+      "F-water": 45000,
+      "F-white-pigment": 15000,
+      "F-filler-material": 8000,
+      "F-additive": 2000,
+      "F-can": 20,
+      "F-lid": 20,
+      "F-label": 20
+    },
+    "auxiliary_material_quantities": {
+      "F-water": 1000,
+      "F-clean-water": 10000,
+      "F-sample-bottle": 1,
+      "F-filter-bag": 1
+    }
+  },
+  "variant_baselines": [
+    {
+      "product_id": "F-White",
+      "quantity": 20,
+      "net_material_quantities": {
+        "F-resin": 30000,
+        "F-water": 45000,
+        "F-white-pigment": 15000,
+        "F-filler-material": 8000,
+        "F-additive": 2000,
+        "F-can": 20,
+        "F-lid": 20,
+        "F-label": 20
+      },
+      "auxiliary_material_quantities": {
+        "F-water": 1000,
+        "F-clean-water": 10000,
+        "F-sample-bottle": 1,
+        "F-filter-bag": 1
+      }
+    },
+    {
+      "product_id": "F-Gray",
+      "quantity": 20,
+      "net_material_quantities": {
+        "F-resin": 30000,
+        "F-water": 45000,
+        "F-white-pigment": 14500,
+        "F-filler-material": 8000,
+        "F-additive": 2000,
+        "F-can": 20,
+        "F-lid": 20,
+        "F-label": 20,
+        "F-black-pigment": 500
+      },
+      "auxiliary_material_quantities": {
+        "F-water": 1000,
+        "F-clean-water": 10000,
+        "F-sample-bottle": 1,
+        "F-filter-bag": 1
+      }
+    },
+    {
+      "product_id": "F-Blue",
+      "quantity": 20,
+      "net_material_quantities": {
+        "F-resin": 30000,
+        "F-water": 45000,
+        "F-white-pigment": 12000,
+        "F-filler-material": 8000,
+        "F-additive": 2000,
+        "F-can": 20,
+        "F-lid": 20,
+        "F-label": 20,
+        "F-blue-pigment": 3000
+      },
+      "auxiliary_material_quantities": {
+        "F-water": 1000,
+        "F-clean-water": 10000,
+        "F-sample-bottle": 1,
+        "F-filter-bag": 1
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "F-expected-G00",
+      "scenario_id": "F-G00",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G00-assert-01",
+          "path": "receipt.accepted_good_quantity",
+          "operator": "eq",
+          "expected": 20,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G00-assert-02",
+          "path": "reconciliation.unresolved_quantity",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G00-assert-03",
+          "path": "genealogy.every_consumption_has_source",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G00-assert-04",
+          "path": "quality.all_current_required_evidence_present",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G00-assert-05",
+          "path": "authorization.independent_release_present",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G01",
+      "scenario_id": "F-G01",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G01-assert-01",
+          "path": "engineering.valid_without_orders",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G01-assert-02",
+          "path": "engineering.missing_reference_diagnostics",
+          "operator": "gte",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G01-assert-03",
+          "path": "engineering.diagnostic_points_to_edited_object",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G01-assert-04",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G02",
+      "scenario_id": "F-G02",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G02-assert-01",
+          "path": "planning.candidate_count",
+          "operator": "eq",
+          "expected": 2,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G02-assert-02",
+          "path": "planning.same_input_snapshot",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G02-assert-03",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G02-assert-04",
+          "path": "production.reservation_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G03",
+      "scenario_id": "F-G03",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G03-assert-01",
+          "path": "request.accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G03-assert-02",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G03-assert-03",
+          "path": "inventory.consumption_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G04",
+      "scenario_id": "F-G04",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G04-assert-01",
+          "path": "expired_qualification.start_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G04-assert-02",
+          "path": "resource.capacity_exceeded",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G04-assert-03",
+          "path": "production.unqualified_work_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G05",
+      "scenario_id": "F-G05",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G05-assert-01",
+          "path": "request.accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G05-assert-02",
+          "path": "quality.release_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G05-assert-03",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G06",
+      "scenario_id": "F-G06",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G06-assert-01",
+          "path": "duplicate.business_effect_count",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G06-assert-02",
+          "path": "failed_transaction.business_effect_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G06-assert-03",
+          "path": "failed_transaction.manufacturing_event_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G07",
+      "scenario_id": "F-G07",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G07-assert-01",
+          "path": "stale_evidence.accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G07-assert-02",
+          "path": "unapproved_extra_material.consumption_delta",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G07-assert-03",
+          "path": "quality.original_failure_retained",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G08",
+      "scenario_id": "F-G08",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G08-assert-01",
+          "path": "self_verification.accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G08-assert-02",
+          "path": "calibration.original_found_value",
+          "operator": "eq",
+          "expected": 105,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G08-assert-03",
+          "path": "calibration.suspect_devices_only",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G08-assert-04",
+          "path": "quality.all_suspects_automatically_rejected",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G09",
+      "scenario_id": "F-G09",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G09-assert-01",
+          "path": "recovery.business_effect_count",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G09-assert-02",
+          "path": "recovery.replayed_device_commands",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G09-assert-03",
+          "path": "recovery.original_request_resolved",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G10",
+      "scenario_id": "F-G10",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G10-assert-01",
+          "path": "history.resolved_engineering_revision",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G10-assert-02",
+          "path": "history.future_fact_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G10-assert-03",
+          "path": "history.complete_transaction_only",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G11",
+      "scenario_id": "F-G11",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G11-assert-01",
+          "path": "receipt.accepted_good_quantity",
+          "operator": "eq",
+          "expected": 19,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G11-assert-02",
+          "path": "reconciliation.shortage_quantity",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G11-assert-03",
+          "path": "order.full_close_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G11-assert-04",
+          "path": "receipt.external_ack_invented",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G12",
+      "scenario_id": "F-G12",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G12-assert-01",
+          "path": "access.aggregate_visible",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G12-assert-02",
+          "path": "access.unauthorized_detail_rows",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G12-assert-03",
+          "path": "analysis.original_evidence_required",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G12-assert-04",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G13",
+      "scenario_id": "F-G13",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G13-assert-01",
+          "path": "engineering.valid_product_variants",
+          "operator": "eq",
+          "expected": 3,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G13-assert-02",
+          "path": "engineering.broken_reference_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G13-assert-03",
+          "path": "engineering.missing_route_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-G14",
+      "scenario_id": "F-G14",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-G14-assert-01",
+          "path": "change.wip_revision_after_proposal",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G14-assert-02",
+          "path": "change.unapproved_migration_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G14-assert-03",
+          "path": "resource.faulted_tool_usable",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-G14-assert-04",
+          "path": "resource.independent_recovery_required",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-S01",
+      "scenario_id": "F-S01",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-S01-assert-01",
+          "path": "batch.dose_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S01-assert-02",
+          "path": "batch.automatic_formula_rewrite",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {
+        "dose_deviation_g": 1000,
+        "excess_over_tolerance_g": 900
+      }
+    },
+    {
+      "id": "F-expected-S02",
+      "scenario_id": "F-S02",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-S02-assert-01",
+          "path": "mass.reconciliation_difference_g",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S02-assert-02",
+          "path": "yield.good_mass_g",
+          "operator": "eq",
+          "expected": 100000,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S02-assert-03",
+          "path": "yield.actual_input_g",
+          "operator": "eq",
+          "expected": 101000,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {
+        "actual_input_g": 101000,
+        "accounted_output_g": 101000,
+        "difference_g": 0,
+        "yield_fraction": [
+          100,
+          101
+        ]
+      }
+    },
+    {
+      "id": "F-expected-S03",
+      "scenario_id": "F-S03",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-S03-assert-01",
+          "path": "batch.merge_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S03-assert-02",
+          "path": "production.mutation_count",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-S04",
+      "scenario_id": "F-S04",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-S04-assert-01",
+          "path": "genealogy.every_split_has_both_sources",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S04-assert-02",
+          "path": "mass.reconciliation_difference_g",
+          "operator": "eq",
+          "expected": 0,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {
+        "split_source_masses_g": [
+          [
+            12000,
+            28000
+          ],
+          [
+            18000,
+            42000
+          ]
+        ],
+        "total_g": 100000
+      }
+    },
+    {
+      "id": "F-expected-S05",
+      "scenario_id": "F-S05",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-S05-assert-01",
+          "path": "production.next_batch_start_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S05-assert-02",
+          "path": "cleaning.consumed_cleaner_g",
+          "operator": "eq",
+          "expected": 10000,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S05-assert-03",
+          "path": "cleaning.release_inferred",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-S06",
+      "scenario_id": "F-S06",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-S06-assert-01",
+          "path": "quality.old_sample_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S06-assert-02",
+          "path": "quality.new_sample_required",
+          "operator": "eq",
+          "expected": true,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {}
+    },
+    {
+      "id": "F-expected-S07",
+      "scenario_id": "F-S07",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-S07-assert-01",
+          "path": "receipt.overstated_quantity_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S07-assert-02",
+          "path": "mass.unaccounted_overstatement_g",
+          "operator": "eq",
+          "expected": 100,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {
+        "overstatement_g": 100,
+        "maximum_full_5kg_cans": 19,
+        "remaining_after_full_cans_g": 4900
+      }
+    },
+    {
+      "id": "F-expected-S08",
+      "scenario_id": "F-S08",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-S08-assert-01",
+          "path": "mass.reported_conversion_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S08-assert-02",
+          "path": "mass.correct_conversion_g",
+          "operator": "eq",
+          "expected": 1250,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {
+        "correct_mass_g": 1250,
+        "reported_shortfall_g": 250
+      }
+    },
+    {
+      "id": "F-expected-S09",
+      "scenario_id": "F-S09",
+      "status": "not-executed",
+      "authority": "independently-authored-reference-expectation",
+      "assertions": [
+        {
+          "id": "F-S09-assert-01",
+          "path": "resource.simultaneous_batches_accepted",
+          "operator": "eq",
+          "expected": false,
+          "evidence_required": true
+        },
+        {
+          "id": "F-S09-assert-02",
+          "path": "resource.maximum_concurrent_batches",
+          "operator": "eq",
+          "expected": 1,
+          "evidence_required": true
+        }
+      ],
+      "arithmetic": {
+        "requested_g": 200000,
+        "excess_g": 50000
+      }
+    }
+  ]
+}

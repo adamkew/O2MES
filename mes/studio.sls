@@ -6,7 +6,7 @@
           (mes derivation) (mes governance) (mes enterprise) (mes space-library) (mes unit-library) (mes metamodel) (mes representation) (mes protocol)
           (only (mes shadow run) shadow-catalog) (mes calendar) (mes projects) (mes workbench) (mes production)
           (mes shadow evidence) (mes shadow experiment)
-          (only (mes factory model) factory-schema factory?)
+          (only (mes factory model) factory-schema factory? factory-binding-notices)
           (mes factory standard-work) (mes studio-diagnostics)
           (only (mes factory service) factory-study))
 
@@ -19,10 +19,15 @@
                (let ([d (and (equal? (field project 'family) "factory")
                              (compile-diagnostic e (json:ref obj 'source #f)))])
                  (if d (json:extend-object (json-error (condition-message e)) [diagnostic d]) (raise e)))])
-      (project-compiled (require-family project
-        (if (hashtable-contains? obj 'model)
-            (project-compile-json (field project 'family) (field obj 'model))
-            (project-model (field obj 'source)))))))
+      (let* ([m (require-family project
+                  (if (hashtable-contains? obj 'model)
+                      (project-compile-json (field project 'family) (field obj 'model))
+                      (project-model (field obj 'source))))]
+             [result (project-compiled m)]
+             [notices (and (factory? m) (factory-binding-notices m))])
+        (if (pair? notices)
+            (json:extend-object result [warnings (binding-notices notices (json:ref obj 'source #f))])
+            result))))
 
   ;; For a what-if, advance exactly one delivery in the parsed scenario.
   ;; Preserve the original ordering among commands that now share t=0.
@@ -227,6 +232,8 @@
                   (json:extend-object (project-preview "" ":memory:" m (field (car cases) 'scenario) #f)
                     [derivation trace] [cases cases])))]
              [(equal? path "/api/rename") (rename-project! index project (parse-json body))]
+             [(equal? path "/api/draft/prepare") (prepare-draft! index project (parse-json body))]
+             [(equal? path "/api/draft/status") (draft-status index project (parse-json body))]
              [(equal? path "/api/draft") (save-draft! index project (parse-json body))]
              [(equal? path "/api/factory-study")
               (unless (equal? family "factory") (error 'studio "资源对比只适用于工厂项目"))

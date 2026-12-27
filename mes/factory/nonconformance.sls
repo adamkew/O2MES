@@ -3,7 +3,7 @@
 (library (mes factory nonconformance)
   (export review-case review-tasks review-open review-items case-specs review-graph review-repair!)
   (import (chezscheme) (mes factory model) (mes factory flow) (mes factory resources)
-          (mes factory evidence) (only (mes metamodel) valid-id?))
+          (mes factory evidence) (mes factory inspection-source) (only (mes metamodel) valid-id?))
 
   ;; A closed graph, shared by Studio, station tasks and the reducer.
   ;; Nodes are not free-form code. Edges are named manufacturing outcomes.
@@ -117,7 +117,7 @@
       (apply (lambda (key version value unit gauge)
                (define pass (check-reading f s spec key version value unit gauge actor))
                (require! (not (member gauge (busy-assets s))) "复检量具被占用" gauge)
-               (row 'id key 'revision version 'value value 'unit unit 'gauge gauge 'pass pass
+               (put (inspection-stamp #f spec) 'id key 'revision version 'value value 'unit unit 'gauge gauge 'pass pass
                     'lower (get spec 'lower) 'upper (get spec 'upper))) values))
     (require! (and task (equal? previous (get c 'prior)) (eqv? rev (get task 'revision)) (equal? repair (get task 'repair)))
               "审理节点、装配版本或最新凭据已变化，请刷新" id sn)

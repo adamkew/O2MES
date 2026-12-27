@@ -1,7 +1,41 @@
 (library (mes factory contract)
-  (export compile-execution resolve-control continuity-program)
+  (export compile-execution resolve-control continuity-program compile-inspection-scopes scope-selects?)
   (import (chezscheme) (mes metamodel) (mes ontology core)
           (mes factory data) (mes factory organization))
+
+  ;; Expand permissions once, outside the executable IR. A wildcard includes
+  ;; future same-part, same-step ordinary inspections; it is never a default.
+  (define (scope-selects? selector route)
+    (or (equal? selector "-") (equal? selector route)))
+  (define (compile-inspection-scopes form execution)
+    (define targets (make-hashtable equal-hash equal?))
+    (define permissions (make-hashtable equal-hash equal?))
+    (define (index! r)
+      (require! (not (equal? "-" (cadr r))) "工艺编号不能使用适用范围保留字 -")
+      (for-each (lambda (op)
+        (when (and (member (caddr op) '("first" "inspect" "test"))
+                   (not (assq 'continuity (list-tail op 8))))
+          (hashtable-update! targets (list (caddr r) (cadr op))
+                             (lambda (routes) (cons (cadr r) routes)) '()))) (cdddr r)))
+    (define (permit! scope i)
+      (define part (get scope 'part)) (define step (get scope 'step))
+      (define id (get scope 'standard)) (define selector (get scope 'recipe))
+      (define matches (filter (lambda (route) (scope-selects? selector route))
+                              (hashtable-ref targets (list part step) '())))
+      (define context (put scope 'code 'invalid-inspection-scope 'ordinal (+ i 1)))
+      (require! (pair? matches) "适用行未匹配到本产出的普通检验工序" context)
+      (for-each (lambda (route)
+        (let* ([key (list route step id)] [previous (hashtable-ref permissions key #f)])
+          (require! (not previous) "适用行重复或交叠"
+                    (put context 'priorOrdinal previous 'target route))
+          (hashtable-set! permissions key (+ i 1)))) matches))
+    (for-each index! (rows 'recipe (cdddr form)))
+    (when execution
+      (let ([xs (get execution 'scopes)]) (for-each permit! xs (iota (length xs)))))
+    (lambda (route step id) (hashtable-contains? permissions (list route step id))))
+
+  (define (effective-spec s)
+    (if (null? (get s 'files)) (remq (assq 'files s) s) s))
 
   ;; Resolve every definition, including ones not referenced by the current
   ;; route. The resulting values are shared by the IR and the interpreter.
@@ -15,7 +49,7 @@
       (require! (and (<= (get x 'lower) (get x 'upper))
                      (gauge-asset? named (get x 'gauge))
                      (not (equal? "-" (get x 'id)))) "无效检验规范或量具" (get x 'id))
-      (typed x "evidence"))
+      (typed (effective-spec x) "evidence"))
     (define (policy x)
       (let ([ids (map (lambda (a) (get a 'id)) (get x 'alternatives))])
         (let loop ([rest ids])
@@ -87,7 +121,7 @@
       (if (null? xs) '()
           (append (map (lambda (b) (pair-spec (car xs) b)) (cdr xs)) (loop (cdr xs))))))
 
-  (define (resolve-control x recipe step spec batch)
+  (define (resolve-control x recipe step spec batch permitted?)
     (define children (list-tail step 8))
     (define ref (assq 'control children))
     (define strategy (ops-item x 'strategies (cadr ref)))
@@ -106,8 +140,10 @@
             (append (map (lambda (r) (ops-item x 'standards (cadr r)))
                          (if plan (cddddr plan) '()))
                     ;; Scope is already provided by the batch specification.
-                    (map (lambda (r) (put r 'revision 1 'gauge (get standard 'gauge)
-                                          'type "-" 'path '())) batch))) '())))
+                    (map (lambda (r)
+                           (define files (get r 'files))
+                           (put (effective-spec r) 'revision (if (null? files) 1 (get (car files) 'specRevision))
+                                'gauge (get standard 'gauge) 'type "-" 'path '())) batch))) '())))
     (define (candidate? id)
       (or (not spec)
           (exists (lambda (c) (and (get c 'accepted) (equal? id (get c 'asset)))) (get spec 'candidates))))
@@ -127,10 +163,10 @@
             (require! (and (equal? (get standard 'gauge) (get (car specs) 'gauge))
                            (not (exists (lambda (x) (equal? id (get x 'id))) (cdr specs))))
                       "同一检验计划要求同一量测工位且特性不得重复" id)
-            (require! (or (assq 'recipe (car specs)) (exists (lambda (a) (and (equal? id (get a 'standard))
-                                                (equal? (caddr recipe) (get a 'part))
-                                                (equal? (cadr step) (get a 'step)))) (get x 'scopes)))
-                      (format "工艺 ~a 的 ~a 不适用检验规范 ~a" (cadr recipe) (cadr step) id)))
+            (require! (or (assq 'recipe (car specs)) (permitted? (cadr recipe) (cadr step) id))
+                      (format "工艺 ~a 的 ~a 不适用检验规范 ~a" (cadr recipe) (cadr step) id)
+                      (row 'code 'inspection-not-permitted 'recipe (cadr recipe) 'part (caddr recipe)
+                           'step (cadr step) 'standard id 'primary (eq? specs standards))))
           (loop (cdr specs)))))
     (fold-left (lambda (control key value) (if value (put control key value) control))
       (row 'strategy strategy 'standard standard 'policy policy

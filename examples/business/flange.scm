@@ -35,7 +35,7 @@
       (inspection-plan "sample" 3 "pool") (quality-rule "抽检升级策略") (control "直接" "孔径" "恢复")))
   (execution "-" "I" "L" "孔径"
     (strategy "接单" "-" "confirmed" 180000) (strategy "直接" "-" "direct" 180000)
-    (standard "孔径" "-" 1 "um" 9980 10020 "Q") (applies "孔径" "FLANGE" "终检")
+    (standard "孔径" "-" 1 "um" 9980 10020 "Q") (applies "孔径" "FLANGE" "终检" "A")
     (policy "恢复" "-" "unavailable" "delay" 5000 (alternative "resume" 0)))
   (operations "本地厂" "示例集团" "仓管"
     (area "生产区" "车间") (area "仓储区" "仓库")

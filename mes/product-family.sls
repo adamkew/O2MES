@@ -1,8 +1,9 @@
 ;; Offline product engineering. Resolve a closed table of local choices into
 ;; the existing recipe worksheet, native BOM and test scope. No order or WIP.
 (library (mes product-family)
-  (export configure-products)
+  (export configure-products product-projection product-cycle-projection)
   (import (chezscheme) (only (mes metamodel) valid-id?) (mes recipe-family)
+          (only (mes engineering-cycles) cycle-worksheet)
           (mes factory model) (only (mes factory evolution) audit-business-change!))
 
   (define (check ok message . args)
@@ -46,6 +47,17 @@
     (map resolve profiles))
 
   (define (configure-products f catalog prior next)
+    (let-values ([(candidate profiles worksheet) (product-projection f catalog prior next)])
+      candidate))
+
+  ;; Expose the checked profile bindings and native recipe worksheet to the
+  ;; offline engineering tools. Never infer them from a rendered factory.
+  (define (product-projection f catalog prior next)
+    (product-cycle-projection f catalog prior next #f))
+
+  ;; Apply the same reviewed cycle decisions to both sides. This cannot
+  ;; change the catalog scope, profile bindings or any other op field.
+  (define (product-cycle-projection f catalog prior next cycles)
     (check (and (form? catalog 'product-family 10) (= (length catalog) 10)
                 (equal? (cadr catalog) (factory-name f)) (valid-id? (caddr catalog))
                 (positive-version? (cadddr catalog))
@@ -68,8 +80,8 @@
                (cons* 'variant (car v) (cadr v) (cdr (lookup table (caddr v))))) (cddddr sheet)))
       (define before (variants prior))
       (define after (variants next))
-      (define (book rows)
-        `(recipe-families ,(factory-name f) (family ,id ,revision ,steps ,@rows)))
+      (define (book rows) `(recipe-families ,(factory-name f) (family ,id ,revision ,steps ,@rows)))
+      (define (with-cycles raw) (if cycles (cycle-worksheet raw cycles revision) raw))
       (define (variant rows sku) (find (lambda (v) (equal? sku (caddr v))) rows))
       (define (needs v)
         (define (resolve x)
@@ -123,13 +135,14 @@
                     (check (member (parameter (cdr profile) (cadr t)) (map cadr (cddr t)))
                            "组合引用未锁定的检验规范" step (car profile))) table))
       (define (binding v t)
-        (list 'applies (parameter (cdddr v) (cadr t)) (caddr v) (car t)))
+        (list 'applies (parameter (cdddr v) (cadr t)) (caddr v) (car t) (cadr v)))
       (define (mappings v)
         (map (lambda (t)
                (let* ([old (binding v t)] [new (binding (variant after (caddr v)) t)]
-                      [same-station (filter (lambda (x) (and (form? x 'applies 4) (equal? (cddr x) (cddr old))
+                      [same-station (filter (lambda (x) (and (form? x 'applies 5) (equal? (caddr x) (caddr old))
+                                                  (equal? (cadddr x) (cadddr old))
                                                   (member (cadr x) (map cadr (cddr t))))) (list-tail execution 5))])
-                 (check (equal? same-station (list old)) "主检适用范围缺失或重叠" old)
+                 (check (equal? same-station (list old)) "受管主检须有唯一精确许可，共享行请先拆分复核" old)
                  (cons old new))) (cdr tests)))
       (define (proposal base changes)
         (define (move x) (cond [(assoc x changes) => cdr] [else x]))
@@ -148,7 +161,8 @@
       (for-each test! (cdr tests))
       ;; Match every old operation, not just the parameter sites. No
       ;; partial write if even the final BOM or scope is stale.
-      (let* ([base (family-base f (book before))]
-             [candidate (build-families (proposal base (apply append (map mappings before))) (book after))])
+      (let* ([base (family-base f (with-cycles (book before)))]
+             [worksheet (book after)]
+             [candidate (build-families (proposal base (apply append (map mappings before))) (with-cycles worksheet))])
         (audit-business-change! f candidate)
-        candidate)) (cddddr catalog))))
+        (values candidate table worksheet))) (cddddr catalog))))

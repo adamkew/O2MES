@@ -1,0 +1,13 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Independently authored acceptance expectations",
+  "type":"object",
+  "required":["format","case_id","derivation","baseline","variant_baselines","scenarios"],
+  "properties":{
+    "format":{"const":"o2mes-independent-oracles/1"},
+    "scenarios":{"type":"array","minItems":1,"items":{"type":"object","required":["id","scenario_id","status","assertions","arithmetic"],"properties":{
+      "status":{"const":"not-executed"},
+      "assertions":{"type":"array","minItems":1,"items":{"type":"object","required":["id","path","operator","expected","evidence_required"],"properties":{"operator":{"enum":["eq","gte"]},"evidence_required":{"const":true}}}}
+    }}}
+  }
+}

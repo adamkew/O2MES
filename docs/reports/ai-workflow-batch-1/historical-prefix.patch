@@ -1,0 +1,25 @@
+--- injected/web/workbench-model.js
++++ candidate/web/workbench-model.js
+@@ -103,10 +103,19 @@
+     receipts:(flow.receipts||[]).filter(x=>inLot(x.source)),closures:flow.reconciliations||[]}
+ }
+ 
++// Compare JSON event records by value, independent of object key order.
++function sameEventValue(a,b){
++  if(a===b)return true
++  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false
++  const keys=Object.keys(a)
++  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameEventValue(a[k],b[k]))
++}
++
+ // A shortened scenario can trigger later automatic callbacks. Reject rather than
+ // presenting those callbacks or the full run as facts at the requested time.
+ export function matchesPrefix(run,trial,at){
+-  if(!trial.ok||trial.source!==run.source||trial.status.time_ms>at)return false
+-  const expected=run.events.filter(e=>e.time_ms<=at)
+-  return trial.status.seq===(expected.at(-1)?.seq??0)
++  if(!trial.ok||trial.source!==run.source||!(trial.status?.time_ms<=at))return false
++  const expected=run.events.filter(e=>e.time_ms<=at),actual=trial.events
++  return trial.status.seq===(expected.at(-1)?.seq??0)&&Array.isArray(actual)&&
++    actual.length===expected.length&&expected.every((e,i)=>sameEventValue(e,actual[i]))
+ }

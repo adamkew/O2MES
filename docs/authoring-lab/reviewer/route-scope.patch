@@ -1,0 +1,156 @@
+--- a/metamodels/factory.scm
++++ b/metamodels/factory.scm
+@@ -1,4 +1,4 @@
+ ;; One language for the factory, its operations and execution contracts.
+-(metamodel factory 27
++(metamodel factory 28
+   (entity factory "制造工厂"
+     (field name "工厂" id)
+@@ -629,5 +629,5 @@
+     (contains strategies strategy 1 *)
+     (contains standards standard 1 *)
+-    (contains scopes applies 1 *)
++    (contains scopes applies 0 *)
+     (contains calibrations calibration 0 *)
+     (contains policies policy 1 *)
+@@ -661,5 +661,6 @@
+     (field standard "特性" (ref standard))
+     (field part "物料" (ref part))
+-    (field step "工序" text))
++    (field step "工序" text)
++    (field recipe "工艺（- 表示该产出所有同名检验）" (ref recipe "-")))
+   (entity calibration "量具有效期"
+     (field gauge "量具" (ref asset))
+--- a/mes/factory/manifest.sls
++++ b/mes/factory/manifest.sls
+@@ -8,5 +8,5 @@
+   ;; ontology versions. Bump the affected contract when its semantics change.
+   (define rules "factory-rules/28")
+-  (define compiler "factory-compiler/32")
++  (define compiler "factory-compiler/route-scope-probe")
+   (define runtime "factory-runtime/33")
+
+--- a/mes/factory/contract.sls
++++ b/mes/factory/contract.sls
+@@ -6,4 +6,23 @@
+   ;; Resolve every definition, including ones not referenced by the current
+   ;; route. The resulting values are shared by the IR and the interpreter.
++  (define (check-scopes! x form)
++    (define targets (make-hashtable equal-hash equal?))
++    (define seen (make-hashtable equal-hash equal?))
++    (for-each (lambda (r)
++      (for-each (lambda (op)
++        (when (and (member (caddr op) '("first" "inspect" "test"))
++                   (not (assq 'continuity (list-tail op 8))))
++          (hashtable-update! targets (list (caddr r) (cadr op))
++            (lambda (ids) (cons (cadr r) ids)) '()))) (cdddr r))) (rows 'recipe (cdddr form)))
++    (for-each (lambda (scope)
++      (define site (list (get scope 'part) (get scope 'step)))
++      (define selector (get scope 'recipe))
++      (define routes (hashtable-ref targets site '()))
++      (define matches (if (equal? selector "-") routes (filter (lambda (r) (equal? r selector)) routes)))
++      (require! (pair? matches) "适用行未匹配到本产出的普通检验工序" scope)
++      (for-each (lambda (id)
++        (define key (list (get scope 'standard) id site))
++        (require! (not (hashtable-contains? seen key)) "适用行重复或交叠" key)
++        (hashtable-set! seen key #t)) matches)) (get x 'scopes)))
+   (define (compile-execution kb form named)
+     (define source (assq 'execution (cdddr form)))
+@@ -28,4 +47,5 @@
+
+         (let ([x (project-entity factory-schema source)])
++          (check-scopes! x form)
+           (let loop ([xs (get x 'calibrations)])
+             (unless (null? xs)
+@@ -130,5 +150,7 @@
+             (require! (or (assq 'recipe (car specs)) (exists (lambda (a) (and (equal? id (get a 'standard))
+                                                 (equal? (caddr recipe) (get a 'part))
+-                                                (equal? (cadr step) (get a 'step)))) (get x 'scopes)))
++                                                (equal? (cadr step) (get a 'step))
++                                                (or (equal? "-" (get a 'recipe))
++                                                    (equal? (cadr recipe) (get a 'recipe))))) (get x 'scopes)))
+                       (format "工艺 ~a 的 ~a 不适用检验规范 ~a" (cadr recipe) (cadr step) id)))
+           (loop (cdr specs)))))
+--- a/mes/factory/assurance-definition.sls
++++ b/mes/factory/assurance-definition.sls
+@@ -40,5 +40,6 @@
+                        (exists (lambda (a) (and (equal? (cadr a) (get p 'characteristic))
+                                                 (equal? (caddr a) (caddr (named 'recipe (get p 'recipe))))
+-                                                (equal? (cadddr a) (get p 'step))))
++                                                (equal? (cadddr a) (get p 'step))
++                                                (or (equal? (list-ref a 4) "-") (equal? (list-ref a 4) (get p 'recipe)))))
+                                (rows 'applies (list-tail execution 5))))
+                   "SPC 个体值图须绑定单件受控实测、单位及经过验证的对称三西格玛控制限" (get p 'id)))
+--- a/mes/factory/model.sls
++++ b/mes/factory/model.sls
+@@ -1057,5 +1057,6 @@
+                   (let* ([recipe (recipe-of f (get plan 'recipe))]
+                          [op (lookup (recipe-steps recipe) operation-name (get plan 'step))])
+-                    (require! (ops-find (operation-contract op) 'standards 'id (get plan 'characteristic))
++                    (require! (equal? (ops-item execution 'standards (get plan 'characteristic))
++                                      (ops-find (operation-contract op) 'standards 'id (get plan 'characteristic)))
+                               "SPC 特性未绑定到工序实测规范"
+                               (get plan 'id) (recipe-id recipe) (operation-name op) (get plan 'characteristic))))
+--- a/mes/engineering-query.sls
++++ b/mes/engineering-query.sls
+@@ -123,5 +123,6 @@
+                        (for-all (lambda (s) (assq 'recipe s)) (list-tail checks (length ids))))
+             (error 'engineering-query "原生检验引用与链接结果不一致" (key e)))))
+-      (add! matches (list (get e 'part) (get e 'op)) (key e))
++      (when (and c (member (get e 'kind) '("first" "inspect" "test")) (not (assq 'continuity c)))
++        (add! matches (list (get e 'part) (get e 'op)) (key e)))
+       (for-each (lambda (s i)
+         (define id (get s 'id))
+@@ -141,5 +142,8 @@
+       (let ([xs (rows 'applies (list-tail x 5))])
+         (for-each (lambda (s i)
+-          (add! scopes (cadr s) (row 'native s 'ordinal (+ i 1) 'matches (ordered matches (cddr s)))))
++          (define routes (ordered matches (list (caddr s) (cadddr s))))
++          (define selected (list-ref s 4))
++          (add! scopes (cadr s) (row 'native s 'ordinal (+ i 1) 'matches
++            (filter (lambda (r) (or (equal? selected "-") (equal? selected (car r)))) routes))))
+           xs (iota (length xs)))))
+     (make-references definitions scopes uses other (and x (list-ref x 4))))
+@@ -176,5 +180,7 @@
+       (define id (if (eq? kind 'standards) k (car k)))
+       (define (mark u)
+-        (when (or (eq? kind 'standards) (equal? (cdr k) (list (get u 'part) (get u 'op))))
++        (when (or (eq? kind 'standards)
++                  (and (equal? (cadr k) (get u 'part)) (equal? (caddr k) (get u 'op))
++                       (or (equal? (cadddr k) "-") (equal? (cadddr k) (get u 'recipe)))))
+           (hashtable-set! sites (key u) #t)))
+       (for-each mark (hashtable-ref (references-uses refs) id '()))
+--- a/mes/engineering-conformance.sls
++++ b/mes/engineering-conformance.sls
+@@ -203,5 +203,6 @@
+     (guard (ex [(and (who-condition? ex) (eq? (condition-who ex) 'factory))
+                 (list 'rejected (condition-message ex) (condition-irritants ex))])
+-      (audit-business-change! before after) 'checked))
++      (audit-business-change! before after)
++      (unless (eq? before after) (audit-business-change! after after)) 'checked))
+   (define (engineering-conformance original proposed plan)
+     (let* ([a (make-engineering-view original)] [b (make-engineering-view proposed)])
+--- a/mes/product-family.sls
++++ b/mes/product-family.sls
+@@ -136,9 +136,10 @@
+                            "组合引用未锁定的检验规范" step (car profile))) table))
+       (define (binding v t)
+-        (list 'applies (parameter (cdddr v) (cadr t)) (caddr v) (car t)))
++        (list 'applies (parameter (cdddr v) (cadr t)) (caddr v) (car t) (cadr v)))
+       (define (mappings v)
+         (map (lambda (t)
+                (let* ([old (binding v t)] [new (binding (variant after (caddr v)) t)]
+-                      [same-station (filter (lambda (x) (and (form? x 'applies 4) (equal? (cddr x) (cddr old))
++                      [same-station (filter (lambda (x) (and (form? x 'applies 5) (equal? (caddr x) (caddr old))
++                                                  (equal? (cadddr x) (cadddr old))
+                                                   (member (cadr x) (map cadr (cddr t))))) (list-tail execution 5))])
+                  (check (equal? same-station (list old)) "主检适用范围缺失或重叠" old)
+--- a/mes/engineering-origin.sls
++++ b/mes/engineering-origin.sls
+@@ -53,5 +53,5 @@
+       [(applies)
+        (let* ([info (query-standard q expected)]
+-              [hits (filter (lambda (s) (equal? (get s 'native) `(applies ,expected ,sku ,(cadr target))))
++              [hits (filter (lambda (s) (equal? (get s 'native) `(applies ,expected ,sku ,(cadr target) ,route)))
+                             (get info 'scopes))])
+          (check (= 1 (length hits)) "受管适用行不存在或不唯一" route target)

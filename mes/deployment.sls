@@ -7,7 +7,7 @@
           (mes metamodel) (mes model) (mes domain) (mes engine) (mes journal)
           (mes protocol) (mes representation) (mes analysis) (mes workbench) (mes production)
           (only (mes factory model) factory? get stocks parts part-id part-bin part-unit
-                factory-operations factory-execution factory-apps place-path)
+                factory-operations factory-controlled? operation-specifications factory-apps place-path)
           (mes forecast) (mes factory enterprise-standard) (mes factory evolution) (mes factory rollout) (mes factory manifest) (only (mes factory operations) operations-settled? location-of)
           (only (mes factory runtime) restore-factory)
           (only (mes factory resources) watchdog-boundary)
@@ -29,15 +29,25 @@
             (equal? (place-path prior bin) (place-path model bin)))))
     ;; Controlled inspections reference a versioned standard. Direct
     ;; measurements reference a specification on the operations model.
+    (define stations (make-hashtable equal-hash equal?))
     (define (same-used-spec? reading)
-      (define controlled? (assq 'characteristic reading))
+      (define controlled? (and (assq 'characteristic reading) #t))
+      (define key (list (get reading 'recipe) (get reading 'step)))
       (define id (get reading (if controlled? 'characteristic 'spec)))
-      (define (specs f)
-        (let ([source (if controlled? (factory-execution f) (factory-operations f))])
-          (if source (get source (if controlled? 'standards 'specifications)) '())))
-      (exists (lambda (spec)
-                (and (equal? id (get spec 'id)) (member spec (specs model))))
-              (specs prior)))
+      ;; Compare the two actual station bindings once, not a global name
+      ;; lookup or a fresh copy of the entire plan for every piece/point.
+      (define (unchanged)
+        (define candidates (make-hashtable string-hash string=?))
+        (define kept (make-hashtable string-hash string=?))
+        (for-each (lambda (s) (hashtable-set! candidates (get s 'id) s))
+                  (apply operation-specifications model key))
+        (for-each (lambda (s)
+                    (let ([id (get s 'id)])
+                      (when (equal? s (hashtable-ref candidates id #f)) (hashtable-set! kept id #t))))
+                  (apply operation-specifications prior key))
+        (hashtable-set! stations key kept) kept)
+      (and (eq? controlled? (factory-controlled? prior)) (eq? controlled? (factory-controlled? model))
+           (hashtable-contains? (or (hashtable-ref stations key #f) (unchanged)) id)))
     (and (equal? (stocks prior) (stocks model))
          (equal? (map material (parts prior)) (map material (parts model)))
          (for-all same-stock-location? (get state 'stock))
@@ -146,7 +156,9 @@
     (define (semantics model windows)
       (if factory-mode?
           (let ([package (factory-package model)])
-            (when windows (json:set! package 'timeline (window-info windows)))
+            (when windows
+              (json:set! package 'timeline (window-info windows))
+              (json:set! package 'inspectionApprovals (apply append (map window-approvals windows))))
             (render-json package))
           (string-append "o2mes/1 " (render-json (schema-info manufacturing)))))
     (define (check-semantics! model windows recorded revision carried)
@@ -205,8 +217,8 @@
                                  (if (= revision 1) '()
                                      (or (deployment-windows active)
                                          (list (list (current) 0 (deployment-model active)))))])
-                            (for-each (lambda (window) (audit-business-change! (caddr window) model)) previous)
-                            (audit-business-change! model model)
+                            ;; seal-windows! audits every protected window and the candidate
+                            ;; itself before sealing the exact decisions it used.
                             (when (and (positive? carried)
                                        (not (timing-compatible? (deployment-model active) model)))
                               (audit-structural-change! (deployment-model active) model db previous))
@@ -225,7 +237,14 @@
                         (equal? title (cadr (project-datum model)))
                         (eqv? version (caddr (project-datum model))))
              (error 'studio "发布记录与模型不一致"))
-           (list model script name schema (json:ref (parse-json report) 'carried_through_seq 'null)))]
+           (let ([evidence (parse-json report)])
+             (when factory-mode?
+               (let ([approved (json:ref (parse-json schema) 'inspectionApprovals #f)])
+                 (unless (and (list? approved)
+                              (equal? (render-json (filter (lambda (p) (eqv? revision (json:ref p 'toRevision #f))) approved))
+                                      (render-json (json:ref evidence 'inspectionApprovals #f))))
+                   (error 'studio "发布记录的检验替代依据不一致"))))
+             (list model script name schema (json:ref evidence 'carried_through_seq 'null))))]
         [,_ (error 'studio "找不到发布版本")]))
     (define (latest)
       (vector-ref (car (transaction index (execute "SELECT coalesce(max(revision),0) FROM releases"))) 0))
@@ -238,7 +257,9 @@
       (let* ([carried (if (null? carry) 0 (get (engine-state (deployment-engine active)) 'seq))]
              [next (open revision model script name #f carried open-journal carry)])
         (guard (e [else (close-journal! (deployment-db next)) (raise e)])
-          (when factory-mode? (json:set! evidence 'carried_through_seq carried))
+          (when factory-mode?
+            (json:set! evidence 'carried_through_seq carried)
+            (json:set! evidence 'inspectionApprovals (window-approvals (car (deployment-windows next)))))
           (let ([recorded (semantics model (deployment-windows next))]
                 [source (project-source model)] [report (render-json evidence)])
             (commit! name

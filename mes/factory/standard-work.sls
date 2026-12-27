@@ -3,17 +3,23 @@
 (library (mes factory standard-work)
   (export standard-index trial-standard trial-upgrade trial-action trial-protocol trial-review trial-application)
   (import (chezscheme) (swish json) (mes representation) (mes workbench)
-          (only (mes projects) field) (mes factory model)
+          (only (mes projects) field) (mes factory model) (mes factory inspection-source)
           (mes factory nonconformance) (mes factory business) (mes factory rollout) (only (mes factory evolution) audit-business-change!))
 
   (define (factory project)
     (require! (equal? (field project 'family) "factory") "工序标准只适用于工厂项目")
     (project-model (field project 'source)))
+  (define (definition-json key)
+    (json:make-object [entity (symbol->string (car key))] [id (cadr key)]))
+  (define (definition-links form)
+    (json:extend-object (definition-json (definition-key form))
+      [dependsOn (map definition-json (definition-dependencies form))]))
   (define (describe pkg)
     (define (forms kind)
       (map (lambda (x) (instance->json factory-schema x)) (rows kind (get pkg 'forms))))
     (json:make-object [id (get pkg 'id)] [digest (get pkg 'digest)] [name (cadr (get pkg 'binding))]
       [supersedes (get pkg 'supersedes)]
+      [definitions (map definition-links (get pkg 'forms))]
       [kind (if (eq? 'quality-rule (car (get pkg 'binding))) "quality" "operation")]
       [rules (forms 'define-rule)] [qualityRules (forms 'define-quality-rule)]
       [actions (forms 'define-operation)] [applications (forms 'define-application)]))
@@ -21,6 +27,27 @@
     (define active (and (pair? release) (car release)))
     (define f (if active (project-model (field active 'source)) (factory project)))
     (define source (factory-datum f))
+    (define catalog (standard-catalog))
+    (define entries (factory-ir f))
+    (define (impact next)
+      (define prev (get next 'supersedes))
+      (define (site pair) (json:make-object [recipe (car pair)] [step (cadr pair)]))
+      (define (added p)
+        (define (use triple)
+          (json:make-object [command (car triple)] [role (cadr triple)] [policy (caddr triple)]))
+        (json:make-object [id (get p 'id)] [type (get p 'type)] [uses (map use (get p 'uses))]))
+      (define (inputs x)
+        (json:make-object [action (get x 'action)] [fromRevision (get x 'fromRevision)] [toRevision (get x 'toRevision)]
+          [prefixPreserved (get x 'prefixPreserved)]
+          [addedInputs (and (get x 'addedInputs) (map added (get x 'addedInputs)))]))
+      (and prev (exists (lambda (b) (equal? prev (field b 'id))) bindings)
+           (let* ([old (find (lambda (p) (equal? (get p 'id) prev)) catalog)]
+                  [report (standard-upgrade-impact f old next)])
+             (json:make-object [from prev] [to (get next 'id)] [sourceMatches (get report 'sourceMatches)]
+               [sites (map site (get report 'sites))] [shared (map site (get report 'shared))]
+               [inputs (map inputs (get report 'inputs))]
+               [changed (map definition-json (get report 'changed))] [added (map definition-json (get report 'added))]
+               [conflicts (map definition-json (get report 'conflicts))]))))
     ;; Two sites may use the same guard name with different limits. Show
     ;; the resolved predicates and actual gauge limits, not only their IDs.
     (define (condition rule)
@@ -28,9 +55,12 @@
         (json:make-object [fact (get x 'fact)] [compare (get x 'compare)] [value (get x 'value)]))
       (json:make-object [id (get rule 'id)] [mode (get rule 'mode)] [tests (map test (get rule 'tests))]
                         [dependencies (get rule 'dependencies)]))
-    (define (check spec)
-      (json:make-object [id (get spec 'id)] [revision (get spec 'revision)] [gauge (get spec 'gauge)]
-                        [lower (get spec 'lower)] [upper (get spec 'upper)] [unit (get spec 'unit)]))
+    (define (checks c)
+      (map (lambda (spec)
+             (let ([out (json:make-object [id (get spec 'id)] [revision (get spec 'revision)] [gauge (get spec 'gauge)]
+                          [lower (get spec 'lower)] [upper (get spec 'upper)] [unit (get spec 'unit)])])
+               (for-each (lambda (p) (json:set! out (car p) (cdr p))) (inspection-stamp c spec)) out))
+           (get c 'standards)))
     (define (panel edge)
       (json:make-object [id (get edge 'id)] [label (get edge 'label)] [instruction (get edge 'instruction)]
         [guards (get (get edge 'guard) 'roots)] [conditions (map condition (get (get edge 'guard) 'rules))]
@@ -59,16 +89,29 @@
             [eligible (map asset-id (filter (lambda (a) (exists (lambda (pool) (asset-eligible? op a pool))
                                                                  (operation-needs op))) (assets f)))]
             [panels (if app (map panel (get app 'transitions)) '())]
-            [sample (and (not app) (get c 'count))] [checks (map check (get c 'standards))]
+            [sample (and (not app) (get c 'count))] [checks (checks c)]
             [materials (materials entry ops)]))))
+    ;; Only a fully verified station pin attributes an expanded definition
+    ;; to a package. This is current use, not the author's import history.
+    (define bindings (filter values (map binding entries)))
+    (define bound (filter (lambda (p)
+                            (exists (lambda (b) (and (field b 'approved) (equal? (get p 'id) (field b 'id))))
+                                    bindings)) catalog))
+    (define (project-definition x)
+      (define key (definition-key x))
+      (define (supplies? pkg) (exists (lambda (form) (equal? key (definition-key form))) (get pkg 'forms)))
+      (and key (json:extend-object (definition-links x)
+                 [boundPackages (map (lambda (p) (get p 'id)) (filter supplies? bound))])))
     (define (protocol x)
-      (json:make-object [id (get x 'id)] [name (get x 'name)] [kind (get x 'kind)] [contract (get x 'contract)]))
+      (json:make-object [id (get x 'id)] [name (get x 'name)] [kind (get x 'kind)] [contract (get x 'contract)]
+        [entity (symbol->string (get x 'key))] [parent (symbol->string (get x 'parent))]
+        [parameters (map symbol->string (get x 'parameters))]))
     (define (protocol-binding entry)
       (define c (and (assq 'control entry) (get entry 'control)))
       (define (pin k) (and c (assq k c) (get c k)))
       (let* ([kit (pin 'kitStandard)] [p (or kit (pin 'firstStandard))])
         (and p (json:make-object [id (get p 'id)] [part (get entry 'part)] [step (get entry 'op)]
-          [recipe (get entry 'recipe)] [checks (map check (get c 'standards))]
+          [recipe (get entry 'recipe)] [checks (checks c)]
           [point (and kit (get kit 'point))] [exchange (and kit (get kit 'exchange))]
           [inspector (get c 'inspector)] [planner (get c 'planner)]))))
     (define (stage n)
@@ -76,7 +119,8 @@
         [routes (map (lambda (e) (json:make-object [on (get e 'on)] [to (get e 'to)])) (get n 'routes))]))
     (define (capability x)
       (json:make-object [command (get x 'command)] [from (get x 'from)] [to (get x 'to)]
-                        [types (get x 'types)] [observed (get x 'observed)]))
+                        [types (get x 'types)] [roles (get x 'roles)] [policies (get x 'policies)]
+                        [observed (get x 'observed)]))
     (json:make-object [ok #t] [generation (and (not active) (field project 'generation))]
       [revision (and active (field active 'revision))] [name (field project 'name)]
       [site (and (factory-operations f) (get (factory-operations f) 'id))]
@@ -89,9 +133,11 @@
       [caseStandard (and (case-policy f) (instance->json factory-schema
                       (assq 'case-standard (list-tail (assq 'execution (cdddr source)) 5))))]
       [protocols (map protocol (protocol-catalog))]
-      [protocolBindings (filter values (map protocol-binding (factory-ir f)))]
+      [protocolBindings (filter values (map protocol-binding entries))]
+      [projectDefinitions (and (not active) (filter values (map project-definition (cdddr source))))]
+      [upgradeImpacts (and (not active) (filter values (map impact catalog)))]
       [capabilities (map capability (capability-signatures))]
-      [packages (map describe (standard-catalog))] [bindings (filter values (map binding (factory-ir f)))]))
+      [packages (map describe catalog)] [bindings bindings]))
 
   ;; Only one application definition is replaceable. The site's standard
   ;; pins, operation bodies, personnel and quality contracts are not inputs.
@@ -275,7 +321,16 @@
     (define route (item (field m 'recipes) (field request 'recipe) "找不到工艺"))
     (define step (item (field route 'steps) (field request 'step) "找不到工序"))
     (define (absent? form)
-      (not (exists (lambda (x) (and (eq? (car form) (car x)) (equal? (cadr form) (cadr x)))) (cdddr source))))
+      (let* ([key (definition-key form)]
+             [prior (find (lambda (x) (equal? key (definition-key x))) (cdddr source))])
+        (when (or (and prior (not (equal? prior form)))
+                  (and (eq? (car form) 'define-rule) (exists (lambda (x) (equal? (field x 'id) (cadr form))) local)))
+          (error 'factory (format "标准 ~a 与工程中的 ~a ~a 冲突，请核对定义来源或整包升级"
+                                  (get pkg 'id) (car form) (cadr form))
+                 (row 'code 'standard-name-conflict 'packages (list (get pkg 'id)) 'local #t
+                      'entity (symbol->string (car form)) 'definition (cadr form)
+                      'recipe (field request 'recipe) 'step (field request 'step))))
+        (not prior)))
     (require! (eqv? (field request 'expected) (field project 'generation)) "草稿已更新，请重新核对工序")
     (require! (and pkg (equal? (get pkg 'digest) (field site 'digest))) "未知标准或目录版本已变化")
     (let* ([b (get pkg 'binding)] [quality? (eq? (car b) 'quality-rule)]

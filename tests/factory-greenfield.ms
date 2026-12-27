@@ -34,7 +34,7 @@
            (inspection-plan "sample" 2 "pool") (control "自动" "净重" "留机")))
        (execution "-" "WEIGH" "STORE" "净重"
          (strategy "人工" "-" "confirmed" 60000) (strategy "自动" "-" "direct" 60000)
-         (standard "净重" "-" 2 "mg" 19900 20100 "BALANCE") (applies "净重" "BAG" "复称")
+         (standard "净重" "-" 2 "mg" 19900 20100 "BALANCE") (applies "净重" "BAG" "复称" "双色")
          (policy "留机" "-" "unavailable" "delay" 2000 (alternative "resume" 0)))
        (operations "砂料站" "新材" "收发" (area "称量" "灌装间") (area "周转" "周转库")
          (physical "料斗" "HOPPER" "H-10") (physical "天平" "BALANCE" "B-10")
@@ -73,7 +73,7 @@
            (inspection-plan "all" 1 "fixed") (control "直测" "焦距" "重启")))
        (execution "-" "LAB" "ENGINEER" "焦距"
          (strategy "确认" "-" "confirmed" 10000) (strategy "直测" "-" "direct" 10000)
-         (standard "焦距" "-" 1 "um" 7900 8100 "METER") (applies "焦距" "PROBE" "光测")
+         (standard "焦距" "-" 1 "um" 7900 8100 "METER") (applies "焦距" "PROBE" "光测" "调焦")
          (policy "重启" "-" "unavailable" "delay" 500 (alternative "resume" 0)))
        (operations "光学站" "仪器" "器件管理" (area "装调区" "暗室") (area "料区" "器件库")
          (physical "工作台" "BENCH" "OB-31") (physical "测试仪" "METER" "OM-16")

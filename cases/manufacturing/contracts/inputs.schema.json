@@ -1,0 +1,14 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"External fixture inputs, never execution facts",
+  "type":"object",
+  "required":["format","case_id","initial_state","deliveries","demands","measurement_sources","auxiliary_materials","process_inputs","variant_profiles","scenarios"],
+  "properties":{
+    "format":{"const":"o2mes-reference-inputs/1"},
+    "case_id":{"enum":["A","B","C","D","E","F"]},
+    "initial_state":{"const":{"time_s":0,"inventory":[],"wip":[],"orders":[],"reservations":[],"manufacturing_events":[]}},
+    "deliveries":{"type":"array","minItems":1,"items":{"type":"object","required":["id","item_ref","quantity","unit","external_lot","receipt_intent"],"properties":{"quantity":{"type":"integer","minimum":1},"receipt_intent":{"const":"receive-as-quarantine"}}}},
+    "demands":{"type":"array","minItems":1,"items":{"type":"object","required":["id","product_ref","quantity","unit","due_s"]}},
+    "scenarios":{"type":"array","minItems":1,"items":{"type":"object","required":["id","constraint_refs","inputs","oracle_id","staging_contract","execution_status"],"properties":{"execution_status":{"const":"not-run"},"baseline":{"const":"clean"}}}}
+  }
+}

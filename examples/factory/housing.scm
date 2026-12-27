@@ -21,7 +21,7 @@
   (execution "-" "QC-01" "PLAN-01" "缸孔直径"
     (strategy "工位确认" "-" "confirmed" 180000)
     (standard "缸孔直径" "-" 1 "nm" 40000000 40025000 "QA-01")
-    (applies "缸孔直径" "SGH-450" "终检复核")
+    (applies "缸孔直径" "SGH-450" "终检复核" "壳体-A")
     (policy "异常复核" "-" "unavailable" "delay" 5000
       (alternative "resume" 0) (alternative "transfer" 5) (alternative "restart" 20)))
   (recipe "壳体-A" "SGH-450"

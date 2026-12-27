@@ -1,18 +1,19 @@
 (library (mes factory model)
-  (export factory? factory-schema factory-unit-calls compose-units workflow-target-tail operation-unit operation-device operation-hooks operation-identity operation-feeds operation-selection operation-program operation-handoff charged-per feed-timing lot-labels lot-uid compile-factory read-factory factory-datum factory-name factory-version
+  (export factory? factory-schema factory-unit-calls compose-units workflow-target-tail operation-unit operation-device device-dispatch-capable? operation-hooks operation-identity operation-feeds operation-selection operation-program operation-handoff charged-per feed-timing lot-labels lot-uid compile-factory read-factory factory-datum factory-name factory-version factory-binding-notices
           source-entry factory-operational? factory-controlled? fulfillment-policy assurance-policy asset-certificates operation-specifications
           factory-operations factory-execution factory-apps app-components component-ref case-policy operation-control operation-kit operation-first operation-outside ops-item ops-find
           qualifications-at specifications-for factory-ontology factory-ir factory-knowledge operation-semantic asset-eligible?
           factory-lanes places place-path parts part-id part-label part-unit part-kind part-bin part-lot part-bom part-yield carrier-size separation-sites product operation-product
           stocks substitutions recipes recipe-id recipe-part recipe-ops recipe-of defaults
           operation-name operation-kind operation-machine-pool operation-worker-pool operation-setup operation-cycle operation-capacity
+          cycle-basis batch-differences shared-crew?
           operation-batch operation-choice-policy operation-entry-source operation-release operation-visit operation-limits operation-dedications
           operation-back operation-limit operation-needs operation-consume-at operation-split-policy operation-branches operation-parallel operation-feature asset-has-pool? assets asset-id asset-pool asset-place
           asset-kind asset-calendar asset-overrides asset-of pool-kind unit-serial external-lot? require! get put row rows total)
-  (import (mes factory unit-compiler) (mes factory app-schema) (mes factory app-rules) (mes factory business) (mes factory spatial) (mes factory data) (mes factory organization) (mes factory contract) (chezscheme) (mes metamodel) (mes ontology core) (mes factory binding))
+  (import (mes factory unit-compiler) (mes factory app-schema) (mes factory app-rules) (mes factory business) (mes factory spatial) (mes factory data) (mes factory organization) (mes factory contract) (mes factory inspection-source) (chezscheme) (mes metamodel) (mes ontology core) (mes factory binding))
 
   (define-record-type factory
-    (fields source name locations items opening programs equipment pools terms knowledge organization contract channels blueprints invocations))
+    (fields source name locations items opening programs equipment pools terms knowledge organization contract channels blueprints invocations notices))
   (define-record-type part (fields id label unit kind bin lot components yield-data))
   (define-record-type recipe (fields id part steps))
   (define-record-type operation (fields name kind setup cycle capacity back limit pools binding contract consume-at split-policy machine-pool worker-pool conditions fork feature-link batch-policy choice-policy entry-source release visit limits-data dedication-data device-data identity inputs selection-data program-data process-data handoff unit-data))
@@ -26,9 +27,17 @@
   (define (operation-unit op) (snapshot (operation-unit-data op)))
   (define (operation-hooks op) (snapshot (operation-process-data op)))
   (define (operation-device op) (snapshot (operation-device-data op)))
+  ;; A physical binding can defer material startup even without an explicit
+  ;; device contract. Share the eligibility test with the dispatcher.
+  (define (device-dispatch-capable? op)
+    (or (and (operation-device-data op) #t)
+        (and (equal? (operation-release op) "signal") (equal? (operation-visit op) "unit")
+             (= (operation-capacity op) 1) (not (operation-batch-policy op))
+             (operation-contract op) (equal? "confirmed" (get (get (operation-contract op) 'strategy) 'mode)))))
   (define (operation-feeds op) (snapshot (operation-inputs op)))
   (define (operation-selection op) (snapshot (operation-selection-data op)))
   (define (operation-program op) (snapshot (operation-program-data op)))
+  (define (factory-binding-notices f) (snapshot (factory-notices f)))
   (define (factory-datum f) (snapshot (factory-source f)))
   (define (factory-unit-calls f) (snapshot (factory-invocations f)))
   (define (factory-version f) (caddr (factory-source f)))
@@ -99,6 +108,30 @@
   (define (operation-dedications op) (snapshot (operation-dedication-data op)))
   (define (operation-feature op) (snapshot (operation-feature-link op)))
   (define (operation-control op) (snapshot (operation-contract op)))
+
+  (define (cycle-basis kind batch)
+    (cond [batch 'cross-order-batch] [(equal? kind "heat") 'same-order-heat] [else 'per-piece]))
+
+  ;; Both operations must declare batch. Dispatch passes the two orders'
+  ;; pinned timings, engineering passes the designs from ONE snapshot.
+  ;; Compare full controls, not the reduced control shown in a query row.
+  (define (batch-differences a unit-a time-a b unit-b time-b)
+    (define left (operation-batch-policy a)) (define right (operation-batch-policy b))
+    (define reasons '())
+    (define (check key x y)
+      (unless (equal? x y) (set! reasons (cons key reasons))))
+    (check 'group (car left) (car right))
+    (check 'minimum (cadr left) (cadr right))
+    (check 'capacity (operation-capacity a) (operation-capacity b))
+    (check 'output-unit unit-a unit-b)
+    (check 'setup (car time-a) (car time-b))
+    (check 'cycle (cdr time-a) (cdr time-b))
+    (check 'requires (operation-pools a) (operation-pools b))
+    (check 'release (operation-release a) (operation-release b))
+    (check 'visit (operation-visit a) (operation-visit b))
+    (check 'consume-at (operation-consume-at a) (operation-consume-at b))
+    (check 'control (operation-contract a) (operation-contract b))
+    (reverse reasons))
   (define (operation-protocol op key)
     (let ([control (operation-contract op)])
       (and control (cond [(assq key control) => (lambda (x) (snapshot (cdr x)))] [else #f]))))
@@ -219,6 +252,27 @@
                     (or (not spec)
                         (exists (lambda (c) (and (get c 'accepted) (equal? (asset-id a) (get c 'asset))))
                                 (get spec 'candidates))))))))
+  ;; A certificate may make the same person eligible for several slots.
+  ;; Match distinct resources, moving earlier assignments when necessary.
+  ;; Shift overlap, certificate dates and occupancy belong to dispatch.
+  (define (make-matcher)
+    (define assigned (make-eq-hashtable))
+    (define (fill choices seen)
+      (exists (lambda (a)
+                (and (not (hashtable-contains? seen a))
+                     (let ([old (hashtable-ref assigned a #f)])
+                       (hashtable-set! seen a #t)
+                       (and (or (not old) (fill old seen))
+                            (begin (hashtable-set! assigned a choices) #t)))))
+              choices))
+    (lambda (choices) (fill choices (make-eq-hashtable))))
+  (define (shared-crew? f a b)
+    (define assign! (make-matcher))
+    (define resources (assets f))
+    (and (equal? (operation-pools a) (operation-pools b))
+         (for-all (lambda (pool)
+                    (assign! (filter (lambda (x) (and (asset-eligible? a x pool) (asset-eligible? b x pool)))
+                                     resources))) (operation-pools a))))
   ;; The first program declared for each part is its initial revision.
   (define (defaults f)
     (fold-right (lambda (r versions)
@@ -249,6 +303,7 @@
     (define (role x) (source-asset-kind named (cadr x)))
     (define execution (compile-execution kb form named))
     (define organization (compile-organization form named))
+    (define permitted? (compile-inspection-scopes form execution))
     (define offers
       (map (lambda (x)
              (let ([provisions (list-tail x 5)] [kind (role x)])
@@ -350,7 +405,7 @@
                                     "同一工序的尺寸绑定和非尺寸绑定不能并存" (cadr x) (cadr step))
                           (require! (eq? (and execution #t) (and (assq 'control children) #t))
                                     "每道工序的控制声明须与工厂执行定义同时提供" (cadr x) (cadr step))
-                          (and execution (resolve-control execution x step spec batch)))])
+                          (and execution (resolve-control execution x step spec batch permitted?)))])
           (require! (or execution (not (exists (lambda (v) (assq v children))
                                                 '(inspection-plan gear-train outside-process continuity))))
                     "扩展检验计划需要受控执行")
@@ -400,12 +455,60 @@
       (make-asset (cadr x) (caddr x) (cadddr x) (role x)
         (cddr (named 'shift (list-ref x 4)))
         (credentials-for organization (cadr x)) windows))
+    ;; Keep binding diagnostics out of control, standard fingerprints and IR.
+    (define programs (map program (all 'recipe)))
+    (define equipment-list (map equipment (all 'asset)))
+    ;; resources.start takes the first machine/skill slot, not an arbitrary
+    ;; member of the crew. Include cross-qualified staff, but never use
+    ;; today's shift, expiry or occupancy to rule out a future dispatch.
+    (define (primary-choices op pool)
+      (if pool
+          (map asset-id (filter (lambda (a) (asset-eligible? op a pool)) equipment-list))
+          '("")))
+    (define (binding-notices r)
+      (define ops (recipe-ops r))
+      ;; As in book-with-versions: a single allocated line anywhere in the
+      ;; route switches the whole route out of implicit first-step kitting.
+      (define allocated? (exists (lambda (op) (pair? (operation-inputs op))) ops))
+      (define (check op raw)
+        (define c (operation-contract op))
+        (define at (operation-consume-at op))
+        (define (materials)
+          (cond [allocated?
+                 (let ([doses (map cadr (rows 'dose (list-tail raw 8)))])
+                   (map (lambda (line)
+                          (let ([id (get line 'part)])
+                            (list id (get line 'qty) (get line 'timing) (if (member id doses) "dose" "feed"))))
+                        (operation-inputs op)))]
+                [(eq? op (car ops))
+                 (map (lambda (n) (list (car n) (cdr n) at "bom"))
+                      (part-bom (make-item (named 'part (recipe-part r)))))]
+                [else '()]))
+        (if (not (and c (assq 'application c))) '()
+            (let* ([lines (materials)] [scans (filter (lambda (x) (equal? "scan" (caddr x))) lines)]
+                   [app (get c 'application)])
+              ;; Preserve package applicability and the existing capability
+              ;; gate. A custom default may be shadowed by every dose: the
+              ;; path analysis must use the effective lines, not that default.
+              (when (and (member "scan-material" (get app 'commands)) (null? scans))
+                (require! (not (assq 'stationStandard c))
+                          "标准作业要求必经工序及匹配的实物站位、程序或扫码用料" (operation-name op))
+                (require! (equal? at "scan") "作业应用与工序能力、投料策略或启动方式不符" (operation-name op)))
+              (check-bound-application c (recipe-part r) (recipe-id r) (operation-name op)
+                (and (operation-program-data op) #t)
+                (row 'machine (primary-choices op (operation-machine-pool op))
+                     'worker (primary-choices op (operation-worker-pool op)))
+                (row 'inputTimings lines 'defaultTiming at 'allocation (if allocated? "by-step" "whole-kit")
+                     'scanParts (map car scans) 'deviceStart (and (device-dispatch-capable? op) #t))
+                (and (pair? scans) (or (> (operation-capacity op) 1) (exists (lambda (x) (> (cadr x) 1)) scans)))))))
+      (apply append (map check ops (cdddr (named 'recipe (recipe-id r))))))
     (define f (make-factory form (cadr form) (all 'place) (map make-item (all 'part))
-                            (all 'stock) (map program (all 'recipe)) (map equipment (all 'asset))
+                            (all 'stock) programs equipment-list
                             (all 'pool) ontology kb organization execution
                             (compile-lanes (assq 'layout (cdddr form))
                               (lambda (id) (caddr (named 'asset id))))
-                            (map (lambda (x) (project-entity factory-schema x)) (all 'business-app)) (all 'invoke-unit)))
+                            (map (lambda (x) (project-entity factory-schema x)) (all 'business-app)) (all 'invoke-unit)
+                            (apply append (map binding-notices programs))))
     (define (no-cycles nodes children)
       (define checked (make-hashtable string-hash string=?))
       (define (visit id)
@@ -574,20 +677,6 @@
       (for-each (lambda (id i) (hashtable-set! positions id i)) names (iota (length ops)))
       (unique (apply append (map operation-dedications ops)))
       (for-each check ops))
-    ;; A certificate may make the same person eligible for several slots.
-    ;; Match distinct resources, moving earlier assignments when necessary.
-    ;; Shift overlap, certificate dates and occupancy belong to dispatch.
-    (define (make-matcher)
-      (define assigned (make-eq-hashtable))
-      (define (fill choices seen)
-        (exists (lambda (a)
-                  (and (not (hashtable-contains? seen a))
-                       (let ([old (hashtable-ref assigned a #f)])
-                         (hashtable-set! seen a #t)
-                         (and (or (not old) (fill old seen))
-                              (begin (hashtable-set! assigned a choices) #t)))))
-                choices))
-      (lambda (choices) (fill choices (make-eq-hashtable))))
     (define (check-crew! op needs)
       (define assign! (make-matcher))
       (for-each (lambda (pool)
@@ -749,11 +838,7 @@
               (require! (and (not (operation-choice-policy op))
                              (not (operation-parallel op))
                              (or (not (member "fit-input" commands))
-                                 (and program (= 1 (total (map (lambda (l) (if (equal? "-" (get l 'station)) 0 (get l 'qty))) lines)))))
-                             (or (not (member "scan-material" commands))
-                                 (exists (lambda (l) (equal? "scan" (get l 'timing))) lines)
-                                 (and (null? feeds) (eq? op (car ops)) (pair? (part-bom p))
-                                      (equal? "scan" (operation-consume-at op)))))
+                                 (and program (= 1 (total (map (lambda (l) (if (equal? "-" (get l 'station)) 0 (get l 'qty))) lines))))))
                         "标准作业要求必经工序及匹配的实物站位、程序或扫码用料" (operation-name op)))
             (require! (and organization (operation-worker-pool op) (not (operation-batch op))
                            (equal? "confirmed" (get (get (operation-control op) 'strategy) 'mode))
@@ -763,8 +848,6 @@
                            (or (not (member "bind-unit" commands)) (operation-identity op))
                            (or (not (member "fit-input" commands))
                                (exists (lambda (l) (not (equal? "-" (get l 'station)))) lines))
-                           (or (not (member "scan-material" commands)) (equal? "scan" (operation-consume-at op))
-                               (exists (lambda (l) (equal? "scan" (get l 'timing))) lines))
                            (or (not (member "consume-input" commands))
                                (exists (lambda (l) (equal? "manual" (get l 'timing))) lines)))
                       "作业应用与工序能力、投料策略或启动方式不符" (operation-name op))))
@@ -1005,6 +1088,8 @@
                                         [else #t]) "扩展字段值与类型不符" (cadr field) v)))
                     entries))) (all 'attribute))
     (for-each (lambda (w) (expand (cadr w))) (all 'workflow))
+    (check-inspection-files! (append (if execution (get execution 'standards) '())
+                                     (if organization (get organization 'specifications) '())))
     (for-each check-item (parts f))
     (for-each check-recipe (recipes f))
     ;; Scope declares where a standard may be used; the compiled control
@@ -1013,9 +1098,11 @@
       (for-each (lambda (plan)
                   (let* ([recipe (recipe-of f (get plan 'recipe))]
                          [op (lookup (recipe-steps recipe) operation-name (get plan 'step))])
-                    (require! (ops-find (operation-contract op) 'standards 'id (get plan 'characteristic))
+                    (require! (equal? (ops-item execution 'standards (get plan 'characteristic))
+                                      (ops-find (operation-contract op) 'standards 'id (get plan 'characteristic)))
                               "SPC 特性未绑定到工序实测规范"
-                              (get plan 'id) (recipe-id recipe) (operation-name op) (get plan 'characteristic))))
+                              (row 'code 'invalid-spc-source 'chart (get plan 'id) 'recipe (recipe-id recipe)
+                                   'step (operation-name op) 'standard (get plan 'characteristic)))))
                 (get organization 'spcPlans)))
     ;; A code and revision identify one approved program, independent of
     ;; which manufacturing recipes reference it.

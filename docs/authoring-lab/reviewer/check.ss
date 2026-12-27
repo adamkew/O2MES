@@ -76,7 +76,7 @@
   (check (and setup (equal? program (get setup 'code)) (= 1 (get setup 'revision))
               (equal? '(("送料" "mm" 100 100))
                       (map (lambda (s) (map (lambda (k) (get s k)) '(id unit lower upper))) (get setup 'settings)))) sku 'program)
-  (check (and (equal? scopes (list (list 'applies spec sku "测宽")))
+  (check (and (equal? scopes (list (list 'applies spec sku "测宽" (recipe-id r))))
               (equal? (get control 'sampling) "all") (not (get control 'poolInspection))
               (equal? (map (lambda (s) (map (lambda (k) (get s k)) '(id revision unit gauge lower upper))) standards)
                       (list (append (list spec 1 "um" "V7") bounds)))) sku 'inspection))
@@ -91,7 +91,7 @@
 ;; Three independently specified edits. Only the shared non-route definitions
 ;; are reused; never compute the expected candidate from the product catalog.
 (define (change-basis source)
-  (subst '(applies "宽宽" "G1" "测宽") '(applies "窄宽" "G1" "测宽")
+  (subst '(applies "宽宽" "G1" "测宽" "G1-R1") '(applies "窄宽" "G1" "测宽" "G1-R1")
     (subst '(part "G1" "一号垫片" "件" "finish" "成品" 1 (need "PEN" 1))
            '(part "G1" "一号垫片" "件" "finish" "成品" 1 (need "PET" 1)) source)))
 (define (edit-route source id edit)

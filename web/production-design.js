@@ -17,7 +17,7 @@ const checkbox=(key,label,checked)=>`<label class="plan-check"><input type="chec
 const message=msg=>{document.getElementById('problem').textContent=msg}
 const ids=xs=>xs.map(x=>x.id)
 const available=(exec,recipe,op)=>exec.standards.filter(s=>exec.scopes.some(x=>
-  x.part===recipe.part&&x.step===op.id&&s.id===x.standard))
+  x.part===recipe.part&&x.step===op.id&&s.id===x.standard&&(x.recipe===recipe.id||x.recipe==='-')))
 
 export function operationFields(model,recipe,index){
   const op=recipe.steps[index],control=op.controls[0],plan=op.inspections[0],exec=model.executions[0]
@@ -89,7 +89,10 @@ export function operationFields(model,recipe,index){
       op.entries=d.wipSource?[{source:d.wipSource}]:[]
     }
     if(approved.length){
-      const checks=approved.filter((s,i)=>d['extra'+i]&&s.id!==d.standard).map(s=>({standard:s.id}))
+      // A timing edit must not reorder the approved, ordered inspection plan.
+      const selected=new Set(approved.filter((s,i)=>d['extra'+i]&&s.id!==d.standard).map(s=>s.id))
+      const checks=(plan?.checks||[]).filter(c=>selected.delete(c.standard))
+      for(const standard of selected)checks.push({standard})
       op.inspections=plan||checks.length||d.sampling!=='batch'||d.inspectBy!=='pool'
         ?[{mode:d.sampling,count:+d.sampleCount,inspector:d.inspectBy,checks}]:[]
       op.features=d.sourceStep?[{step:d.sourceStep,mode:d.coupling}]:[]
@@ -208,13 +211,16 @@ export function resourceDesign(model,i,modal,apply){
 
 export function qualityDesign(model,modal,apply){
   const exec=model.executions[0]
-  const steps=model.recipes.flatMap(r=>r.steps.filter(s=>s.controls[0]?.standard!=='-').map(s=>({part:r.part,step:s.id,control:s.controls[0]})))
+  const steps=model.recipes.flatMap(r=>r.steps.filter(s=>s.controls[0]&&s.controls[0].standard!=='-')
+    .map(s=>({part:r.part,recipe:r.id,step:s.id,control:s.controls[0]})))
+  const station=x=>[x.part,x.recipe==='-'?'全部路线（含新增）':x.recipe,x.step].join(' / ')
+  const choices=steps.map((x,i)=>`${i+1}. ${station(x)}`)
   const sections=exec.standards.map((s,i)=>group(s.id+' · '+s.unit+' · v'+s.revision,
     field('min'+i,'下限',s.lower,true)+field('max'+i,'上限',s.upper,true)+
     field('revision'+i,'规范版本',s.revision,true)+menu('gauge'+i,'量具 / 试验台',model.assets.filter(a=>model.pools.some(p=>p.id===a.pool&&p.kind==='machine')).map(a=>a.id),s.gauge)+
-    `<p>适用工序 · ${exec.scopes.filter(x=>x.standard===s.id).map(x=>esc(x.part)+' / '+esc(x.step)).join('、')}</p>`))
+    `<p>适用工序 · ${exec.scopes.filter(x=>x.standard===s.id).map(x=>esc(station(x))).join('、')||'未指定'}</p>`))
   modal('质量设计 · 检验规范',sections.join('')+group('新增检验特性',
-    menu('scope','适用工序',steps.map(x=>x.part+' / '+x.step),'','不新增')+
+    menu('scope','适用工序',choices,'','不新增')+
     field('characteristic','新特性编号','',false,false)+field('unit','单位','',false,false)+field('lo','下限',0,true)+field('hi','上限',0,true)+
     '<p>新特性沿用该工序的量测工位。添加后可在工序中把它选为主检验或同时检验。</p>'),
     '校验并应用',d=>{
@@ -226,11 +232,12 @@ export function qualityDesign(model,modal,apply){
       }
       if(d.scope){
         if(!d.characteristic.trim()||!d.unit.trim())return message('请填写特性编号和单位')
-        const target=steps.find(x=>x.part+' / '+x.step===d.scope)
+        const target=steps[choices.indexOf(d.scope)]
+        if(!target)return message('请重新选择适用工序')
         const std=config.standards.find(x=>x.id===target.control.standard)
         const id=d.characteristic.trim()
-        config.standards.push({...std,id,unit:d.unit.trim(),lower:+d.lo,upper:+d.hi,revision:1})
-        config.scopes.push({part:target.part,step:target.step,standard:id})
+        config.standards.push({id,type:std.type,gauge:std.gauge,unit:d.unit.trim(),lower:+d.lo,upper:+d.hi,revision:1,files:[]})
+        config.scopes.push({part:target.part,recipe:target.recipe,step:target.step,standard:id})
       }
       apply(draft)
     },true)

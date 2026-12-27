@@ -1,0 +1,68 @@
+.watch{--lane:calc(var(--axis) + var(--xl))}
+.watch article,.watch aside{padding:var(--m)}
+.watch .defs{position:absolute;width:0;height:0;overflow:hidden}
+.watch-order{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:var(--m);padding:var(--m);background:var(--rail);color:var(--surface);border-radius:var(--label)}
+.watch-order small{color:var(--on-rail);margin-bottom:var(--xs)}
+.watch-order b{font-size:var(--section)}
+.watch .switches{width:fit-content;max-width:100%;margin-block:var(--m)}
+.watch .switches button{white-space:nowrap}
+.watch .watch-filter,.watch article>.line{gap:var(--s)}
+.watch article>.line+*{margin-top:var(--s)}
+.watch .watch-filter+.line,.watch .chart+.line,.watch-rank+.line{margin-top:var(--m)}
+.watch-hint{margin-block:var(--s)}
+.watch #watchFind,.watch #watchFind>*{margin:0}
+#watchFind{flex-wrap:nowrap;gap:var(--xs)}
+#watchFind input{width:var(--picker)}
+.watch .retained{background:var(--selection);padding-inline:var(--s)}
+.watch .retained small{color:var(--accent-ink)}
+.watch :is(.track,.axis){grid-template-columns:var(--lane) repeat(8,minmax(0,1fr))}
+.watch .axis{position:sticky;top:0;z-index:2}
+.watch .axis small{white-space:nowrap;padding-left:var(--xs)}
+.watch .track>b,.watch-place{display:flex;align-items:center;gap:var(--s)}
+.watch .track>b{background:var(--surface);position:sticky;left:0;z-index:1;font-size:var(--sm);flex-wrap:wrap;gap:var(--xs)}
+.watch .track>b svg{width:var(--row);height:var(--control-h)}
+.watch .track:has([aria-pressed=true])>b{color:var(--accent-ink);border-left:var(--stripe) solid var(--brand)}
+.watch .chart{max-height:calc(var(--right) + var(--head));scroll-padding-top:var(--control-h);scroll-padding-left:var(--lane)}
+.watch .slots{height:var(--row)}
+.watch .bar{top:var(--s);min-width:var(--ring);max-width:calc(100% - var(--start));border-inline:0;border-radius:var(--ring)}
+.watch .bar.compact{border-left:var(--line) solid var(--surface)}
+.watch .bar:hover,.watch .bar:focus-visible{z-index:1;background:var(--rail);border-color:var(--rail);color:var(--surface)}
+.watch .bar[aria-pressed=true]{z-index:1;outline:var(--ring) solid var(--orange-side);outline-offset:0}
+.watch .bar:focus-visible{outline:var(--ring) solid var(--focus);outline-offset:var(--ring)}
+.watch .bar:active{background:var(--pressed);color:var(--navy)}
+.watch .grid{max-height:var(--right);scroll-padding-top:var(--control-h)}
+.watch th{position:sticky;top:0}
+.watch :is(td,th){padding:var(--s)}
+.watch .watch-events :is(td,th):last-child{text-align:right}
+.watch-place{background:var(--canvas);padding:var(--s);margin-bottom:var(--m)}
+.watch-place svg{width:var(--reach);height:var(--head)}
+.watch-place b{font-size:var(--section)}
+.watch aside .strip{padding:var(--s) var(--m)}
+.watch aside .strip strong{font-size:var(--section)}
+.watch aside .actions{margin-top:var(--m)}
+.watch aside .actions button{flex:1 0 auto;padding:var(--s)}
+.watch-rank{margin-block:var(--s)}
+.watch article>[data-go=watchExpand]{margin:0 auto var(--s);font-size:var(--sm)}
+.watch-members{display:grid;grid-template-columns:repeat(2,1fr)}
+.watch aside section+small{margin-top:var(--m)}
+.watch-rank .point{margin:0;grid-template-columns:minmax(var(--picker),1fr) 2fr var(--head)}
+.watch-rank .meter i{min-width:var(--ring)}
+@media(max-width:900px){
+  .watch{--lane:var(--reach)}
+  .watch article,.watch aside{padding:var(--s)}
+  .watch-order{grid-template-columns:1.25fr 1fr;gap:var(--s)}
+  .watch .switches button{padding-inline:var(--s);font-size:var(--sm);min-height:var(--control-h)}
+  .watch .switches{margin-block:var(--s);flex-wrap:wrap}
+  .watch .track>b{display:block}
+  .watch .chart{max-height:var(--right)}
+  .watch .track>b svg{display:none}
+  .watch .axis b{position:sticky;left:0;background:var(--canvas)}
+  #watchFind{width:100%}
+  #watchFind input{flex:1;min-width:0}
+  .watch-rank .point{grid-template-columns:minmax(var(--lane),2fr) 1fr var(--row)}
+  .watch .grid .visits :is(th,td):nth-child(4){display:none}
+  .watch .grid .visits .name{min-width:var(--head)}
+  .watch .grid .visits :is(td,th):last-child{white-space:normal}
+  .watch .watch-place svg{height:var(--row)}
+  .watch .watch-members{display:grid}
+}

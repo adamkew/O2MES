@@ -15,6 +15,15 @@ test('诊断按所属工艺和本次提案定位，重名或缺失时不猜选',
   assert.equal(diagnosticPath(model,{}),null)
 })
 
+test('适用行定位同时要求本次序号和完整业务键',()=>{
+  const identity={standard:'同名',part:'G',step:'量测',recipe:'B'}
+  const scopes=[{...identity,recipe:'A'},{...identity},{...identity}]
+  const path=[{collection:'scopes',ordinal:3,identity}]
+  assert.equal(diagnosticPath({scopes},{path})[0],scopes[2])
+  for(const k of Object.keys(identity))assert.equal(diagnosticPath({scopes},{path},(o,f)=>f===k?'漂移':o[f]),null)
+  assert.equal(diagnosticPath({scopes:scopes.slice(1)},{path}),null)
+})
+
 test('单例包含关系也要求唯一，不能跨站点定位',()=>{
   const d={path:[{collection:'operations',value:false}]},site={id:'厂区'}
   assert.equal(diagnosticPath({operations:[site]},d)[0],site)

@@ -1,0 +1,66 @@
+.plan-basis,.plan-origin{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s) var(--m);padding:var(--s) var(--m);background:var(--canvas)}
+.plan-basis+.minor{margin-top:var(--s)}
+.plan-origin{margin-top:var(--m);border-left:var(--stripe) solid var(--brand);background:var(--selection)}
+.plan-issues{margin-block:var(--s)}
+.plan-issue{background:var(--amber);color:var(--hold);width:100%;justify-content:flex-start;gap:var(--s) var(--m)}
+.plan-issue u{white-space:nowrap;margin-left:auto;text-underline-offset:var(--xs)}
+.plan-issue:hover{background:var(--soft);color:var(--ink)}
+.plan-issue:active{background:var(--selection);color:var(--accent-ink)}
+.planning .bar.conflict:after{content:'';position:absolute;bottom:0;left:0;right:0;height:var(--stripe);background:var(--error)}
+.planning .bar.conflict:not([aria-pressed=true]){background:var(--amber);color:var(--hold)}
+.planning .bar.conflict:hover{background:var(--selection);color:var(--ink)}
+.planning .bar.conflict:active{background:var(--pressed);color:var(--navy)}
+.planning .legend .conflict-key{border-color:var(--error)}
+.planning .axis b,.planning .track>b{position:sticky;left:0;z-index:1;background:var(--surface)}
+.planning .axis b{background:var(--canvas)}
+.planning .chart{scroll-padding-left:var(--axis)}
+.planning aside .note+.link{margin-top:var(--s)}
+.planning .catalog-item{padding:var(--s) var(--m)}
+.planning aside .flow{gap:var(--xs) 0}
+.planning aside .flow span:not(:last-child):after{width:var(--s);margin-inline:var(--xs)}
+.method-diff+.flow,.method-diff+small{margin-top:var(--s)}
+.method-diff .grid{margin-top:var(--s)}
+.method-diff :is(td,th){height:var(--xl);padding:var(--xs) var(--s)}
+.method-diff th{color:var(--ink)}
+.method-diff td:first-child{color:var(--muted);font-size:var(--sm)}
+#job .flow{font-size:var(--sm)}
+dialog:has(#job){scroll-padding-bottom:var(--head)}
+#job .actions{position:sticky;bottom:calc(-1 * var(--l));background:var(--surface);padding-block:var(--s)}
+#job .fields label{min-width:0}
+dialog:has(.method-body){width:min(calc(var(--paper) + var(--col)),calc(100% - var(--xl)));scroll-padding-top:var(--head)}
+dialog:has(.method-body)>.line{position:sticky;top:calc(-1 * var(--l));background:var(--surface);padding-block:var(--s);z-index:1}
+.method-body>.line+small,.method-body .method-diff,.method-body .note{margin-top:var(--s)}
+.method-body h3{font-size:var(--body);margin:var(--m) 0 var(--s)}
+.method-steps td{vertical-align:top;font-size:var(--sm)}
+.method-steps td:first-child{width:25%;font-size:var(--body)}
+.method-steps td:nth-child(2){width:34%}
+.method-body summary,.part-row{cursor:pointer;padding:var(--s);min-height:var(--control-h);border-bottom:var(--line) solid var(--grid);background:var(--canvas);font-weight:var(--bold)}
+.method-body summary:hover{background:var(--soft)}
+.method-body summary:active,.method-body details[open]>summary{background:var(--selection);color:var(--accent-ink)}
+.method-body summary:focus-visible{outline:var(--ring) solid var(--focus)}
+.method-body summary small{display:inline-block;margin-left:var(--m)}
+.method-body summary span,.part-row span{float:right;margin-left:var(--s);font-weight:var(--bold)}
+.method-body details details{margin-left:var(--m);border-left:var(--ring) solid var(--rule)}
+.part-row{cursor:default;background:var(--surface)}
+.part-row b{font-weight:var(--normal)}
+@media(max-width:900px){
+  dialog:has(.method-body)>.line{top:calc(-1 * var(--m))}
+  #job .actions{bottom:calc(-1 * var(--m))}
+  .planning .bar,.method-body .grid .method-steps td{font-size:var(--sm)}
+  .plan-issue,.plan-origin,.plan-basis{font-size:var(--sm);padding:var(--s);gap:var(--xs) var(--s)}
+  .method-body details details{margin-left:var(--xs)}
+  .method-body summary small{display:block;margin-left:var(--m)}
+  .method-body summary,.part-row{min-height:var(--row);font-size:var(--sm)}
+  .method-body .grid td,.method-diff .grid td{padding-inline:var(--xs)}
+  .method-diff .grid table,.method-body .grid table{table-layout:fixed}
+  .method-body .grid .method-steps td:first-child{width:26%}
+  #job .fields:has([name=recipe]){grid-template-columns:minmax(0,1fr) var(--axis);gap:var(--s)}
+  #job .fields select{font-size:var(--sm);text-overflow:ellipsis}
+}
+@media(max-width:540px){
+  :is(.planning,.schedule-check) :is(.axis,.track){min-width:calc(var(--axis) + (100% - var(--axis)) * 8 / 3)}
+  #job .fields:not(:has([name=recipe])){grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s)}
+  #job input{font-size:var(--sm)}
+  #job label:has([type=datetime-local]){grid-column:1/-1}
+  .planning .jobs td:nth-child(4){width:34%}
+}

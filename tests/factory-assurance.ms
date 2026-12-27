@@ -184,7 +184,7 @@
   (define declared
     (subst (subst "附加厚度" "涂层" chart) chart
            (subst (append execution '((standard "附加厚度" "-" 1 "um" 90 110 "G1")
-                                      (applies "附加厚度" "BUSH" "终检")))
+                                      (applies "附加厚度" "BUSH" "终检" "A")))
                   execution source)))
   (assert (guard (e [(and (who-condition? e) (eq? (condition-who e) 'factory) (message-condition? e))
                     (equal? (condition-message e) "SPC 特性未绑定到工序实测规范")])

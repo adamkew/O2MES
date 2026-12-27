@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict'
+
+export async function verifyComparison({p,width,click,by,check,shot,close,fill,submit,pick,tab}){
+  const topic=id=>click('reportTopic',id)
+  const focus=()=>p.evaluate(()=>[document.activeElement.dataset.go,document.activeElement.dataset.id])
+  const list=async()=>{if(width===390)await click('backList')}
+  await click('locateOp',10);await click('validate');await click('clone')
+  await p.selectOption('[name=assumption]','设备停机');await p.selectOption('[name=asset]','M43')
+  await fill('start','14:30');await fill('end','15:15');await submit();await tab(2)
+  await check('.report-jobs .selected','WO-062');await check('.report-jobs .selected','30 分钟');await check('aside','晚于交期 13:00')
+  await check('.report-jobs','15 分钟');await check('.report-jobs','未重叠');await check('article','不能判断是否按期');await shot('deliveryPair')
+  await click('reportJob',2);await check('aside','D-R-R1');assert.ok(!(await p.innerText('aside')).includes('原排程冲突'))
+  await list();await click('reportJob',1);await click('reportOrder',1);await check('.report-windows','冻结');await check('.report-windows','窗口冲突');await shot('schedulePair')
+  assert.equal(await p.locator('.report-windows tbody tr').count(),4);await pick('reportScope','');assert.equal(await p.locator('.report-windows tbody tr').count(),12)
+  await click('reportWindow',0);await check('aside','已冻结');await click('reportBack');assert.deepEqual(await focus(),['reportWindow','0'])
+  await topic(2);await check('.report-needs .selected','试车台');await check('.report-ruler','M43');assert.equal(await p.locator('.ruler-scale i').count(),2);await shot('resourcePair')
+  await by('rulerWindow','1:10').focus();await p.keyboard.press('Enter');await check('aside','30 分钟');await click('windowBar',11);await click('reportBack');assert.deepEqual(await focus(),['rulerWindow','1:10'])
+  await pick('reportKind','skill');await check('.report','原选 试车台 不在筛选内');await click('reportReveal');assert.equal(await p.inputValue('[data-field=reportKind]'),'')
+  await click('reportItem','吊具');await check('aside','M37');await check('aside','不代表空闲');assert.equal(await by('reportWindow').count(),0)
+  await list();await pick('reportKind','fixture');await click('reportLocate','试车台');await check('.report-ruler','M43');assert.equal(await p.inputValue('[data-field=reportKind]'),'')
+  await topic(3);await pick('reportKind','make');await click('reportItem','G2');await check('aside','全计划毛需求 10 件');await check('aside','D-F → S3 → G2');assert.equal(await p.locator('.report-path').count(),2);await shot('materialPair')
+  await click('reportOrder',0);assert.equal(await p.inputValue('[data-field=reportScope]'),'0');await topic(3);assert.equal(await p.inputValue('[data-field=reportKind]'),'make');await check('.report-needs .selected','G2')
+  await topic(2);await click('rulerWindow','0:9');await tab(0);await tab(1);assert.equal(await by('reportBack').count(),0);await tab(2);await topic(3)
+  await click('back');assert.equal(await by('op',10).getAttribute('aria-pressed'),'true');await tab(0)
+  await click('copy');await fill('id','ADDED');await submit();await click('page','simulate');await tab(2);await check('article','原场景快照');await check('aside','10 件');assert.ok(!(await p.innerText('aside')).includes('ADDED'))
+  await click('newScenario');await submit();await tab(2);await pick('baseline','1');await check('.report','基准不同');assert.equal(await by('reportTopic').count(),0)
+  await pick('baseline','');await check('.report-jobs','ADDED');await check('.report-jobs','未排程');await topic(1);await pick('reportScope','3');await check('.report','未提供工序排程');assert.equal(await by('reportWindow').count(),0)
+  await click('newScenario');await p.selectOption('[name=base]','0');await submit();await tab(2);await check('article','期末净可交不代表按期实收');await topic(1);await check('article','不能计算原计划偏差');await click('archiveEvidence',39);await check('dialog','dispatched');await close()
+  await topic(2);await check('article','不能换算设备负荷');await topic(3);await check('article','PL-01');await click('archiveEvidence',7);await check('dialog','consumed');await close();await shot('archivePair')
+  await click('page','plan');await p.reload()
+}

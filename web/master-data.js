@@ -8,7 +8,7 @@ const groups=[
   ['组织与资源','operations area place pool asset physical person certificate shift shift-override'],
   ['制造闭环与来料','fulfillment-standard incoming-plan incoming-check rework-material'],
   ['生产与库存','schedule job stock batch optional-step wip-entry route-if parallel wait-limit dedicate'],
-  ['质量与维护','standard applies inspection-plan specification calibration service-plan policy alternative strategy'],
+  ['质量与维护','standard inspection-file applies inspection-plan specification specification-file calibration service-plan policy alternative strategy'],
   ['运营保障与作业指导','assurance-standard spc-plan preventive-plan calibration-plan calibration-point work-instruction instruction-step standard-adoption standard-binding'],
   ['业务动作与规则','define-rule test use-rule define-quality-rule quality-rule define-operation input require-rule transaction effect argument emit'],
   ['状态与作业界面','define-application define-transition guard use-application station-standard station-panel field-caption kit-standard first-standard case-standard case-panel'],

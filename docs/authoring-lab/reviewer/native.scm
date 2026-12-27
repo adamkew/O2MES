@@ -31,7 +31,7 @@
   (execution "-" "Q7" "L7" "窄宽"
     (strategy "接单" "-" "confirmed" 60000) (strategy "直测" "-" "direct" 60000)
     (standard "窄宽" "-" 1 "um" 17950 18050 "V7") (standard "宽宽" "-" 1 "um" 22950 23050 "V7")
-    (applies "窄宽" "G1" "测宽") (applies "宽宽" "G2" "测宽") (applies "窄宽" "G3" "测宽")
+    (applies "窄宽" "G1" "测宽" "G1-R1") (applies "宽宽" "G2" "测宽" "G2-R1") (applies "窄宽" "G3" "测宽" "G3-R1")
     (policy "恢复" "-" "unavailable" "delay" 2000 (alternative "resume" 0)))
   (operations "垫片站" "试制" "收发" (area "生产" "加工间") (area "仓储" "周转库")
     (physical "主机" "C7" "SN-C7") (physical "量仪" "V7" "SN-V7")

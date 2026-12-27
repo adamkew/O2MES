@@ -25,7 +25,7 @@
       (inspection-plan "all" 1 "fixed") (control "直接" "内径" "恢复")))
   (execution "-" "QA" "MRB" "内径"
     (strategy "接单" "-" "confirmed" 180000) (strategy "直接" "-" "direct" 180000)
-    (standard "内径" "-" 1 "um" 9980 10020 "G") (applies "内径" "BUSH" "终检")
+    (standard "内径" "-" 1 "um" 9980 10020 "G") (applies "内径" "BUSH" "终检" "A")
     (standard "色差" "-" 1 "mDE" 0 1000 "D") (apply-standard "quality/nonconformance-v1" "OP" "色差" 0)
     (policy "恢复" "-" "unavailable" "delay" 5000 (alternative "resume" 0)))
   (operations "常州厂" "精工集团" "仓管"

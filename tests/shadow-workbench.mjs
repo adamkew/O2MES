@@ -111,7 +111,10 @@ try{
   const {project:old}=await api('workspace')
   const updated=old.source.replace('"钻孔" "run" 10000 20000','"钻孔" "run" 10000 40000')
   assert.notEqual(updated,old.source)
-  const saved=await api('draft',{source:updated,scenario:old.cases.find(x=>x.id==='S01').scenario,selected:'S01',expected:old.generation})
+  const draft={source:updated,scenario:old.cases.find(x=>x.id==='S01').scenario,selected:'S01',expected:old.generation}
+  const prepared=await api('draft/prepare',draft)
+  assert.deepEqual(prepared.intent,draft)
+  const saved=await api('draft',{...draft,confirmation:prepared.confirmation})
   await el('#sv-kind').selectOption('draft')
   await action('run')
   await wait('#sv-result:has-text("草稿或发布已改变")')

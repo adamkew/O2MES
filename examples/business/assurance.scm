@@ -23,7 +23,7 @@
       (inspection-plan "all" 1 "fixed") (control "直接" "涂层" "恢复")))
   (execution "-" "QA" "LEAD" "涂层"
     (strategy "接单" "-" "confirmed" 180000) (strategy "直接" "-" "direct" 180000)
-    (standard "涂层" "-" 1 "um" 90 110 "G1") (applies "涂层" "BUSH" "终检")
+    (standard "涂层" "-" 1 "um" 90 110 "G1") (applies "涂层" "BUSH" "终检" "A")
     (calibration "G1" 4102444800000)
     (policy "恢复" "-" "unavailable" "delay" 5000 (alternative "resume" 0)))
   (operations "宁波厂" "精工集团" "仓管岗"

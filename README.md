@@ -1,6 +1,8 @@
 # O2MES 0.5.0 · MOM/MES Using Model-Driven Engineering
 
-O2MES 用同一份制造模型驱动设计、仿真、执行和历史回放。Studio 定义工艺、规则与岗位应用，Runtime 跟踪制造对象、设备和物料，Operations 根据模型生成任务。Chez Scheme / Swish 执行受信制造动作，SQLite 保存命令、事件和发布依据。用户模型是可检查的领域数据，不执行用户脚本。
+O2MES 让工程师用模型构建不同工厂的 MES。同一份制造定义贯穿设计、仿真、执行与历史查证，分析结果为下一版设计提供依据。参见[整体目标与决策](docs/decisions/README.md#从整体目标判断局部方案)、[当前阶段](PROJECT-STATUS.md)。
+
+以下介绍**现有实现**，不是 2.0 的产品或部署划分。Studio 定义工艺、规则与岗位应用，Runtime 跟踪制造对象、设备和物料，Operations 呈现岗位工作。Chez Scheme / Swish 执行受信制造动作，SQLite 保存命令、事件和发布依据。用户模型是可检查的领域数据，不执行用户脚本。
 
 ## 启动和试跑
 
@@ -12,7 +14,7 @@ make studio
 
 **实测选配**：参见[试制契约与验证](docs/factory-blueprints/fit-v1.md)。支持单件首站按指定来源组合核验，不是自动配组。
 
-**原生制造单元**：全部工厂统一使用 Factory v27、编译器 v30、规则 v28、运行时 v33。另见[实测选配与固定产出](docs/factory-blueprints/selection-and-yield.md)、[齿轮传动、委外交接与线束全检](docs/factory-blueprints/engineering-relations.md)。进入[里达模型工作台](http://127.0.0.1:7311/?project=lydia&product=studio) →「制造单元设计器」，把合装、调灯和末检组合为一个可追溯执行单元，无需手写 DSL。[界面操作与验收图](docs/ui-workflow/unit-studio/README.md) · [模型与执行契约](docs/manufacturing-units.md)。单元准入与在制上限由内核执行，原有工序、实耗、返工审批和入库仍独立取证。
+**原生制造单元**：全部工厂统一使用 Factory v28、编译器 35、规则 29、运行时 34。[路线检验许可、来源与替代批准](docs/inspection-sources.md)说明普通主附检、批次规范及实测依据的区别。另见[实测选配与固定产出](docs/factory-blueprints/selection-and-yield.md)、[齿轮传动、委外交接与线束全检](docs/factory-blueprints/engineering-relations.md)。进入[里达模型工作台](http://127.0.0.1:7311/?project=lydia&product=studio) →「制造单元设计器」，把合装、调灯和末检组合为一个可追溯执行单元，无需手写 DSL。[界面操作与验收图](docs/ui-workflow/unit-studio/README.md) · [模型与执行契约](docs/manufacturing-units.md)。单元准入与在制上限由内核执行，原有工序、实耗、返工审批和入库仍独立取证。
 
 **融合工作台与工程资产**：[制造运营 · 944 ms](http://127.0.0.1:7311/?project=lydia&panel=roles&role=planner&through=944) 可联看返工任务、实际派工、量测和凭据。[单元资产](http://127.0.0.1:7311/?project=lydia&panel=assets) 支持按来源项目、系列、版本查看和比较，显式绑定本站工艺与设备，或组合纯空间模板。参见[跨项目复用与升级](docs/ui-workflow/unit-assets/README.md)。
 
@@ -20,15 +22,15 @@ make studio
 
 **制造组合设计器**：在[工程工作台](http://127.0.0.1:7311/?project=lydia&product=studio)选「整车合装」→「制造组合设计器」。从组件库拖入工作站、双工位线或复用已有资源，配置条件转移、分批汇合及限次返工。先编译预演，再保存组合草稿，不直接发布。[复现新设备派工、查看截图与验收](docs/ui-workflow/composition/README.md)。
 
-**复合制造单元与三维装配**：用新目录 `make studio STUDIO_DATA=.runtime/studio-v27-cells`，进入[里达制造空间](http://127.0.0.1:7311/?project=lydia&view=layout) →「多级空间设计」。选择「总装车间」可提取连续加工和末检要求；切换「三维装配」可调整设备包络、绑定模型，预演后按事件或毫秒查看动作。[试用步骤与隔离验证](docs/ui-workflow/cells/README.md) · [Three.js 独立对照](experiments/viewport/README.md)。
+**复合制造单元与三维装配**：用新目录 `make studio STUDIO_DATA=.runtime/studio-v28-cells`，进入[里达制造空间](http://127.0.0.1:7311/?project=lydia&view=layout) →「多级空间设计」。选择「总装车间」可提取连续加工和末检要求；切换「三维装配」可调整设备包络、绑定模型，预演后按事件或毫秒查看动作。[试用步骤与隔离验证](docs/ui-workflow/cells/README.md) · [Three.js 独立对照](experiments/viewport/README.md)。
 
 **产品、工艺与资源协同**：在[里达工作台](http://127.0.0.1:7311/?project=lydia&product=studio)选择「整车合装」→「用料与资源」，按工序分配单位用量，核对设备、技能、线边配送和预演实耗。空间模板可选附带单工序或连续工艺段，复用时显式映射目标工序、物料、技能与交接点。[协同设计与复用验收](docs/ui-workflow/coordination/README.md)。
 
-**多级空间与工程资产库**：在新目录运行 `make studio STUDIO_DATA=.runtime/studio-v27-space`，到[里达制造空间](http://127.0.0.1:7311/?project=lydia&view=layout)点「多级空间设计」。从空车间开始，拖入产线、工位及设备，预演后一次保存。重新进入已存层级，点「当前层存为模板」创建版本，默认仅本项目可见。[从建线、跨项目复用到新设备派工](docs/ui-workflow/space-studio/README.md)。
+**多级空间与工程资产库**：在新目录运行 `make studio STUDIO_DATA=.runtime/studio-v28-space`，到[里达制造空间](http://127.0.0.1:7311/?project=lydia&view=layout)点「多级空间设计」。从空车间开始，拖入产线、工位及设备，预演后一次保存。重新进入已存层级，点「当前层存为模板」创建版本，默认仅本项目可见。[从建线、跨项目复用到新设备派工](docs/ui-workflow/space-studio/README.md)。
 
-**空间建模**：首次使用新目录 `make studio STUDIO_DATA=.runtime/studio-v27-layout`，打开[里达平面布局](http://127.0.0.1:7311/?project=lydia&view=layout)。也可在模型工作台选中设备或工序后点「制造空间布局」。按住 Shift 点选或框选，查看轮廓净距、对齐或等距分布，再切换「工艺关联」或「三维预览」。拖动有效即保存草稿，不会发布。详见[操作与验收](docs/ui-workflow/layout/README.md)及[图形架构决策](docs/visual-modeling-architecture.md)。
+**空间建模**：首次使用新目录 `make studio STUDIO_DATA=.runtime/studio-v28-layout`，打开[里达平面布局](http://127.0.0.1:7311/?project=lydia&view=layout)。也可在模型工作台选中设备或工序后点「制造空间布局」。按住 Shift 点选或框选，查看轮廓净距、对齐或等距分布，再切换「工艺关联」或「三维预览」。拖动有效即保存草稿，不会发布。详见[操作与验收](docs/ui-workflow/layout/README.md)及[图形架构决策](docs/visual-modeling-architecture.md)。
 
-打开 [Studio](http://127.0.0.1:7311/?project=factory&product=studio)、[Runtime](http://127.0.0.1:7311/?project=factory&product=runtime) 或 [Operations](http://127.0.0.1:7311/?project=factory&product=operations)。开发模式默认数据目录是 `.runtime/studio-v27`。仅支持当前执行契约，不读取或迁移上版日志。若指定 `STUDIO_DATA`，首次使用请选空目录。
+打开 [Studio](http://127.0.0.1:7311/?project=factory&product=studio)、[Runtime](http://127.0.0.1:7311/?project=factory&product=runtime) 或 [Operations](http://127.0.0.1:7311/?project=factory&product=operations)。开发模式默认数据目录是 `.runtime/studio-v28-c35`。不要复用 `.runtime/studio-v28-c34` 等旧目录。仅支持当前执行契约，不读取或迁移上版日志。若指定 `STUDIO_DATA`，首次使用请选空目录。
 
 - [精密传动组件工厂](http://127.0.0.1:7311/?project=factory)：运行 S01，观察 100 套组件从订单下达到入库；选择 [O01](examples/factory/O01.scm)，核对盘差、维修验收、工单 MO-OP 的实际设备、人员证书和法兰孔径实测。
 - [制造闭环](http://127.0.0.1:7311/?project=closed-loop)：[来料检验、工单准入、工序实耗、返工追加、实点入库与对账](docs/closed-loop.md)，从空账生产 2 件阀套并核清全部来源数量。

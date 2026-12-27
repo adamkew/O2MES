@@ -1,0 +1,482 @@
+{
+  "format": 1,
+  "scope": "AI workflow batch 1; local verification and a 3-task pilot",
+  "integration_before_teardown_fix": {
+    "profile": "integration",
+    "source_commit": "d6f20a621a48ee99d7c911d798e22c760518ef2f",
+    "source_digest": "b8a2f99e2a2e9871fbdd5a525583e65d3eafa56a3bc086dc708c9cb6d641bfcf",
+    "status": "failed",
+    "gates": [
+      {
+        "command": [
+          "python3",
+          "-B",
+          ".pi/harness/check.py"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 0.237,
+        "gate": "knowledge",
+        "log": "knowledge.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          ".pi/harness/tests",
+          "-v"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 1.272,
+        "gate": "harness",
+        "log": "harness.log"
+      },
+      {
+        "command": [
+          "npm",
+          "test"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 2.101,
+        "gate": "projection",
+        "log": "projection.log"
+      },
+      {
+        "command": [
+          "make",
+          "test-mat"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 197.376,
+        "gate": "mat",
+        "log": "mat.log"
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 29.594,
+        "gate": "build",
+        "log": "build.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "tests/gateway.py"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 24.463,
+        "gate": "gateway",
+        "log": "gateway.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "tests/fulfillment_gateway.py"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 9.106,
+        "gate": "fulfillment",
+        "log": "fulfillment.log"
+      },
+      {
+        "command": [
+          "node",
+          "tests/model-workbench.mjs"
+        ],
+        "status": "failed",
+        "exit": -15,
+        "cleanup_error": null,
+        "seconds": 279.594,
+        "gate": "workbench",
+        "log": "workbench.log"
+      }
+    ],
+    "not_run": [],
+    "source_unchanged": true,
+    "source_changes": [],
+    "limits": [
+      "local software checks only; not field acceptance",
+      "no remote CI installed",
+      "source isolation is not an OS security sandbox"
+    ],
+    "manual_intervention": true,
+    "workbench_observation": "behavior assertions passed, teardown hung; own test processes were stopped; original gate remains failed"
+  },
+  "browser_after_teardown_fix": {
+    "profile": "browser",
+    "source_commit": "d6f20a621a48ee99d7c911d798e22c760518ef2f",
+    "source_digest": "63fbcfea0023d733e9afca3e1233f02dce011321628f5c5a2de71ca634fe5e74",
+    "status": "passed",
+    "gates": [
+      {
+        "command": [
+          "python3",
+          "-B",
+          ".pi/harness/check.py"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 0.241,
+        "gate": "knowledge",
+        "log": "knowledge.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          ".pi/harness/tests",
+          "-v"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 0.985,
+        "gate": "harness",
+        "log": "harness.log"
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 24.942,
+        "gate": "build",
+        "log": "build.log"
+      },
+      {
+        "command": [
+          "node",
+          "tests/model-workbench.mjs"
+        ],
+        "status": "passed",
+        "exit": 0,
+        "cleanup_error": null,
+        "seconds": 17.217,
+        "gate": "workbench",
+        "log": "workbench.log"
+      }
+    ],
+    "not_run": [],
+    "source_unchanged": true,
+    "source_changes": [],
+    "limits": [
+      "local software checks only; not field acceptance",
+      "no remote CI installed",
+      "source isolation is not an OS security sandbox"
+    ],
+    "manual_intervention": false
+  },
+  "counts": {
+    "js_tests_passed": 58,
+    "mat_unique_passes": 312,
+    "mat_suites": 45,
+    "mat_skipped": 0,
+    "live_simulation_comparisons": 41,
+    "harness_tests_passed": 15
+  },
+  "pi_trials": [
+    {
+      "task": "order-isolation",
+      "original_suite": "o2mes-pilot/1",
+      "original_suite_digest": "0c6ac08b8e0987cd42bfc2dde909794c2c157e6eb184562805422e72590e7d77",
+      "source_commit": "d6f20a621a48ee99d7c911d798e22c760518ef2f",
+      "source_digest": "b8a2f99e2a2e9871fbdd5a525583e65d3eafa56a3bc086dc708c9cb6d641bfcf",
+      "v1_status": "passed",
+      "v1_1_retrospective_status": "passed",
+      "retrospective_is_new_model_trial": false,
+      "scope_violations": [],
+      "metrics": {
+        "client": "Pi SDK",
+        "version": "1.10.0",
+        "task": "order-isolation",
+        "provider": "openai-codex",
+        "model": "gpt-6.2-sol",
+        "thinking": "medium",
+        "status": "completed",
+        "seconds": 26.12,
+        "assistant_messages": 6,
+        "tool_calls": 17,
+        "tool_errors": 0,
+        "usage": {
+          "input": 29458,
+          "output": 792,
+          "cacheRead": 86643,
+          "cacheWrite": 0,
+          "totalTokens": 116893
+        },
+        "usage_observed": true,
+        "reported_cost_usd": 0.0755003,
+        "billed_cost_usd": null,
+        "human_repair": false,
+        "tools": [
+          "read_project_file",
+          "edit_project_file"
+        ],
+        "stop_reasons": [
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "stop"
+        ],
+        "limits": [
+          "three synthetic narrow tasks; no model ranking",
+          "read/edit only; supervisor grades after diff review",
+          "file permissions are not an OS sandbox",
+          "no credential refresh or session persistence"
+        ]
+      },
+      "process_seconds": 30.365,
+      "runner_digest": "83a48d320d3e1ff6f4dab71d499b7ee8badd2861abac308ecb110d72393129d7",
+      "prompt_digest": "75b9730d7bf1e3df129c10e99349e11ef3f3dfd0b2bb93a7b462ed899afcca98",
+      "final_file_digest": {
+        "web/workbench-model.js": "ae42f1e47ad6978ef4d1cb00185e2a65f0b4c7777575380b8d103b20aedbd880"
+      },
+      "repair_patch": "order-isolation.patch"
+    },
+    {
+      "task": "historical-prefix",
+      "original_suite": "o2mes-pilot/1",
+      "original_suite_digest": "0c6ac08b8e0987cd42bfc2dde909794c2c157e6eb184562805422e72590e7d77",
+      "source_commit": "d6f20a621a48ee99d7c911d798e22c760518ef2f",
+      "source_digest": "b8a2f99e2a2e9871fbdd5a525583e65d3eafa56a3bc086dc708c9cb6d641bfcf",
+      "v1_status": "passed",
+      "v1_1_retrospective_status": "passed",
+      "retrospective_is_new_model_trial": false,
+      "scope_violations": [],
+      "metrics": {
+        "client": "Pi SDK",
+        "version": "1.10.0",
+        "task": "historical-prefix",
+        "provider": "openai-codex",
+        "model": "gpt-6.2-sol",
+        "thinking": "medium",
+        "status": "completed",
+        "seconds": 41.8,
+        "assistant_messages": 7,
+        "tool_calls": 21,
+        "tool_errors": 0,
+        "usage": {
+          "input": 32614,
+          "output": 1429,
+          "cacheRead": 116121,
+          "cacheWrite": 0,
+          "totalTokens": 150164
+        },
+        "usage_observed": true,
+        "reported_cost_usd": 0.09113009999999999,
+        "billed_cost_usd": null,
+        "human_repair": false,
+        "tools": [
+          "read_project_file",
+          "edit_project_file"
+        ],
+        "stop_reasons": [
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "stop"
+        ],
+        "limits": [
+          "three synthetic narrow tasks; no model ranking",
+          "read/edit only; supervisor grades after diff review",
+          "file permissions are not an OS sandbox",
+          "no credential refresh or session persistence"
+        ]
+      },
+      "process_seconds": 46.802,
+      "runner_digest": "83a48d320d3e1ff6f4dab71d499b7ee8badd2861abac308ecb110d72393129d7",
+      "prompt_digest": "5b165c7031b28dd910e6686acd9de85b87c734014106be9e906fa4bc7e231a77",
+      "final_file_digest": {
+        "web/workbench-model.js": "eeda38afabe85dac709b73b1a24802bd339793dda7ef7df67276678159e91f47"
+      },
+      "repair_patch": "historical-prefix.patch"
+    },
+    {
+      "task": "dispatch-quantity",
+      "original_suite": "o2mes-pilot/1",
+      "original_suite_digest": "0c6ac08b8e0987cd42bfc2dde909794c2c157e6eb184562805422e72590e7d77",
+      "source_commit": "d6f20a621a48ee99d7c911d798e22c760518ef2f",
+      "source_digest": "b8a2f99e2a2e9871fbdd5a525583e65d3eafa56a3bc086dc708c9cb6d641bfcf",
+      "v1_status": "passed",
+      "v1_1_retrospective_status": "failed",
+      "retrospective_is_new_model_trial": false,
+      "scope_violations": [],
+      "metrics": {
+        "client": "Pi SDK",
+        "version": "1.10.0",
+        "task": "dispatch-quantity",
+        "provider": "openai-codex",
+        "model": "gpt-6.2-sol",
+        "thinking": "medium",
+        "status": "completed",
+        "seconds": 36.55,
+        "assistant_messages": 7,
+        "tool_calls": 16,
+        "tool_errors": 0,
+        "usage": {
+          "input": 34252,
+          "output": 909,
+          "cacheRead": 143091,
+          "cacheWrite": 0,
+          "totalTokens": 178252
+        },
+        "usage_observed": true,
+        "reported_cost_usd": 0.09190309999999999,
+        "billed_cost_usd": null,
+        "human_repair": false,
+        "tools": [
+          "read_project_file",
+          "edit_project_file"
+        ],
+        "stop_reasons": [
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "toolUse",
+          "stop"
+        ],
+        "limits": [
+          "three synthetic narrow tasks; no model ranking",
+          "read/edit only; supervisor grades after diff review",
+          "file permissions are not an OS sandbox",
+          "no credential refresh or session persistence"
+        ]
+      },
+      "process_seconds": 41.434,
+      "runner_digest": "83a48d320d3e1ff6f4dab71d499b7ee8badd2861abac308ecb110d72393129d7",
+      "prompt_digest": "00843b35200303c07aa2f9edb576aac131ae92b311fd284b6f501738fc142fbb",
+      "final_file_digest": {
+        "mes/factory/verification.sls": "b9b799cc1e15fb90173502a023f8663917c841b89b3edca68534bc2bfe5c8337"
+      },
+      "repair_patch": "dispatch-quantity.patch"
+    }
+  ],
+  "calibration_v1_1": [
+    {
+      "task": "order-isolation",
+      "passed": true,
+      "fault_detected": "failed",
+      "reference": "passed",
+      "tamper_rejected": true
+    },
+    {
+      "task": "historical-prefix",
+      "passed": true,
+      "fault_detected": "failed",
+      "reference": "passed",
+      "tamper_rejected": true
+    },
+    {
+      "task": "dispatch-quantity",
+      "passed": true,
+      "fault_detected": "failed",
+      "reference": "passed",
+      "tamper_rejected": true
+    }
+  ],
+  "skills": {
+    "pi": {
+      "version": "1.10.0",
+      "native_project_skills": 5,
+      "passed": true
+    },
+    "codex": {
+      "version": "0.179.0-alpha.5.1",
+      "native_project_skills": 0,
+      "explicit_process_roots_skills": 5,
+      "passed": true,
+      "global_configuration_changed": false
+    }
+  },
+  "usage_total": {
+    "input": 96324,
+    "output": 3130,
+    "cacheRead": 345855,
+    "cacheWrite": 0,
+    "totalTokens": 445309
+  },
+  "task_seconds_total": 104.47,
+  "process_seconds_total": 118.601,
+  "sdk_reported_cost_usd": 0.2585335,
+  "billed_cost_usd": null,
+  "protection": {
+    "baseline_files": 44,
+    "changed": [],
+    "manifest_digest": "75cd0f2cd610d3d613f26a1d84ff7dedf9816407f7d88c4cf332a50f41cd0f86",
+    "production_trial_files_unchanged": {
+      "web/workbench-model.js": true,
+      "mes/factory/verification.sls": true
+    },
+    "existing_pi_session_controlled": false
+  },
+  "delivery_file_digests": {
+    "Makefile": "6c9667294ef2b5d960e0831b0a972727903a7c2cae221e63a6108672d2f6f7e7",
+    "tests/model-workbench.mjs": "edc2fa0acc4c995e162e020d4377b1f21a64ded4b64fe9c4cedb4aa359f3a0c3",
+    ".pi/harness/README.md": "46d654deb287455aae7391fdea3f456a1f58c8f92d4a3ce6ca94d5a4659d2d8c",
+    ".pi/harness/check.py": "374ab2d9e3fa002b2b982ae294b59172fc027ff170d6dba57018c0ff68fe13bc",
+    ".pi/harness/common.py": "164e2b3b33d045b45076fe38d2993bfa5885e2109521c44da86765f9270e5fc4",
+    ".pi/harness/eval.py": "ab9049b9780e4009731257f289519417120a79e185e4928608d852bcab440043",
+    ".pi/harness/evals/dispatch.ms": "f87e3a87f35040e71e32d8578ee785d2a9c8824e11593d78afba69d46cf8a415",
+    ".pi/harness/evals/projection.mjs": "7d89e1219cf18b575b10e446d0224f4a4a2b79a14760bb257258688cad6172ea",
+    ".pi/harness/evals/tasks.json": "2167329b8aea9f3ddf9791421a44cdd99ef2770ac4b1f1722633e4e02aa7d068",
+    ".pi/harness/gates.json": "b98db1b2841e6efa271ae14bcd7f4f3f16f7f94a94d199dc310909ecf189ae34",
+    ".pi/harness/pi-trial.mjs": "83a48d320d3e1ff6f4dab71d499b7ee8badd2861abac308ecb110d72393129d7",
+    ".pi/harness/pi.py": "4c1dc82bf38511022356fdee9b7b9e89c2689ca18fc412ad34e9d75054b2e31d",
+    ".pi/harness/run.py": "6fe5715867bbe55236c8bbe3e6c0924e880413a26343985218d9b62d08ac948b",
+    ".pi/harness/skills.py": "56538ec6bdae0bceac4aceb39f7dceadb7ec89ba9daa0793a3487ea8c9fcea8c",
+    ".pi/harness/tests/pi-boundary.test.mjs": "5cbf2f94612ce636684a2aa38b9b1c972809a38d360ff58ffd3fb330b99866d3",
+    ".pi/harness/tests/test_harness.py": "0bfefc07acb49efab3706eaea94bc3fda194e39a109e813f8625542ed345cfca"
+  },
+  "uncovered": [
+    "full profile/make test-all",
+    "remote CI and Git hooks",
+    "real devices and external systems",
+    "production and O2MES 2.0 product acceptance",
+    "model or thinking-level A/B comparison",
+    "large/held-out/stochastic benchmark",
+    "OS sandbox for untrusted code",
+    "automatic Codex default skill discovery",
+    "dependency installation and clean-machine reproduction",
+    "Git commit/push"
+  ],
+  "version_control": "new harness and report files remain untracked; existing modified files remain uncommitted"
+}

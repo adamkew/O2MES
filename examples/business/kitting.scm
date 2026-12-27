@@ -25,7 +25,7 @@
       (control "接单" "-" "恢复") (apply-standard "material/manual-dose-v1" "operator")))
   (execution "-" "QA" "LEAD" "内径"
     (strategy "接单" "-" "confirmed" 180000) (strategy "直接" "-" "direct" 180000)
-    (standard "内径" "-" 1 "um" 9980 10020 "G1") (applies "内径" "BUSH" "首件")
+    (standard "内径" "-" 1 "um" 9980 10020 "G1") (applies "内径" "BUSH" "首件" "A")
     (policy "恢复" "-" "unavailable" "delay" 5000 (alternative "resume" 0)))
   (operations "无锡厂" "精工集团" "仓管岗"
     (area "生产" "制造部") (area "物流" "仓库")

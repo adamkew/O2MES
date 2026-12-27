@@ -1,0 +1,16 @@
+;; Static report only. A completed comparison can include blockers and tests
+;; still due. No mutation, simulated evidence, approval, or production action.
+(import (chezscheme) (swish imports))
+(library-directories (cons (cd) (library-directories)))
+(import (mes engineering-conformance) (only (mes factory model) compile-factory)
+        (only (mes metamodel) read-one))
+(define (datum path) (call-with-input-file path (lambda (p) (read-one p path))))
+(define (model path)
+  (let ([x (datum path)])
+    (if (and (pair? x) (eq? 'factory (car x))) (compile-factory x) x)))
+(define (run args)
+  (unless (= (length args) 3)
+    (error 'engineering-conformance "BEFORE AFTER CONTROL-PLAN (native Factory or joint package)"))
+  (engineering-conformance (model (car args)) (model (cadr args)) (datum (caddr args))))
+(parameterize ([print-length #f] [print-level #f] [print-graph #f] [print-unicode #t])
+  (pretty-print (run (command-line-arguments))))

@@ -1,0 +1,3395 @@
+{
+  "format": "o2mes-reference-inputs/1",
+  "case_id": "F",
+  "initial_state": {
+    "time_s": 0,
+    "inventory": [],
+    "wip": [],
+    "orders": [],
+    "reservations": [],
+    "manufacturing_events": []
+  },
+  "deliveries": [
+    {
+      "id": "F-delivery-001",
+      "item_ref": "F-additive",
+      "quantity": 2000,
+      "unit": "g",
+      "external_lot": "F-SUP-001",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-additive",
+      "source_package": {
+        "id": "F-PKG-001",
+        "kind": "container",
+        "quantity": 2000,
+        "unit": "g",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "F-delivery-002",
+      "item_ref": "F-can",
+      "quantity": 20,
+      "unit": "piece",
+      "external_lot": "F-SUP-002",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-can",
+      "source_package": {
+        "id": "F-PKG-002",
+        "kind": "container",
+        "quantity": 20,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "F-delivery-003",
+      "item_ref": "F-clean-water",
+      "quantity": 10000,
+      "unit": "g",
+      "external_lot": "F-SUP-003",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-clean-water",
+      "source_package": {
+        "id": "F-PKG-003",
+        "kind": "container",
+        "quantity": 10000,
+        "unit": "g",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "F-delivery-004",
+      "item_ref": "F-filler-material",
+      "quantity": 8000,
+      "unit": "g",
+      "external_lot": "F-SUP-004",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-filler-material",
+      "source_package": {
+        "id": "F-PKG-004",
+        "kind": "container",
+        "quantity": 8000,
+        "unit": "g",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "F-delivery-005",
+      "item_ref": "F-filter-bag",
+      "quantity": 1,
+      "unit": "piece",
+      "external_lot": "F-SUP-005",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-filter-bag",
+      "source_package": {
+        "id": "F-PKG-005",
+        "kind": "container",
+        "quantity": 1,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "F-delivery-006",
+      "item_ref": "F-label",
+      "quantity": 20,
+      "unit": "piece",
+      "external_lot": "F-SUP-006",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-label",
+      "source_package": {
+        "id": "F-PKG-006",
+        "kind": "container",
+        "quantity": 20,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "F-delivery-007",
+      "item_ref": "F-lid",
+      "quantity": 20,
+      "unit": "piece",
+      "external_lot": "F-SUP-007",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-lid",
+      "source_package": {
+        "id": "F-PKG-007",
+        "kind": "container",
+        "quantity": 20,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "F-delivery-008",
+      "item_ref": "F-resin",
+      "quantity": 30000,
+      "unit": "g",
+      "external_lot": "F-SUP-008",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-resin",
+      "source_package": {
+        "id": "F-PKG-008",
+        "kind": "container",
+        "quantity": 30000,
+        "unit": "g",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "F-delivery-009",
+      "item_ref": "F-sample-bottle",
+      "quantity": 1,
+      "unit": "piece",
+      "external_lot": "F-SUP-009",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-sample-bottle",
+      "source_package": {
+        "id": "F-PKG-009",
+        "kind": "container",
+        "quantity": 1,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "F-delivery-010",
+      "item_ref": "F-water",
+      "quantity": 46000,
+      "unit": "g",
+      "external_lot": "F-SUP-010",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-water",
+      "source_package": {
+        "id": "F-PKG-010",
+        "kind": "container",
+        "quantity": 46000,
+        "unit": "g",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "F-delivery-011",
+      "item_ref": "F-white-pigment",
+      "quantity": 15000,
+      "unit": "g",
+      "external_lot": "F-SUP-011",
+      "supplier": "F-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "F-iqc-white-pigment",
+      "source_package": {
+        "id": "F-PKG-011",
+        "kind": "container",
+        "quantity": 15000,
+        "unit": "g",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    }
+  ],
+  "auxiliary_materials": [
+    {
+      "item_ref": "F-water",
+      "quantity": 1000,
+      "unit": "g",
+      "purpose": "合格处置后实投调整水；不自动修改原配方"
+    },
+    {
+      "item_ref": "F-sample-bottle",
+      "quantity": 1,
+      "unit": "piece",
+      "purpose": "封存 100 g 留样"
+    },
+    {
+      "item_ref": "F-filter-bag",
+      "quantity": 1,
+      "unit": "piece",
+      "purpose": "本批过滤耗材，污染后退出可用库存"
+    },
+    {
+      "item_ref": "F-clean-water",
+      "quantity": 10000,
+      "unit": "g",
+      "purpose": "本批结束后一次清洗；单列清洗水与废液账"
+    }
+  ],
+  "process_inputs": [
+    {
+      "kind": "process-observations",
+      "trigger": "when-current-batch-requests-measurement",
+      "viscosity_before_mPa_s": 1600,
+      "viscosity_after_mPa_s": 1250,
+      "sampling": "过程检查使用封闭回路测量并全量回流；单独封存留样 100 g，任何未回流量必须追加去向"
+    },
+    {
+      "kind": "adjustment-request",
+      "formula_ref": "F-formula-White",
+      "item_ref": "F-water",
+      "quantity": 1000,
+      "unit": "g",
+      "trigger": "after-out-of-limit-observation-and-independent-approved-disposition"
+    },
+    {
+      "kind": "scale-observations",
+      "trigger": "at-actual-filtering-sampling-and-packaging",
+      "sample_g": 100,
+      "filter_retained_g": 300,
+      "documented_spill_g": 500,
+      "remaining_bulk_g": 100,
+      "filled_net_weights_g": [
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000
+      ],
+      "spent_cleaner_g": 10000,
+      "boundary": "外部秤读数是输入；来源消耗、损耗确认、收率和放行由执行产生，不预写事实"
+    },
+    {
+      "kind": "cleaning-observations",
+      "plan_ref": "F-cleaning-plan",
+      "line_residual_count": 0,
+      "rinse_color_deltaE_x1000": 0,
+      "trigger": "after actual cleaning, before independent cleaning review"
+    }
+  ],
+  "demands": [
+    {
+      "id": "F-demand-001",
+      "product_ref": "F-White",
+      "quantity": 20,
+      "unit": "piece",
+      "earliest_s": 0,
+      "due_s": 57600,
+      "priority": 50
+    }
+  ],
+  "measurement_sources": [
+    {
+      "characteristic_ref": "F-qc-White-fine",
+      "step_ref": "F-bulk-White.fineness",
+      "gauge_ref": "F-fineness",
+      "unit": "um",
+      "values": [
+        20
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-White-viscosity",
+      "step_ref": "F-bulk-White.viscosity",
+      "gauge_ref": "F-viscometer",
+      "unit": "mPa_s",
+      "values": [
+        1600
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading",
+      "note": "normal baseline intentionally requires approved adjustment and a fresh recheck"
+    },
+    {
+      "characteristic_ref": "F-qc-White-color",
+      "step_ref": "F-bulk-White.color",
+      "gauge_ref": "F-colorimeter",
+      "unit": "deltaE_x1000",
+      "values": [
+        500
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-White-density",
+      "step_ref": "F-bulk-White.density",
+      "gauge_ref": "F-density",
+      "unit": "mg_per_mL",
+      "values": [
+        1250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-White-recheck",
+      "step_ref": "F-bulk-White.recheck",
+      "gauge_ref": "F-viscometer",
+      "unit": "mPa_s",
+      "values": [
+        1250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-White-net",
+      "step_ref": "F-White.check",
+      "gauge_ref": "F-checkscale",
+      "unit": "g",
+      "values": [
+        5000
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Gray-fine",
+      "step_ref": "F-bulk-Gray.fineness",
+      "gauge_ref": "F-fineness",
+      "unit": "um",
+      "values": [
+        20
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Gray-viscosity",
+      "step_ref": "F-bulk-Gray.viscosity",
+      "gauge_ref": "F-viscometer",
+      "unit": "mPa_s",
+      "values": [
+        1250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Gray-color",
+      "step_ref": "F-bulk-Gray.color",
+      "gauge_ref": "F-colorimeter",
+      "unit": "deltaE_x1000",
+      "values": [
+        500
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Gray-density",
+      "step_ref": "F-bulk-Gray.density",
+      "gauge_ref": "F-density",
+      "unit": "mg_per_mL",
+      "values": [
+        1250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Gray-recheck",
+      "step_ref": "F-bulk-Gray.recheck",
+      "gauge_ref": "F-viscometer",
+      "unit": "mPa_s",
+      "values": [
+        1250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Gray-net",
+      "step_ref": "F-Gray.check",
+      "gauge_ref": "F-checkscale",
+      "unit": "g",
+      "values": [
+        5000
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Blue-fine",
+      "step_ref": "F-bulk-Blue.fineness",
+      "gauge_ref": "F-fineness",
+      "unit": "um",
+      "values": [
+        20
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Blue-viscosity",
+      "step_ref": "F-bulk-Blue.viscosity",
+      "gauge_ref": "F-viscometer",
+      "unit": "mPa_s",
+      "values": [
+        1250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Blue-color",
+      "step_ref": "F-bulk-Blue.color",
+      "gauge_ref": "F-colorimeter",
+      "unit": "deltaE_x1000",
+      "values": [
+        500
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Blue-density",
+      "step_ref": "F-bulk-Blue.density",
+      "gauge_ref": "F-density",
+      "unit": "mg_per_mL",
+      "values": [
+        1250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Blue-recheck",
+      "step_ref": "F-bulk-Blue.recheck",
+      "gauge_ref": "F-viscometer",
+      "unit": "mPa_s",
+      "values": [
+        1250
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-Blue-net",
+      "step_ref": "F-Blue.check",
+      "gauge_ref": "F-checkscale",
+      "unit": "g",
+      "values": [
+        5000
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-bulk-White.retain-defects",
+      "step_ref": "F-bulk-White.retain",
+      "gauge_ref": "F-scale",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-bulk-Gray.retain-defects",
+      "step_ref": "F-bulk-Gray.retain",
+      "gauge_ref": "F-scale",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "F-qc-bulk-Blue.retain-defects",
+      "step_ref": "F-bulk-Blue.retain",
+      "gauge_ref": "F-scale",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    }
+  ],
+  "resource_observations": {
+    "trigger": "only-at-current-qualification-calibration-or-setup-task",
+    "calibration_points": [
+      {
+        "point": "ZERO",
+        "found": 0,
+        "left": 0,
+        "unit": "count"
+      },
+      {
+        "point": "SPAN",
+        "found": 100,
+        "left": 100,
+        "unit": "count"
+      }
+    ],
+    "program_echo": "echo the requested program identity and revision from the bound device",
+    "condition_observation": "no-fault-found",
+    "maintenance_observation": "declared-checks-completed",
+    "boundary": "observations do not grant qualification; independent acceptance is still required"
+  },
+  "actor_intents": [
+    {
+      "role_ref": "F-role-warehouse",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "实点收到来源批，按请求配送和实收；不提交质量通过结果"
+    },
+    {
+      "role_ref": "F-role-inspector",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "取得所需原始读数；不替独立复核者批准"
+    },
+    {
+      "role_ref": "F-role-reviewer",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "核完整证据后提交独立处置意图"
+    },
+    {
+      "role_ref": "F-role-leader",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "对核准计划提交释放意图"
+    },
+    {
+      "role_ref": "F-role-engineer",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "提交获准工程及异常修复提案；不直接改制造事实"
+    },
+    {
+      "role_ref": "F-role-maintenance",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "实际维护与校准取证，申请独立资格验收"
+    },
+    {
+      "role_ref": "F-role-logistics",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "按当前请求实点装载、到站交接；送达不冒充耗用"
+    },
+    {
+      "role_ref": "F-role-operator",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "核当前对象身份、程序与资料，提交开工、实耗、报工和转序意图"
+    },
+    {
+      "role_ref": "F-role-planner",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "准入、追加申请与实收对账意图；缺条件保持受阻"
+    }
+  ],
+  "device_sources": {
+    "mode": "synthetic-observations-on-request",
+    "readiness": "not-connected",
+    "prohibits": [
+      "inject-dispatch",
+      "inject-consumption",
+      "inject-release",
+      "inject-manufacturing-events"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "F-S01",
+      "title": "配方比例和称量偏差",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-formula",
+        "F-rule-mass"
+      ],
+      "setup": [],
+      "inputs": {
+        "formula_ref": "F-formula-White",
+        "actual_resin_g": 31000,
+        "planned_resin_g": 30000,
+        "allowed_weighing_deviation_g": 100
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-S01",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-S02",
+      "title": "追加后全部去向守恒",
+      "category": "positive",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-formula",
+        "F-rule-mass",
+        "F-rule-feedback"
+      ],
+      "setup": [],
+      "inputs": {
+        "initial_doses_g": 100000,
+        "additional_water_g": 1000,
+        "packaged_g": 100000,
+        "sample_g": 100,
+        "filter_retained_g": 300,
+        "spill_g": 500,
+        "remaining_g": 100
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-S02",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-S03",
+      "title": "配方不同拒绝合批",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-merge"
+      ],
+      "setup": [],
+      "inputs": {
+        "batches": [
+          {
+            "id": "LOT-W",
+            "formula_ref": "F-formula-White",
+            "mass_g": 50000
+          },
+          {
+            "id": "LOT-B",
+            "formula_ref": "F-formula-Blue",
+            "mass_g": 50000
+          }
+        ],
+        "compatibility_approval": null
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-S03",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-S04",
+      "title": "同配方合批再分装",
+      "category": "positive",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-merge",
+        "F-rule-mass"
+      ],
+      "setup": [],
+      "inputs": {
+        "sources": [
+          {
+            "id": "LOT-A",
+            "mass_g": 30000
+          },
+          {
+            "id": "LOT-B",
+            "mass_g": 70000
+          }
+        ],
+        "split_masses_g": [
+          40000,
+          60000
+        ],
+        "homogeneous_blend_observation": true
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-S04",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-S05",
+      "title": "清洗未放行即换色",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-cleaning",
+        "F-rule-resources"
+      ],
+      "setup": [],
+      "inputs": {
+        "previous_formula_ref": "F-formula-Blue",
+        "next_formula_ref": "F-formula-White",
+        "cleaning_water_g": 10000,
+        "rinse_check": null,
+        "intent": "start-next-batch"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-S05",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-S06",
+      "title": "调整后沿用旧取样",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-feedback",
+        "F-rule-quality"
+      ],
+      "setup": [],
+      "inputs": {
+        "before_adjustment_viscosity_mPa_s": 1600,
+        "current_sample_round": 2,
+        "submitted_sample_round": 1,
+        "additional_water_g": 1000
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-S06",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-S07",
+      "title": "未计留样造成多报产量",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-mass",
+        "F-rule-receipt"
+      ],
+      "setup": [],
+      "inputs": {
+        "actual_input_g": 100000,
+        "sample_g": 100,
+        "reported_packaged_g": 100000,
+        "all_other_outputs_g": 0
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-S07",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-S08",
+      "title": "体积质量混算",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-units"
+      ],
+      "setup": [],
+      "inputs": {
+        "actual_volume_mL": 1000,
+        "measured_density_mg_per_mL": 1250,
+        "reported_mass_g": 1000
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-S08",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-S09",
+      "title": "釜容与并发占用",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-resources",
+        "F-rule-formula"
+      ],
+      "setup": [],
+      "inputs": {
+        "vessel_capacity_g": 150000,
+        "batch_requests_g": [
+          100000,
+          100000
+        ],
+        "simultaneous": true
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-S09",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G14",
+      "title": "在制变更与共享工装故障",
+      "category": "change-and-recovery",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-history",
+        "F-rule-resources",
+        "F-rule-planning"
+      ],
+      "setup": [],
+      "inputs": {
+        "old_revision": 1,
+        "proposed_revision": 2,
+        "wip_created_under": 1,
+        "activate_proposal_without_wip_disposition": true,
+        "tool_fault_during_task": true,
+        "repair_verifier_ref": "F-person-reviewer"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G14",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G00",
+      "title": "零库存到实收的正常闭环",
+      "category": "positive",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-material",
+        "F-rule-quality",
+        "F-rule-receipt",
+        "F-rule-resources"
+      ],
+      "setup": [],
+      "inputs": {
+        "use": "all-baseline-deliveries-demands-and-raw-observation-sources"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G00",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G01",
+      "title": "无订单建模与缺引用定位",
+      "category": "engineering",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-definition"
+      ],
+      "setup": [],
+      "inputs": {
+        "demands": [],
+        "edits": [
+          {
+            "operation": "remove-reference-target",
+            "target": "F-White"
+          }
+        ],
+        "views": [
+          "tree",
+          "canvas",
+          "source",
+          "inspector"
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G01",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G02",
+      "title": "两方案比较不改变现场",
+      "category": "planning",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-planning",
+        "F-rule-analysis"
+      ],
+      "setup": [],
+      "inputs": {
+        "strategies": [
+          "earliest-due-first",
+          "same-configuration-first"
+        ],
+        "demand_snapshot": "baseline",
+        "release_to_production": false
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G02",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G03",
+      "title": "待检物料提前使用",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-material",
+        "F-rule-quality"
+      ],
+      "setup": [
+        "从零接收首批物料为待检，尚未提交独立放行"
+      ],
+      "inputs": {
+        "request": "consume-before-incoming-review",
+        "source": "first-baseline-delivery"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G03",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G04",
+      "title": "两工单争用资源与资格到期",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-resources"
+      ],
+      "setup": [],
+      "inputs": {
+        "duplicate_demand": {
+          "new_id": "F-demand-002",
+          "quantity": 1
+        },
+        "qualification_window_s": [
+          0,
+          100
+        ],
+        "start_request_at_s": 100,
+        "competing_resource": "first-required-exclusive-resource"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G04",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G05",
+      "title": "检验人与批准人相同",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-authorization",
+        "F-rule-quality"
+      ],
+      "setup": [],
+      "inputs": {
+        "measure_actor_ref": "F-person-inspector",
+        "review_actor_ref": "F-person-inspector",
+        "intent": "release-material"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G05",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G06",
+      "title": "同请求重复和最后一步失败",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-atomicity",
+        "F-rule-material"
+      ],
+      "setup": [],
+      "inputs": {
+        "request_id": "F-duplicate-request",
+        "delivery": "first-baseline-delivery",
+        "repeat_count": 2,
+        "separate_failure_case": {
+          "fail_at": "last-validation-before-commit"
+        }
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G06",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G07",
+      "title": "返工后复用旧轮次读数",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-rework",
+        "F-rule-quality"
+      ],
+      "setup": [
+        "正常输入推进到第一次检验；提交不合格原始读数并按批准路线返工，取得第二轮待检"
+      ],
+      "inputs": {
+        "inspection_rounds": [
+          1,
+          2
+        ],
+        "submitted_round": 1,
+        "current_round": 2,
+        "additional_material": {
+          "approved": false,
+          "quantity": 1
+        }
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G07",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G08",
+      "title": "维修自验与校准失准追溯",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-calibration",
+        "F-rule-authorization"
+      ],
+      "setup": [],
+      "inputs": {
+        "technician_ref": "F-person-maintenance",
+        "verifier_ref": "F-person-maintenance",
+        "calibration_raw": {
+          "point": "SPAN",
+          "found": 105,
+          "left": 100,
+          "unit": "count"
+        },
+        "comparison_gauge": "different-physical-device-same-type"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G08",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G09",
+      "title": "提交结果未知与恢复重放",
+      "category": "recovery",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-atomicity",
+        "F-rule-history"
+      ],
+      "setup": [],
+      "inputs": {
+        "request_id": "F-uncertain-request",
+        "disconnect": "after-commit-before-receipt",
+        "restart": true,
+        "lookup_original_request": true,
+        "replay_device_io": false
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G09",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G10",
+      "title": "新版生效后追旧件",
+      "category": "history",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-history",
+        "F-rule-analysis"
+      ],
+      "setup": [],
+      "inputs": {
+        "engineering_revisions": [
+          1,
+          2
+        ],
+        "historical_query_revision": 1,
+        "changed_field": "quality-upper-bound",
+        "read_at": "complete-transaction-boundary"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G10",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G11",
+      "title": "成品少收与外部回执延迟",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-receipt",
+        "F-rule-material"
+      ],
+      "setup": [],
+      "inputs": {
+        "demand_quantity": 20,
+        "physical_receipt_quantity": 19,
+        "external_ack": "delayed",
+        "intent": "close-full-demand"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G11",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G12",
+      "title": "从独立问题取证与汇总越权",
+      "category": "analysis",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-analysis",
+        "F-rule-authorization"
+      ],
+      "setup": [],
+      "inputs": {
+        "entry": "quality-problem",
+        "job_number_supplied": false,
+        "role_scope": "summary-only",
+        "requested_data": [
+          "aggregate-count",
+          "raw-measurements",
+          "other-factory-detail"
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G12",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "F-G13",
+      "title": "全部产品变体独立工程检查",
+      "category": "engineering",
+      "baseline": "clean",
+      "constraint_refs": [
+        "F-rule-definition",
+        "F-rule-planning"
+      ],
+      "setup": [],
+      "inputs": {
+        "product_refs": [
+          "F-White",
+          "F-Gray",
+          "F-Blue"
+        ],
+        "check": [
+          "material-lines",
+          "route",
+          "quality-specification",
+          "configuration-compatibility"
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "F-expected-G13",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    }
+  ],
+  "variant_profiles": [
+    {
+      "id": "F-White-profile",
+      "initial_state": {
+        "time_s": 0,
+        "inventory": [],
+        "wip": [],
+        "orders": [],
+        "reservations": [],
+        "manufacturing_events": []
+      },
+      "demand": {
+        "id": "F-White-profile-demand",
+        "product_ref": "F-White",
+        "quantity": 20,
+        "unit": "piece",
+        "earliest_s": 0,
+        "due_s": 57600
+      },
+      "deliveries": [
+        {
+          "id": "F-White-delivery-001",
+          "item_ref": "F-additive",
+          "quantity": 2000,
+          "unit": "g",
+          "external_lot": "F-White-SUP-001",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-001",
+            "kind": "container",
+            "quantity": 2000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-additive"
+        },
+        {
+          "id": "F-White-delivery-002",
+          "item_ref": "F-can",
+          "quantity": 20,
+          "unit": "piece",
+          "external_lot": "F-White-SUP-002",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-002",
+            "kind": "container",
+            "quantity": 20,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-can"
+        },
+        {
+          "id": "F-White-delivery-003",
+          "item_ref": "F-clean-water",
+          "quantity": 10000,
+          "unit": "g",
+          "external_lot": "F-White-SUP-003",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-003",
+            "kind": "container",
+            "quantity": 10000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-clean-water"
+        },
+        {
+          "id": "F-White-delivery-004",
+          "item_ref": "F-filler-material",
+          "quantity": 8000,
+          "unit": "g",
+          "external_lot": "F-White-SUP-004",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-004",
+            "kind": "container",
+            "quantity": 8000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-filler-material"
+        },
+        {
+          "id": "F-White-delivery-005",
+          "item_ref": "F-filter-bag",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "F-White-SUP-005",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-005",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-filter-bag"
+        },
+        {
+          "id": "F-White-delivery-006",
+          "item_ref": "F-label",
+          "quantity": 20,
+          "unit": "piece",
+          "external_lot": "F-White-SUP-006",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-006",
+            "kind": "container",
+            "quantity": 20,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-label"
+        },
+        {
+          "id": "F-White-delivery-007",
+          "item_ref": "F-lid",
+          "quantity": 20,
+          "unit": "piece",
+          "external_lot": "F-White-SUP-007",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-007",
+            "kind": "container",
+            "quantity": 20,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-lid"
+        },
+        {
+          "id": "F-White-delivery-008",
+          "item_ref": "F-resin",
+          "quantity": 30000,
+          "unit": "g",
+          "external_lot": "F-White-SUP-008",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-008",
+            "kind": "container",
+            "quantity": 30000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-resin"
+        },
+        {
+          "id": "F-White-delivery-009",
+          "item_ref": "F-sample-bottle",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "F-White-SUP-009",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-009",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-sample-bottle"
+        },
+        {
+          "id": "F-White-delivery-010",
+          "item_ref": "F-water",
+          "quantity": 46000,
+          "unit": "g",
+          "external_lot": "F-White-SUP-010",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-010",
+            "kind": "container",
+            "quantity": 46000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-water"
+        },
+        {
+          "id": "F-White-delivery-011",
+          "item_ref": "F-white-pigment",
+          "quantity": 15000,
+          "unit": "g",
+          "external_lot": "F-White-SUP-011",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-White-PKG-011",
+            "kind": "container",
+            "quantity": 15000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-white-pigment"
+        }
+      ],
+      "auxiliary_materials": [
+        {
+          "item_ref": "F-water",
+          "quantity": 1000,
+          "unit": "g",
+          "purpose": "合格处置后实投调整水；不自动修改原配方"
+        },
+        {
+          "item_ref": "F-sample-bottle",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "封存 100 g 留样"
+        },
+        {
+          "item_ref": "F-filter-bag",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "本批过滤耗材，污染后退出可用库存"
+        },
+        {
+          "item_ref": "F-clean-water",
+          "quantity": 10000,
+          "unit": "g",
+          "purpose": "本批结束后一次清洗；单列清洗水与废液账"
+        }
+      ],
+      "observation_sources": "use these profile sources for matching current tasks; no outcome injection",
+      "measurement_sources": [
+        {
+          "characteristic_ref": "F-qc-White-fine",
+          "step_ref": "F-bulk-White.fineness",
+          "gauge_ref": "F-fineness",
+          "unit": "um",
+          "values": [
+            20
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-viscosity",
+          "step_ref": "F-bulk-White.viscosity",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1600
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading",
+          "note": "normal baseline intentionally requires approved adjustment and a fresh recheck"
+        },
+        {
+          "characteristic_ref": "F-qc-White-color",
+          "step_ref": "F-bulk-White.color",
+          "gauge_ref": "F-colorimeter",
+          "unit": "deltaE_x1000",
+          "values": [
+            500
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-density",
+          "step_ref": "F-bulk-White.density",
+          "gauge_ref": "F-density",
+          "unit": "mg_per_mL",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-recheck",
+          "step_ref": "F-bulk-White.recheck",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-net",
+          "step_ref": "F-White.check",
+          "gauge_ref": "F-checkscale",
+          "unit": "g",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-fine",
+          "step_ref": "F-bulk-Gray.fineness",
+          "gauge_ref": "F-fineness",
+          "unit": "um",
+          "values": [
+            20
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-viscosity",
+          "step_ref": "F-bulk-Gray.viscosity",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-color",
+          "step_ref": "F-bulk-Gray.color",
+          "gauge_ref": "F-colorimeter",
+          "unit": "deltaE_x1000",
+          "values": [
+            500
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-density",
+          "step_ref": "F-bulk-Gray.density",
+          "gauge_ref": "F-density",
+          "unit": "mg_per_mL",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-recheck",
+          "step_ref": "F-bulk-Gray.recheck",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-net",
+          "step_ref": "F-Gray.check",
+          "gauge_ref": "F-checkscale",
+          "unit": "g",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-fine",
+          "step_ref": "F-bulk-Blue.fineness",
+          "gauge_ref": "F-fineness",
+          "unit": "um",
+          "values": [
+            20
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-viscosity",
+          "step_ref": "F-bulk-Blue.viscosity",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-color",
+          "step_ref": "F-bulk-Blue.color",
+          "gauge_ref": "F-colorimeter",
+          "unit": "deltaE_x1000",
+          "values": [
+            500
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-density",
+          "step_ref": "F-bulk-Blue.density",
+          "gauge_ref": "F-density",
+          "unit": "mg_per_mL",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-recheck",
+          "step_ref": "F-bulk-Blue.recheck",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-net",
+          "step_ref": "F-Blue.check",
+          "gauge_ref": "F-checkscale",
+          "unit": "g",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-bulk-White.retain-defects",
+          "step_ref": "F-bulk-White.retain",
+          "gauge_ref": "F-scale",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-bulk-Gray.retain-defects",
+          "step_ref": "F-bulk-Gray.retain",
+          "gauge_ref": "F-scale",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-bulk-Blue.retain-defects",
+          "step_ref": "F-bulk-Blue.retain",
+          "gauge_ref": "F-scale",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        }
+      ],
+      "process_inputs": [
+        {
+          "kind": "process-observations",
+          "trigger": "when-current-batch-requests-measurement",
+          "viscosity_before_mPa_s": 1600,
+          "viscosity_after_mPa_s": 1250,
+          "sampling": "过程检查使用封闭回路测量并全量回流；单独封存留样 100 g，任何未回流量必须追加去向"
+        },
+        {
+          "kind": "adjustment-request",
+          "formula_ref": "F-formula-White",
+          "item_ref": "F-water",
+          "quantity": 1000,
+          "unit": "g",
+          "trigger": "after-out-of-limit-observation-and-independent-approved-disposition"
+        },
+        {
+          "kind": "scale-observations",
+          "trigger": "at-actual-filtering-sampling-and-packaging",
+          "sample_g": 100,
+          "filter_retained_g": 300,
+          "documented_spill_g": 500,
+          "remaining_bulk_g": 100,
+          "filled_net_weights_g": [
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000
+          ],
+          "spent_cleaner_g": 10000,
+          "boundary": "外部秤读数是输入；来源消耗、损耗确认、收率和放行由执行产生，不预写事实"
+        },
+        {
+          "kind": "cleaning-observations",
+          "plan_ref": "F-cleaning-plan",
+          "line_residual_count": 0,
+          "rinse_color_deltaE_x1000": 0,
+          "trigger": "after actual cleaning, before independent cleaning review"
+        }
+      ],
+      "raw_observation_overrides": [
+        {
+          "kind": "formula-and-viscosity",
+          "formula_ref": "F-formula-White",
+          "before_mPa_s": 1600,
+          "after_mPa_s": 1250,
+          "requested_water_addition_g": 1000
+        }
+      ],
+      "execution_status": "not-run"
+    },
+    {
+      "id": "F-Gray-profile",
+      "initial_state": {
+        "time_s": 0,
+        "inventory": [],
+        "wip": [],
+        "orders": [],
+        "reservations": [],
+        "manufacturing_events": []
+      },
+      "demand": {
+        "id": "F-Gray-profile-demand",
+        "product_ref": "F-Gray",
+        "quantity": 20,
+        "unit": "piece",
+        "earliest_s": 0,
+        "due_s": 57600
+      },
+      "deliveries": [
+        {
+          "id": "F-Gray-delivery-001",
+          "item_ref": "F-additive",
+          "quantity": 2000,
+          "unit": "g",
+          "external_lot": "F-Gray-SUP-001",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-001",
+            "kind": "container",
+            "quantity": 2000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-additive"
+        },
+        {
+          "id": "F-Gray-delivery-002",
+          "item_ref": "F-black-pigment",
+          "quantity": 500,
+          "unit": "g",
+          "external_lot": "F-Gray-SUP-002",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-002",
+            "kind": "container",
+            "quantity": 500,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-black-pigment"
+        },
+        {
+          "id": "F-Gray-delivery-003",
+          "item_ref": "F-can",
+          "quantity": 20,
+          "unit": "piece",
+          "external_lot": "F-Gray-SUP-003",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-003",
+            "kind": "container",
+            "quantity": 20,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-can"
+        },
+        {
+          "id": "F-Gray-delivery-004",
+          "item_ref": "F-clean-water",
+          "quantity": 10000,
+          "unit": "g",
+          "external_lot": "F-Gray-SUP-004",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-004",
+            "kind": "container",
+            "quantity": 10000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-clean-water"
+        },
+        {
+          "id": "F-Gray-delivery-005",
+          "item_ref": "F-filler-material",
+          "quantity": 8000,
+          "unit": "g",
+          "external_lot": "F-Gray-SUP-005",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-005",
+            "kind": "container",
+            "quantity": 8000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-filler-material"
+        },
+        {
+          "id": "F-Gray-delivery-006",
+          "item_ref": "F-filter-bag",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "F-Gray-SUP-006",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-006",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-filter-bag"
+        },
+        {
+          "id": "F-Gray-delivery-007",
+          "item_ref": "F-label",
+          "quantity": 20,
+          "unit": "piece",
+          "external_lot": "F-Gray-SUP-007",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-007",
+            "kind": "container",
+            "quantity": 20,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-label"
+        },
+        {
+          "id": "F-Gray-delivery-008",
+          "item_ref": "F-lid",
+          "quantity": 20,
+          "unit": "piece",
+          "external_lot": "F-Gray-SUP-008",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-008",
+            "kind": "container",
+            "quantity": 20,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-lid"
+        },
+        {
+          "id": "F-Gray-delivery-009",
+          "item_ref": "F-resin",
+          "quantity": 30000,
+          "unit": "g",
+          "external_lot": "F-Gray-SUP-009",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-009",
+            "kind": "container",
+            "quantity": 30000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-resin"
+        },
+        {
+          "id": "F-Gray-delivery-010",
+          "item_ref": "F-sample-bottle",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "F-Gray-SUP-010",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-010",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-sample-bottle"
+        },
+        {
+          "id": "F-Gray-delivery-011",
+          "item_ref": "F-water",
+          "quantity": 46000,
+          "unit": "g",
+          "external_lot": "F-Gray-SUP-011",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-011",
+            "kind": "container",
+            "quantity": 46000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-water"
+        },
+        {
+          "id": "F-Gray-delivery-012",
+          "item_ref": "F-white-pigment",
+          "quantity": 14500,
+          "unit": "g",
+          "external_lot": "F-Gray-SUP-012",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Gray-PKG-012",
+            "kind": "container",
+            "quantity": 14500,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-white-pigment"
+        }
+      ],
+      "auxiliary_materials": [
+        {
+          "item_ref": "F-water",
+          "quantity": 1000,
+          "unit": "g",
+          "purpose": "合格处置后实投调整水；不自动修改原配方"
+        },
+        {
+          "item_ref": "F-sample-bottle",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "封存 100 g 留样"
+        },
+        {
+          "item_ref": "F-filter-bag",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "本批过滤耗材，污染后退出可用库存"
+        },
+        {
+          "item_ref": "F-clean-water",
+          "quantity": 10000,
+          "unit": "g",
+          "purpose": "本批结束后一次清洗；单列清洗水与废液账"
+        }
+      ],
+      "observation_sources": "use these profile sources for matching current tasks; no outcome injection",
+      "measurement_sources": [
+        {
+          "characteristic_ref": "F-qc-White-fine",
+          "step_ref": "F-bulk-White.fineness",
+          "gauge_ref": "F-fineness",
+          "unit": "um",
+          "values": [
+            20
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-viscosity",
+          "step_ref": "F-bulk-White.viscosity",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1600
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading",
+          "note": "normal baseline intentionally requires approved adjustment and a fresh recheck"
+        },
+        {
+          "characteristic_ref": "F-qc-White-color",
+          "step_ref": "F-bulk-White.color",
+          "gauge_ref": "F-colorimeter",
+          "unit": "deltaE_x1000",
+          "values": [
+            500
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-density",
+          "step_ref": "F-bulk-White.density",
+          "gauge_ref": "F-density",
+          "unit": "mg_per_mL",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-recheck",
+          "step_ref": "F-bulk-White.recheck",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-net",
+          "step_ref": "F-White.check",
+          "gauge_ref": "F-checkscale",
+          "unit": "g",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-fine",
+          "step_ref": "F-bulk-Gray.fineness",
+          "gauge_ref": "F-fineness",
+          "unit": "um",
+          "values": [
+            20
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-viscosity",
+          "step_ref": "F-bulk-Gray.viscosity",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1600
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-color",
+          "step_ref": "F-bulk-Gray.color",
+          "gauge_ref": "F-colorimeter",
+          "unit": "deltaE_x1000",
+          "values": [
+            500
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-density",
+          "step_ref": "F-bulk-Gray.density",
+          "gauge_ref": "F-density",
+          "unit": "mg_per_mL",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-recheck",
+          "step_ref": "F-bulk-Gray.recheck",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-net",
+          "step_ref": "F-Gray.check",
+          "gauge_ref": "F-checkscale",
+          "unit": "g",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-fine",
+          "step_ref": "F-bulk-Blue.fineness",
+          "gauge_ref": "F-fineness",
+          "unit": "um",
+          "values": [
+            20
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-viscosity",
+          "step_ref": "F-bulk-Blue.viscosity",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-color",
+          "step_ref": "F-bulk-Blue.color",
+          "gauge_ref": "F-colorimeter",
+          "unit": "deltaE_x1000",
+          "values": [
+            500
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-density",
+          "step_ref": "F-bulk-Blue.density",
+          "gauge_ref": "F-density",
+          "unit": "mg_per_mL",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-recheck",
+          "step_ref": "F-bulk-Blue.recheck",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-net",
+          "step_ref": "F-Blue.check",
+          "gauge_ref": "F-checkscale",
+          "unit": "g",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-bulk-White.retain-defects",
+          "step_ref": "F-bulk-White.retain",
+          "gauge_ref": "F-scale",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-bulk-Gray.retain-defects",
+          "step_ref": "F-bulk-Gray.retain",
+          "gauge_ref": "F-scale",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-bulk-Blue.retain-defects",
+          "step_ref": "F-bulk-Blue.retain",
+          "gauge_ref": "F-scale",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        }
+      ],
+      "process_inputs": [
+        {
+          "kind": "process-observations",
+          "trigger": "when-current-batch-requests-measurement",
+          "viscosity_before_mPa_s": 1600,
+          "viscosity_after_mPa_s": 1250,
+          "sampling": "过程检查使用封闭回路测量并全量回流；单独封存留样 100 g，任何未回流量必须追加去向"
+        },
+        {
+          "kind": "adjustment-request",
+          "formula_ref": "F-formula-Gray",
+          "item_ref": "F-water",
+          "quantity": 1000,
+          "unit": "g",
+          "trigger": "after-out-of-limit-observation-and-independent-approved-disposition"
+        },
+        {
+          "kind": "scale-observations",
+          "trigger": "at-actual-filtering-sampling-and-packaging",
+          "sample_g": 100,
+          "filter_retained_g": 300,
+          "documented_spill_g": 500,
+          "remaining_bulk_g": 100,
+          "filled_net_weights_g": [
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000
+          ],
+          "spent_cleaner_g": 10000,
+          "boundary": "外部秤读数是输入；来源消耗、损耗确认、收率和放行由执行产生，不预写事实"
+        },
+        {
+          "kind": "cleaning-observations",
+          "plan_ref": "F-cleaning-plan",
+          "line_residual_count": 0,
+          "rinse_color_deltaE_x1000": 0,
+          "trigger": "after actual cleaning, before independent cleaning review"
+        }
+      ],
+      "raw_observation_overrides": [
+        {
+          "kind": "formula-and-viscosity",
+          "formula_ref": "F-formula-Gray",
+          "before_mPa_s": 1600,
+          "after_mPa_s": 1250,
+          "requested_water_addition_g": 1000
+        }
+      ],
+      "execution_status": "not-run"
+    },
+    {
+      "id": "F-Blue-profile",
+      "initial_state": {
+        "time_s": 0,
+        "inventory": [],
+        "wip": [],
+        "orders": [],
+        "reservations": [],
+        "manufacturing_events": []
+      },
+      "demand": {
+        "id": "F-Blue-profile-demand",
+        "product_ref": "F-Blue",
+        "quantity": 20,
+        "unit": "piece",
+        "earliest_s": 0,
+        "due_s": 57600
+      },
+      "deliveries": [
+        {
+          "id": "F-Blue-delivery-001",
+          "item_ref": "F-additive",
+          "quantity": 2000,
+          "unit": "g",
+          "external_lot": "F-Blue-SUP-001",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-001",
+            "kind": "container",
+            "quantity": 2000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-additive"
+        },
+        {
+          "id": "F-Blue-delivery-002",
+          "item_ref": "F-blue-pigment",
+          "quantity": 3000,
+          "unit": "g",
+          "external_lot": "F-Blue-SUP-002",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-002",
+            "kind": "container",
+            "quantity": 3000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-blue-pigment"
+        },
+        {
+          "id": "F-Blue-delivery-003",
+          "item_ref": "F-can",
+          "quantity": 20,
+          "unit": "piece",
+          "external_lot": "F-Blue-SUP-003",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-003",
+            "kind": "container",
+            "quantity": 20,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-can"
+        },
+        {
+          "id": "F-Blue-delivery-004",
+          "item_ref": "F-clean-water",
+          "quantity": 10000,
+          "unit": "g",
+          "external_lot": "F-Blue-SUP-004",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-004",
+            "kind": "container",
+            "quantity": 10000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-clean-water"
+        },
+        {
+          "id": "F-Blue-delivery-005",
+          "item_ref": "F-filler-material",
+          "quantity": 8000,
+          "unit": "g",
+          "external_lot": "F-Blue-SUP-005",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-005",
+            "kind": "container",
+            "quantity": 8000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-filler-material"
+        },
+        {
+          "id": "F-Blue-delivery-006",
+          "item_ref": "F-filter-bag",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "F-Blue-SUP-006",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-006",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-filter-bag"
+        },
+        {
+          "id": "F-Blue-delivery-007",
+          "item_ref": "F-label",
+          "quantity": 20,
+          "unit": "piece",
+          "external_lot": "F-Blue-SUP-007",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-007",
+            "kind": "container",
+            "quantity": 20,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-label"
+        },
+        {
+          "id": "F-Blue-delivery-008",
+          "item_ref": "F-lid",
+          "quantity": 20,
+          "unit": "piece",
+          "external_lot": "F-Blue-SUP-008",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-008",
+            "kind": "container",
+            "quantity": 20,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-lid"
+        },
+        {
+          "id": "F-Blue-delivery-009",
+          "item_ref": "F-resin",
+          "quantity": 30000,
+          "unit": "g",
+          "external_lot": "F-Blue-SUP-009",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-009",
+            "kind": "container",
+            "quantity": 30000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-resin"
+        },
+        {
+          "id": "F-Blue-delivery-010",
+          "item_ref": "F-sample-bottle",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "F-Blue-SUP-010",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-010",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-sample-bottle"
+        },
+        {
+          "id": "F-Blue-delivery-011",
+          "item_ref": "F-water",
+          "quantity": 46000,
+          "unit": "g",
+          "external_lot": "F-Blue-SUP-011",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-011",
+            "kind": "container",
+            "quantity": 46000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-water"
+        },
+        {
+          "id": "F-Blue-delivery-012",
+          "item_ref": "F-white-pigment",
+          "quantity": 12000,
+          "unit": "g",
+          "external_lot": "F-Blue-SUP-012",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "F-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "F-Blue-PKG-012",
+            "kind": "container",
+            "quantity": 12000,
+            "unit": "g",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "F-iqc-white-pigment"
+        }
+      ],
+      "auxiliary_materials": [
+        {
+          "item_ref": "F-water",
+          "quantity": 1000,
+          "unit": "g",
+          "purpose": "合格处置后实投调整水；不自动修改原配方"
+        },
+        {
+          "item_ref": "F-sample-bottle",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "封存 100 g 留样"
+        },
+        {
+          "item_ref": "F-filter-bag",
+          "quantity": 1,
+          "unit": "piece",
+          "purpose": "本批过滤耗材，污染后退出可用库存"
+        },
+        {
+          "item_ref": "F-clean-water",
+          "quantity": 10000,
+          "unit": "g",
+          "purpose": "本批结束后一次清洗；单列清洗水与废液账"
+        }
+      ],
+      "observation_sources": "use these profile sources for matching current tasks; no outcome injection",
+      "measurement_sources": [
+        {
+          "characteristic_ref": "F-qc-White-fine",
+          "step_ref": "F-bulk-White.fineness",
+          "gauge_ref": "F-fineness",
+          "unit": "um",
+          "values": [
+            20
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-viscosity",
+          "step_ref": "F-bulk-White.viscosity",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1600
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading",
+          "note": "normal baseline intentionally requires approved adjustment and a fresh recheck"
+        },
+        {
+          "characteristic_ref": "F-qc-White-color",
+          "step_ref": "F-bulk-White.color",
+          "gauge_ref": "F-colorimeter",
+          "unit": "deltaE_x1000",
+          "values": [
+            500
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-density",
+          "step_ref": "F-bulk-White.density",
+          "gauge_ref": "F-density",
+          "unit": "mg_per_mL",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-recheck",
+          "step_ref": "F-bulk-White.recheck",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-White-net",
+          "step_ref": "F-White.check",
+          "gauge_ref": "F-checkscale",
+          "unit": "g",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-fine",
+          "step_ref": "F-bulk-Gray.fineness",
+          "gauge_ref": "F-fineness",
+          "unit": "um",
+          "values": [
+            20
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-viscosity",
+          "step_ref": "F-bulk-Gray.viscosity",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-color",
+          "step_ref": "F-bulk-Gray.color",
+          "gauge_ref": "F-colorimeter",
+          "unit": "deltaE_x1000",
+          "values": [
+            500
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-density",
+          "step_ref": "F-bulk-Gray.density",
+          "gauge_ref": "F-density",
+          "unit": "mg_per_mL",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-recheck",
+          "step_ref": "F-bulk-Gray.recheck",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Gray-net",
+          "step_ref": "F-Gray.check",
+          "gauge_ref": "F-checkscale",
+          "unit": "g",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-fine",
+          "step_ref": "F-bulk-Blue.fineness",
+          "gauge_ref": "F-fineness",
+          "unit": "um",
+          "values": [
+            20
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-viscosity",
+          "step_ref": "F-bulk-Blue.viscosity",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1600
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-color",
+          "step_ref": "F-bulk-Blue.color",
+          "gauge_ref": "F-colorimeter",
+          "unit": "deltaE_x1000",
+          "values": [
+            500
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-density",
+          "step_ref": "F-bulk-Blue.density",
+          "gauge_ref": "F-density",
+          "unit": "mg_per_mL",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-recheck",
+          "step_ref": "F-bulk-Blue.recheck",
+          "gauge_ref": "F-viscometer",
+          "unit": "mPa_s",
+          "values": [
+            1250
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-Blue-net",
+          "step_ref": "F-Blue.check",
+          "gauge_ref": "F-checkscale",
+          "unit": "g",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-bulk-White.retain-defects",
+          "step_ref": "F-bulk-White.retain",
+          "gauge_ref": "F-scale",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-bulk-Gray.retain-defects",
+          "step_ref": "F-bulk-Gray.retain",
+          "gauge_ref": "F-scale",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "F-qc-bulk-Blue.retain-defects",
+          "step_ref": "F-bulk-Blue.retain",
+          "gauge_ref": "F-scale",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        }
+      ],
+      "process_inputs": [
+        {
+          "kind": "process-observations",
+          "trigger": "when-current-batch-requests-measurement",
+          "viscosity_before_mPa_s": 1600,
+          "viscosity_after_mPa_s": 1250,
+          "sampling": "过程检查使用封闭回路测量并全量回流；单独封存留样 100 g，任何未回流量必须追加去向"
+        },
+        {
+          "kind": "adjustment-request",
+          "formula_ref": "F-formula-Blue",
+          "item_ref": "F-water",
+          "quantity": 1000,
+          "unit": "g",
+          "trigger": "after-out-of-limit-observation-and-independent-approved-disposition"
+        },
+        {
+          "kind": "scale-observations",
+          "trigger": "at-actual-filtering-sampling-and-packaging",
+          "sample_g": 100,
+          "filter_retained_g": 300,
+          "documented_spill_g": 500,
+          "remaining_bulk_g": 100,
+          "filled_net_weights_g": [
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000,
+            5000
+          ],
+          "spent_cleaner_g": 10000,
+          "boundary": "外部秤读数是输入；来源消耗、损耗确认、收率和放行由执行产生，不预写事实"
+        },
+        {
+          "kind": "cleaning-observations",
+          "plan_ref": "F-cleaning-plan",
+          "line_residual_count": 0,
+          "rinse_color_deltaE_x1000": 0,
+          "trigger": "after actual cleaning, before independent cleaning review"
+        }
+      ],
+      "raw_observation_overrides": [
+        {
+          "kind": "formula-and-viscosity",
+          "formula_ref": "F-formula-Blue",
+          "before_mPa_s": 1600,
+          "after_mPa_s": 1250,
+          "requested_water_addition_g": 1000
+        }
+      ],
+      "execution_status": "not-run"
+    }
+  ]
+}

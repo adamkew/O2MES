@@ -22,7 +22,7 @@
       (inspection-plan "sample" 2 "pool") (apply-standard "quality/sampling-v1") (control "直接" "内径" "恢复")))
   (execution "-" "QA-SU" "L-SU" "内径"
     (strategy "接单" "-" "confirmed" 180000) (strategy "直接" "-" "direct" 180000)
-    (standard "内径" "-" 1 "um" 9980 10020 "G-01") (applies "内径" "RING" "内径检测")
+    (standard "内径" "-" 1 "um" 9980 10020 "G-01") (applies "内径" "RING" "内径检测" "车削-A")
     (policy "恢复" "-" "unavailable" "delay" 5000 (alternative "resume" 0)))
   (operations "苏州厂" "精工集团" "仓管"
     (area "生产区" "制造部") (area "仓储区" "仓库")

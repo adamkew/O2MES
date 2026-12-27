@@ -1,0 +1,52 @@
+.setup h1,.setup-item,.setup-list,.lab .setup-issue,.lab dd,.report-pair span{overflow-wrap:anywhere}
+.setup-check{background:var(--canvas);margin-block:var(--m)}
+.setup-item{display:grid;grid-template-columns:var(--axis) minmax(0,1fr);padding:var(--s) var(--m);border-left:var(--xs) solid var(--raised);gap:var(--s);align-items:baseline}
+.setup-item+.setup-item{border-top:var(--ring) solid var(--surface)}
+.setup-item>b{color:var(--muted)}
+.setup-item strong{font-weight:var(--bold);color:var(--navy)}
+.setup-item.pending{border-left-color:var(--orange-side)}
+.setup-item.pending strong{color:var(--accent-ink)}
+.setup-item small,.setup-list small{display:block;margin-top:var(--xs)}
+.setup-issues,.setup-links{margin-block:var(--s);padding:var(--s) var(--m)}
+.setup-issues{background:var(--amber);color:var(--hold)}
+.setup-links{background:var(--soft)}
+.setup-issue{display:grid;grid-template-columns:var(--reach) minmax(0,1fr) auto;width:100%;color:var(--hold);padding:var(--xs) 0;font-weight:var(--normal)}
+.setup-issue u{font-weight:var(--bold)}
+.setup-issue:hover{background:var(--surface)}.setup-issue:active{background:var(--selection)}
+.setup .setup-actions{margin-block:var(--m)}
+.setup-list{max-height:calc(var(--right) + var(--row));overflow:auto}
+.setup-list .listbtn{display:block;padding:var(--s) var(--m);border-radius:var(--square);border-bottom:var(--line) solid var(--grid);width:100%}
+.setup-list .listbtn[aria-pressed=true]{border-left:var(--xs) solid var(--orange-side)}
+.setup-list .listbtn:focus-visible{outline-offset:var(--offset)}
+.setup .grid :is(th,td):nth-child(3){text-align:right}
+.setup .grid td:last-child{font-variant-numeric:tabular-nums}
+.setup aside .back-list{display:none}
+#scenarioForm .setup-preview,#scenarioForm .fixed-base{background:var(--canvas);padding:var(--s) var(--m);border-left:var(--xs) solid var(--raised)}
+#scenarioForm .setup-preview{display:grid;gap:var(--xs);margin-top:var(--s)}
+#scenarioForm .setup-start:empty,#scenarioForm .setup-fields:empty{display:none}
+#scenarioForm .setup-fields .fields{gap:var(--s) var(--m)}
+#scenarioForm .setup-fields small{display:block;margin-top:var(--s)}
+#scenarioForm :is(input,select,textarea,label){min-width:0;max-width:100%}
+#scenarioForm textarea{min-height:var(--head)}
+#scenarioForm .setup-submit{position:sticky;bottom:calc(-1 * var(--l));background:var(--surface);padding-block:var(--s);border-top:var(--line) solid var(--rule)}
+#scenarioForm .setup-submit small{margin-right:auto}
+#scenarioForm [role=alert]{margin-bottom:var(--s)}
+#scenarioForm :is(input,select,textarea){scroll-margin-block:var(--reach)}
+@media(max-width:900px){
+  .setup-item{grid-template-columns:var(--head) minmax(0,1fr);padding:var(--s)}
+  .setup-item>b{font-size:var(--sm)}
+  .setup-issues,.setup-links{padding:var(--s)}
+  .setup-issue{grid-template-columns:minmax(0,1fr) auto;gap:var(--xs)}
+  .setup-issue span{grid-column:1/-1;grid-row:2}
+  .setup-list{max-height:var(--left)}
+  .setup .grid table{table-layout:fixed;width:100%}
+  .setup .grid :is(th,td):nth-child(3){width:var(--head)}
+  .setup .grid :is(th,td):last-child{width:var(--reach)}
+  .setup .setup-actions button{font-size:var(--sm)}
+}
+@media(max-width:540px){
+  #scenarioForm .setup-fields .fields{grid-template-columns:minmax(0,1fr)}
+  #scenarioForm .setup-submit{bottom:calc(-1 * var(--m))}
+  #scenarioForm .setup-submit small{width:100%}
+  #scenarioForm .setup-preview{padding-inline:var(--s)}
+}

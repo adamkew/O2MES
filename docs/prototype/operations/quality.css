@@ -1,0 +1,35 @@
+.quality .ledger-tabs{border-bottom:var(--line) solid var(--grid);gap:var(--m)}
+.quality .ledger-tabs button{font-size:var(--section)}
+.quality .ledger-tabs small{margin-left:auto}
+.workbench .q-filter,.q-links{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s);margin-top:var(--s)}
+.q-filter b{margin-right:auto}
+.quality .link{min-height:var(--xl);padding:var(--xs) var(--s);color:var(--raised)}
+.q-links span{font-size:var(--sm);color:var(--muted)}
+.quality .grid{max-height:var(--register)}
+.quality:not([data-quality=decisions]) .register :is(th,td):nth-child(5){text-align:right}
+.quality[data-quality=decisions] .register :is(th,td):nth-child(5){white-space:normal}
+.quality .register td{font-variant-numeric:tabular-nums}
+.quality .ruler{margin-top:var(--s)}
+.quality .ruler .point{grid-template-columns:var(--axis) minmax(var(--head),1fr) var(--reach) var(--head);min-height:var(--xl);padding:var(--xs) var(--s);font-variant-numeric:tabular-nums}
+.quality .ruler .point span:last-child{text-align:right;font-size:var(--sm)}
+.ruler .range{height:var(--m);background:var(--surface)}
+.ruler .range:before{background:var(--soft)}
+.ruler .point[aria-pressed=true]:hover{background:var(--hover);color:var(--navy)}
+.ruler .point[aria-pressed=true]:active{background:var(--pressed);color:var(--navy)}
+.quality .q-return+.q-return{border-top:var(--line) solid var(--rule);margin-top:var(--m)}
+@media(max-width:1120px){.quality .ledger-tabs button{font-size:var(--body)}.quality .ledger-tabs{gap:var(--s)}}
+@media(max-width:900px){
+  .quality .ledger-tabs small{display:none}.workbench .quality .ledger-tabs{justify-content:space-between;gap:0}
+  .quality .ledger-tabs button{padding-inline:var(--xs);font-size:var(--sm)}
+  .quality .q-filter b{width:100%;font-size:var(--sm)}.quality .picklist select{font-size:var(--sm)}
+  .quality .link,.quality .ruler .point{min-height:var(--control-h);font-size:var(--sm)}
+  .quality .ruler .point{grid-template-columns:var(--head) minmax(var(--row),1fr) var(--station-height) var(--row);gap:var(--xs);padding-inline:var(--xs)}
+  .quality .ruler h2{font-size:var(--body)}.quality .ruler .line{gap:0}
+  .q-links{gap:var(--xs)}.q-links .link{padding-inline:var(--xs)}
+  .quality:not([data-quality=again]) .register :is(th,td):nth-child(4),.quality[data-quality=decisions] .register :is(th,td):last-child{display:none}
+  .workbench .quality .register :is(th,td){min-width:0;padding-inline:var(--xs)}
+  .quality .register .entry{padding-inline:0}
+  .quality .register .badge{padding-inline:var(--xs)}
+  .quality .register :is(th,td):last-child{white-space:normal}
+  .quality .register :is(th,td):first-child{padding-left:var(--s)}
+}

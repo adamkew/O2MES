@@ -1,0 +1,52 @@
+{
+  "format": "o2mes-platform-gap-review/1",
+  "case_id": "E",
+  "review_basis": "inspected working-tree definitions and execution paths; no case run, no universal absence proof",
+  "existing_concepts": "PPR, route, material, resource, quality, genealogy and fulfillment have platform counterparts; that is not evidence these complete cases execute",
+  "adapter_status": "not-implemented",
+  "findings": [
+    {
+      "id": "E-gap-flow",
+      "title": "完整整车混流与物流",
+      "constraint_refs": [
+        "E-rule-vin",
+        "E-rule-mixed",
+        "E-rule-logistics",
+        "E-rule-repair"
+      ],
+      "status": "unsupported-or-unverified",
+      "missing": "VIN 赋码、跨车间子件、缓存重排与返修再入线的完整契约",
+      "evidence": [
+        "docs/automotive-lydia.md",
+        "metamodels/factory.scm"
+      ],
+      "impact": "保留所有七类区域，不能以原六工序教学模型代替",
+      "disposition": "retain-requirement",
+      "execution": "not-run"
+    },
+    {
+      "id": "E-gap-components",
+      "title": "关键件、点位与电池链",
+      "constraint_refs": [
+        "E-rule-binding",
+        "E-rule-battery"
+      ],
+      "status": "unsupported-or-unverified",
+      "missing": "嵌套序列号组合、产品配置、点位原始结果与电池分组条件",
+      "evidence": [
+        "mes/factory/setup.sls",
+        "mes/factory/pieces.sls"
+      ],
+      "impact": "不能用单一物料批号代表电池包或各拧紧点",
+      "disposition": "retain-requirement",
+      "execution": "not-run"
+    }
+  ],
+  "required_adapter_contract": [
+    "map into the one Factory metamodel and IR",
+    "diagnose unsupported semantics without dropping data",
+    "bind external inputs through existing authenticated gateways",
+    "collect current-attempt facts for independent assertions"
+  ],
+  "result_policy": "unsupported, blocked, unverified and failed stay distinct; none count as passed"
+}

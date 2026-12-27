@@ -1,5 +1,5 @@
 (library (mes projects)
-  (export init-projects! find-project list-projects create-project! save-draft!
+  (export init-projects! find-project list-projects create-project! prepare-draft! save-draft! draft-status
           rename-project! require-family field fresh-id scenario-by-id)
   (import (chezscheme) (swish db) (swish json)
           (only (swish osi) uuid->string osi_make_uuid)
@@ -47,6 +47,12 @@
                 id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL, family TEXT NOT NULL,
                 initial TEXT NOT NULL, script TEXT NOT NULL, source TEXT NOT NULL,
                 cases TEXT NOT NULL, selected TEXT NOT NULL, generation INTEGER NOT NULL)")
+      ;; A confirmation names one exact, immutable input, not a session or
+      ;; an authorization. Keep the result with the same project transaction.
+      (execute "CREATE TABLE IF NOT EXISTS draft_confirmations(
+                id TEXT PRIMARY KEY NOT NULL, project TEXT NOT NULL, expected INTEGER NOT NULL,
+                intent TEXT NOT NULL, candidate TEXT NOT NULL,
+                target INTEGER CHECK(target IS NULL OR target=expected+1))")
       (execute "CREATE TABLE IF NOT EXISTS drills(project TEXT PRIMARY KEY, origin TEXT NOT NULL)")
       (execute "CREATE TABLE IF NOT EXISTS derivations(project TEXT PRIMARY KEY, trace TEXT NOT NULL)")
       (seed "default" (cadr (project-datum model)) model (single script))
@@ -174,8 +180,7 @@
       (execute "UPDATE projects SET name=?,generation=generation+1 WHERE id=?"
                (checked-name (field obj 'name)) (field project 'id)))
     (json:make-object [ok #t] [id (field project 'id)]))
-  (define (save-draft! db project obj)
-    (define m (require-family project (project-model (field obj 'source))))
+  (define (draft-cases project obj)
     (define script (field obj 'scenario))
     ;; Undo/redo can restore the whole scene list, including a prior save-as.
     ;; Validate that snapshot and commit it under the same generation check.
@@ -193,11 +198,99 @@
             (append cases (list (entry selected title script))))
           (let ([chosen (scenario-by-id cases selected)])
             (map (lambda (c) (if (eq? chosen c) (entry selected (field c 'title) script) c)) cases))))
-    (define run (project-preview "" ":memory:" m script #f))
+    next)
+
+  ;; JSON field order is not significant. List order, missing fields and
+  ;; exact strings (including unselected scenes and source comments) are.
+  (define (same-json? a b)
+    (cond [(json:object? a)
+           (and (json:object? b) (= (json:size a) (json:size b))
+                (for-all (lambda (k) (and (hashtable-contains? b k)
+                                          (same-json? (field a k) (field b k))))
+                         (vector->list (hashtable-keys a))))]
+          [(pair? a) (and (pair? b) (same-json? (car a) (car b)) (same-json? (cdr a) (cdr b)))]
+          [else (equal? a b)]))
+  (define (prepare-draft! db project obj)
+    (define id (field project 'id))
+    (define key (fresh-id))
+    (unless (and (json:object? obj)
+                 (for-all (lambda (k) (memq k '(source scenario selected cases new_title expected)))
+                          (vector->list (hashtable-keys obj)))
+                 (valid-id? (field obj 'selected))
+                 (or (not (hashtable-contains? obj 'new_title)) (valid-id? (field obj 'new_title))))
+      (error 'studio "草稿保存内容不完整或包含未知字段"))
+    ;; Resolve even implicit scenes now, before an edit can be accepted.
+    (let* ([model (require-family project (project-model (field obj 'source)))]
+           [cases (draft-cases project obj)]
+           [candidate (json:make-object [source (project-source model)] [cases cases]
+                                        [selected (field obj 'selected)])]
+           [snapshot (render-json candidate)] [intent (render-json obj)])
+      (read-scenario-port (open-input-string (field obj 'scenario)) 'scenario)
+      (transaction db
+        (guard-generation project obj)
+        (execute "INSERT INTO draft_confirmations(id,project,expected,intent,candidate) VALUES(?,?,?,?,?)"
+                 key id (field obj 'expected) intent snapshot)))
+    (json:make-object [ok #t] [projectId id] [confirmation key] [intent obj]))
+
+  ;; Always look up the original project and the whole intent. No fallback
+  ;; to the current generation, or to a direct unconfirmed write.
+  (define (confirmation project key)
+    (unless (valid-id? key) (error 'studio "请先核对草稿保存内容"))
+    (match (execute "SELECT expected,intent,candidate,target FROM draft_confirmations WHERE project=? AND id=?"
+                    (field project 'id) key)
+      [(,row) row]
+      [,_ (error 'studio "找不到本项目的草稿确认记录")]))
+  (define (receipt project key expected target)
+    (json:make-object [ok #t] [projectId (field project 'id)] [confirmation key] [expected expected]
+      [state (cond [(integer? target) "committed"]
+                   [(equal? (execute "SELECT generation FROM projects WHERE id=?" (field project 'id))
+                            (list (vector expected))) "prepared"]
+                   [else "stale"])]
+      [generation (and (integer? target) target)]))
+  (define (draft-status db project obj)
+    (define key (field obj 'confirmation))
+    (unless (= 1 (json:size obj)) (error 'studio "查询保存结果只需确认编号"))
     (transaction db
-      (guard-generation project obj)
-      (execute "UPDATE projects SET source=?,cases=?,selected=?,generation=generation+1 WHERE id=?"
-               (field run 'source) (render-json (json:make-object [items next]))
-               selected (field project 'id)))
-    (json:extend-object run [generation (+ 1 (field project 'generation))]
-                            [cases next] [selected selected])))
+      (match (confirmation project key)
+        [#(,expected ,_ ,_ ,target) (receipt project key expected target)])))
+
+  (define (commit-draft! db project key original intent snapshot)
+    (define id (field project 'id))
+    (define expected (field original 'expected))
+    (define selected (field original 'selected))
+    (define cases (draft-cases project original))
+    (define model (require-family project (project-model (field original 'source))))
+    (define run (project-preview "" ":memory:" model (field original 'scenario) #f))
+    (define source (field run 'source))
+    (define scene-list (render-json (json:make-object [items cases])))
+    (unless (same-json? (parse-json snapshot)
+                        (json:make-object [source source] [cases cases] [selected selected]))
+      (error 'studio "草稿预演与确认的工程或场景不一致"))
+    ;; Recheck both the ticket and the head after preview, under the same
+    ;; write lock. Another delivery may have completed during the preview.
+    (transaction db
+      (match (confirmation project key)
+        [#(,base ,saved ,candidate ,target)
+         (unless (and (= base expected) (equal? intent saved) (equal? snapshot candidate))
+           (error 'studio "草稿确认记录已变化"))
+         (if (integer? target)
+             (receipt project key expected target)
+             (begin
+               (guard-generation project original)
+               (execute "UPDATE projects SET source=?,cases=?,selected=?,generation=generation+1 WHERE id=?"
+                        source scene-list selected id)
+               (execute "UPDATE draft_confirmations SET target=? WHERE project=? AND id=?" (+ expected 1) id key)
+               (json:extend-object run [generation (+ expected 1)] [cases cases] [selected selected]
+                                  [confirmation key] [state "committed"] [projectId id])))])))
+
+  (define (save-draft! db project obj)
+    (define key (field obj 'confirmation))
+    (match (transaction db (confirmation project key))
+      [#(,expected ,text ,snapshot ,target)
+       (let ([original (parse-json text)])
+         (json:delete! obj 'confirmation)
+         (unless (same-json? obj original) (error 'studio "保存内容与已核对的草稿不一致，请重新核对"))
+         (cond [(integer? target) (receipt project key expected target)]
+               [(not (eqv? expected (field project 'generation)))
+                (error 'studio "草稿已在另一窗口更新，请刷新后重新核对")]
+               [else (commit-draft! db project key original text snapshot)]))])))

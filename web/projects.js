@@ -1,4 +1,5 @@
 import {startProject,derivationSummary} from './derivation.js'
+import {saveDraft} from './draft-save.js'
 import {$,esc,svg} from './ui.js'
 
 const params=new URLSearchParams(location.search)
@@ -28,12 +29,13 @@ export async function api(path,body,projectKey=id) {
     return {ok:false,offline:true,error:'无法连接内核。执行结果未知时请先核对事件。'}
   }
 }
-export async function request(path,body,callback){
-  if(path==='/api/draft'){
-    body={...body,expected:project.generation,selected:body.selected||project.selected}
-  }
+export async function request(path,body,callback,current){
   if(path==='/api/simulate')body={...body,selected:project.selected}
-  const r=await api(path,body)
+  let r
+  if(path==='/api/draft'){
+    try{r=await saveDraft(body,api,workspace,sessionStorage,current)}
+    catch{r={ok:false,error:'无法核对草稿保存记录，请保留输入，检查会话存储和连接。'}}
+  }else r=await api(path,body)
   if(r.ok&&path==='/api/workspace'){
     project=r.project
     project.production=r.production

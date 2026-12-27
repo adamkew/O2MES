@@ -1,5 +1,5 @@
 ;; One language for the factory, its operations and execution contracts.
-(metamodel factory 27
+(metamodel factory 28
   (entity factory "制造工厂"
     (field name "工厂" id)
     (field version "模型版本" (integer 1 2147483647))
@@ -593,7 +593,13 @@
     (field step "工艺内工序" text)
     (field unit "测量单位" text)
     (field lower "下限" (integer -2147483648 2147483647))
-    (field upper "上限" (integer -2147483648 2147483647)))
+    (field upper "上限" (integer -2147483648 2147483647))
+    (contains files specification-file 0 1))
+  (entity specification-file "批次规范受控文件"
+    (field document "文件编号" text)
+    (field revision "文件版次" (integer 1 2147483647))
+    (field digest "文件 SHA-256（小写）" text)
+    (field specRevision "批次规范版本" (integer 1 2147483647)))
   (entity service-plan "维修作业定义"
     (field id "计划编号" id)
     (field machine "设备角色" (ref asset))
@@ -628,7 +634,7 @@
     (field recheck "换件及召回复检" (ref standard))
     (contains strategies strategy 1 *)
     (contains standards standard 1 *)
-    (contains scopes applies 1 *)
+    (contains scopes applies 0 *)
     (contains calibrations calibration 0 *)
     (contains policies policy 1 *)
     (contains caseStandards case-standard 0 1))
@@ -656,11 +662,17 @@
     (field unit "单位" text)
     (field lower "下限" (integer -2147483648 2147483647))
     (field upper "上限" (integer -2147483648 2147483647))
-    (field gauge "量具或试验台" (ref asset)))
+    (field gauge "量具或试验台" (ref asset))
+    (contains files inspection-file 0 1))
+  (entity inspection-file "受控检验文件"
+    (field document "文件编号" text)
+    (field revision "文件版次" (integer 1 2147483647))
+    (field digest "文件 SHA-256（小写）" text))
   (entity applies "规范适用范围"
     (field standard "特性" (ref standard))
     (field part "物料" (ref part))
-    (field step "工序" text))
+    (field step "工序" text)
+    (field recipe "工艺（- 含未来该产出同名普通检验）" (ref recipe "-")))
   (entity calibration "量具有效期"
     (field gauge "量具" (ref asset))
     (field until "有效截止 ms" (integer 1 9007199254740991)))

@@ -46,6 +46,23 @@ try {
   const op=(step,route='')=>click('#fac-route button[data-act=factory-op]'+(route?'[data-recipe="'+route+'"]':'')+':has(b:has-text(". '+step+' ·"))')
   const product=sku=>click('.fac-graph .x6-node:has-text("'+sku+'")')
   const workspace=async()=>await (await page.request.get(origin+'/api/projects/factory/workspace')).json()
+  // Same output and step, two routes: a new license must not leak to the sibling.
+  await product('SHAFT')
+  await act('quality-design')
+  const scopes=await field('scope').locator('option').allTextContents()
+  assert.ok(scopes.some(s=>s.endsWith('SHAFT / 轴-A / 轴终检')))
+  await select('scope',{label:scopes.find(s=>s.endsWith('SHAFT / 轴-B / 轴终检'))})
+  await fill('characteristic','端差B');await fill('unit','um');await fill('hi',18)
+  await post(submit)
+  const quality=(await workspace()).model.executions[0]
+  assert.deepEqual(quality.scopes.at(-1),{standard:'端差B',part:'SHAFT',recipe:'轴-B',step:'轴终检'})
+  assert.deepEqual(quality.standards.at(-1).files,[])
+  for(const route of ['轴-A','轴-B']){
+    await product('SHAFT');await op('轴终检',route)
+    assert.deepEqual(await field('standard').locator('option').allTextContents(),route==='轴-A'?['ShaftOD']:['ShaftOD','端差B'])
+    assert.equal(await page.getByText('同时检验 端差B').count(),Number(route==='轴-B'))
+    await close()
+  }
   await post(()=>el('#scene').selectOption('O01'))
   await product('FLANGE')
   await op('法兰终检')

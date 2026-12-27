@@ -229,7 +229,7 @@
                   (execution "cell:Piece" "QA" "LEAD" "Defects"
                     (strategy "direct" "cell:Direct" "direct" 5000)
                     (standard "Defects" "cell:Count" 1 "件" 0 0 ,gauge)
-                    (applies "Defects" ,product ,check)
+                    (applies "Defects" ,product ,check ,route)
                     (policy "recovery" "cell:Resume" "unavailable" "delay" 60000
                       (alternative "resume" 0) (alternative "restart" 1)))))]
            [cases (append (list (scenario "main" "齐套试制与入库" #t #f)

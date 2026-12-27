@@ -1,6 +1,6 @@
 (library (mes factory evidence)
   (export record-reading checked-quality register-evidence check-reading)
-  (import (chezscheme) (mes factory mom states) (mes factory model) (mes factory flow) (mes factory resources)
+  (import (chezscheme) (mes factory inspection-source) (mes factory mom states) (mes factory model) (mes factory flow) (mes factory resources)
           (mes factory recovery) (mes factory inspection) (mes factory assurance-state) (only (mes metamodel) valid-id?))
 
   (define (register-evidence s ref)
@@ -29,7 +29,7 @@
     (define passed (check-reading f s spec id rev value unit gauge inspector (get r 'worker)))
     (define old (find (lambda (x) (and (eqv? token (get x 'token)) (= pos (get x 'piece))
                                        (equal? id (get x 'characteristic)))) (get s 'measurements)))
-    (define record (row 'seq (+ 1 (get s 'seq)) 'time_ms (get s 'time) 'token token 'lot (get lot 'id) 'job (get lot 'order)
+    (define record (put (inspection-stamp c spec) 'seq (+ 1 (get s 'seq)) 'time_ms (get s 'time) 'token token 'lot (get lot 'id) 'job (get lot 'order)
                         'recipe (get lot 'recipe) 'step (operation-name (op-of f lot))
                         'spc_bindings (map (lambda (p) (format "~a/~a" (get p 'id) (get p 'revision)))
                                            (filter (lambda (p) (and (equal? (get p 'recipe) (get lot 'recipe))

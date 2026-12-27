@@ -1,0 +1,24 @@
+{
+  "format": "o2mes-platform-review-snapshot/1",
+  "review_scope": "source inspection pointers for retained capability gaps; not exhaustive absence proof or execution validation",
+  "git_head": "d6f20a621a48ee99d7c911d798e22c760518ef2f",
+  "working_tree_changes_in_reviewed_paths": [
+    "mes/factory/mom/fulfillment.sls",
+    "tests/factory-proof.ms"
+  ],
+  "untracked_reviewed_paths": [],
+  "files": {
+    "docs/automotive-lydia.md": "e63b278cb15a66e2f88e76ba9fcb8c02fb0a2c5ba47059e0139ecd7288f31f90",
+    "mes/factory/demand.sls": "a44b7cfb3b65df8e717eb0a85fa4d4a4598e74a09cb4d5ef0712b3d6f4807cad",
+    "mes/factory/flow.sls": "0de0350d02bad301e18e9140a601affd1382bb95eec14417d9b3685de882b29f",
+    "mes/factory/mom/fulfillment.sls": "5e0acc701500f20b50820581cbcd35e026a3a1ac6f5c8264397d183522391c2c",
+    "mes/factory/mom/quality.sls": "75a3fc01233fedd180050cc2a9e8b398863373357ea389b9ac19d6769033ab77",
+    "mes/factory/pieces.sls": "56700547fecfaf598513044dd145082875b806fa89dad492599602272c4d92a0",
+    "mes/factory/resources.sls": "965f6d35e7ace938519d67b10d2a3bada4cc50fd6462b605692099bbac345cf7",
+    "mes/factory/setup.sls": "9c03f77877c4b5fac1fe7164cbfe205d1838d1b21a59e83843a760d5c3613a3e",
+    "metamodels/factory.scm": "639783bdd79277308e153d4fc866be251a41d28a50e979c0e0324e807004e76f",
+    "tests/factory-proof.ms": "c72e7ec8a44f29cd9e374fda7aee222b5eb2d8eb243576ef14be7db4dc4f9d1a"
+  },
+  "platform_execution": "NOT_RUN",
+  "refresh_rule": "reassess referenced gaps after these files or relevant semantics change; do not infer current support solely from this snapshot"
+}

@@ -1,0 +1,11 @@
+--- injected/web/workbench-model.js
++++ candidate/web/workbench-model.js
+@@ -73,7 +73,7 @@
+ // Work from the kernel's per-job arrays, never join different jobs by dispatch token.
+ export function evidence(status,id,lot){
+   const jobs=status.operations?.jobs||[]
+-  const job=id==null?jobs.find(j=>j.phase==='running')||jobs[0]:jobs[0]
++  const job=id==null?jobs.find(j=>j.phase==='running')||jobs[0]:jobs.find(j=>j.id===id)
+   if(!job)return {jobs}
+   const flow=job.fulfillment||{},proofs=job.proofs||[]
+   const work=(status.wip||[]).filter(x=>x.order===job.id)

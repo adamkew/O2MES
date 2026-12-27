@@ -1,0 +1,44 @@
+.report .pair{margin-block:var(--s)}
+.report-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--rail);color:var(--surface)}
+.report-pair>div{padding:var(--s) var(--m);overflow-wrap:anywhere}
+.report-pair>div+div{border-left:var(--stripe) solid var(--brand)}
+.report-pair small{color:var(--on-rail);margin-top:var(--xs)}
+.report .ledger-tabs{gap:var(--m);margin-block:var(--s)}
+.report :is(.report-needs,.report-jobs,.report-windows) :is(th,td):not(:first-child){text-align:right}
+.report .report-hit{color:var(--hold);background:var(--amber);padding:var(--xs) var(--s)}
+.report .grid+.note,.report article section small+.grid,.report .strip+p,.report .report-ruler,.report .ledger-tabs+.grid{margin-top:var(--s)}
+.report .report-jobs td:nth-child(2){font-variant-numeric:tabular-nums}
+.report aside .name{border-bottom:var(--line) solid var(--grid);padding:var(--s);min-height:var(--row)}
+.report aside .name:hover{background:var(--canvas)}
+.report aside>.line:not(:first-of-type){margin-top:var(--l);padding-top:var(--m);border-top:var(--line) solid var(--rule)}
+.report-path{display:grid;grid-template-columns:var(--reach) minmax(0,1fr);align-items:center;padding-block:var(--s);border-bottom:var(--line) solid var(--grid)}
+.report-path button{justify-content:flex-start}
+.report-ruler{padding:var(--m);background:var(--canvas)}
+.report-ruler+.grid{margin-top:var(--s)}
+.report-ruler>div{display:grid;grid-template-columns:var(--head) minmax(0,1fr);align-items:center;margin-bottom:var(--s)}
+.ruler-ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:var(--sm)}
+.ruler-scale{position:relative;height:var(--control-h);background:var(--surface)}
+.ruler-bar,.ruler-scale i{position:absolute;left:var(--start);width:var(--span);padding:0;border-radius:var(--square)}
+.ruler-bar{top:0;bottom:var(--s);min-height:0;background:var(--raised);color:var(--surface);white-space:nowrap;overflow:hidden;font-size:var(--sm);container-type:inline-size;border-inline:var(--line) solid var(--surface)}
+.ruler-bar:hover{background:var(--rail);color:var(--surface)}
+.ruler-bar small{display:none;color:var(--surface)}
+@container (max-width:72px){.ruler-bar span{display:none}.ruler-bar small{display:block}}
+@container (max-width:28px){.ruler-bar small{display:none}}
+.ruler-bar:focus-visible{outline-color:var(--action)}
+.ruler-bar:active{background:var(--navy);color:var(--surface)}
+.ruler-scale i{bottom:0;background:var(--error);height:var(--xs)}
+@media(max-width:900px){
+  .report .ledger-tabs{gap:0;justify-content:space-between}
+  .report .ledger-tabs button{padding-inline:var(--xs);font-size:var(--sm)}
+  .report-pair>div{padding:var(--s);font-size:var(--sm)}
+  .report .grid .report-jobs td:nth-child(2){max-width:var(--reach)}
+  .report :is(.report-jobs,.report-windows) .badge{white-space:normal;padding:0}
+  .report :is(.report-jobs,.report-windows) .badge svg{display:none}
+  .report .grid table .report-hit{padding:0}
+  .report .note{padding:var(--s);font-size:var(--sm)}
+  .report-ruler{padding:var(--s)}
+  .report .grid .report-windows :is(th,td):nth-child(n+3){white-space:nowrap}
+  .report .grid .report-windows th:nth-child(2){min-width:var(--reach)}
+  .report .report-windows .name small{word-break:keep-all}
+  .report-ruler>div{grid-template-columns:var(--row) minmax(0,1fr)}
+}

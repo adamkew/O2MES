@@ -1,0 +1,63 @@
+{
+  "format": "o2mes-business-reference-contract/1",
+  "purpose": "工程需求及未来验收观察契约；不创建另一套生产状态机或平台数据库",
+  "identity": {
+    "definition_key": ["factory", "object_id", "revision"],
+    "fact_key": ["factory", "artifact", "release_window", "run", "transaction", "object_id"],
+    "attempt_key": ["work_order", "operation", "piece_or_lot", "attempt"],
+    "request_key": ["gateway", "authenticated_actor", "request_id"],
+    "interval_semantics": "[start,end); the end instant is excluded",
+    "quantity_semantics": "exact integer with explicit unit, or exact rational quantity/per; never binary float stock"
+  },
+  "business_object_types": [
+    {"type":"demand","fields":["external_order","product_revision","configuration","quantity","unit","earliest_s","due_s","priority"],"owner":"planning","creation":"external-input"},
+    {"type":"plan_candidate","fields":["demand_snapshot","engineering_artifact","resource_calendar_snapshot","material_snapshot","strategy","assumptions","projected_deliveries","comparison_metrics"],"owner":"planning","creation":"planner-intent-and-planning-computation"},
+    {"type":"plan_release","fields":["candidate","approved_scope","authorizer","artifact","effective_window","receipt"],"owner":"planning","creation":"authorized-release"},
+    {"type":"work_order","fields":["demand","product_revision","route_revision","planned_quantity","accepted_release","actual_good","actual_scrap","unresolved_quantity"],"owner":"execution","creation":"kernel"},
+    {"type":"operation_task","fields":["work_order","operation_revision","object_identity","attempt","required_capabilities","required_material","predecessor_evidence","dispatch_receipt"],"owner":"execution","creation":"kernel"},
+    {"type":"source_lot","fields":["item_revision","supplier","supplier_lot","material_heat","quantity","unit","receipt","incoming_disposition"],"owner":"inventory","creation":"physical-receipt"},
+    {"type":"piece","fields":["item_revision","physical_id","source_lots","current_location","custodian","current_attempt"],"owner":"execution","creation":"identity-bound-production"},
+    {"type":"container_slot","fields":["container_id","slot","piece_or_lot","loaded_at","unloaded_at","custodian","handover_receipt"],"owner":"logistics","creation":"physical-handover"},
+    {"type":"stock_position","fields":["item","lot","location","owner","disposition","unit","physical_quantity","reserved_quantity"],"owner":"inventory","creation":"kernel-ledger"},
+    {"type":"material_reservation","fields":["request","task","source_position","quantity","unit","expiry_or_release_reason"],"owner":"inventory","creation":"atomic-reservation"},
+    {"type":"material_use","fields":["task","attempt","source_position","actual_quantity","unit","actor","physical_confirmation","transaction"],"owner":"inventory","creation":"accepted-actual-use"},
+    {"type":"production_output","fields":["task","attempt","item","identity","quantity","unit","quality_disposition","source_use_edges"],"owner":"execution","creation":"accepted-actual-output"},
+    {"type":"resource_assignment","fields":["task","resource","capability","calendar_interval","qualification","program_revision","setup_evidence"],"owner":"resources","creation":"kernel-dispatch"},
+    {"type":"measurement","fields":["object","attempt","characteristic_revision","instrument","calibration","condition","raw_value","unit","observed_at","device_epoch","supersedes"],"owner":"quality","creation":"raw-observation"},
+    {"type":"quality_disposition","fields":["object","attempt","required_evidence","reviewer","decision","reason","affected_scope","transaction"],"owner":"quality","creation":"independent-authorized-review"},
+    {"type":"nonconformance","fields":["origin_evidence","objects","hold_scope","repair_proposal","material_allowance","review","reinspection_scope","closure"],"owner":"quality","creation":"evidence-driven"},
+    {"type":"repair_attempt","fields":["original_object","prior_attempt","approved_work","disturbed_bindings","additional_use","removed_parts","required_retests","current_attempt"],"owner":"execution","creation":"approved-rework"},
+    {"type":"maintenance_order","fields":["resource","fault","task_impact","technician","work_evidence","independent_verifier","qualification_release"],"owner":"resources","creation":"fault-or-planned-maintenance"},
+    {"type":"calibration_record","fields":["instrument","reference_standard","found_values","left_values","valid_window","technician","verifier","impact_investigation"],"owner":"quality","creation":"actual-calibration"},
+    {"type":"subcontract_dispatch","fields":["original_objects","supplier","process_revision","quantity","custody_receipt","due_s"],"owner":"fulfillment","creation":"physical-external-handover"},
+    {"type":"subcontract_return","fields":["dispatch_line","original_identity","supplier_furnace","physical_quantity","return_receipt","local_inspection","remaining_outside"],"owner":"fulfillment","creation":"physical-return"},
+    {"type":"transport_request","fields":["source","destination","container","contents","required_by","carrier","departure_receipt","arrival_receipt"],"owner":"logistics","creation":"actual-demand"},
+    {"type":"batch_execution","fields":["formula_revision","actual_doses","additional_approvals","equipment","samples","merge_transfers","split_transfers","losses","remaining_mass"],"owner":"execution","creation":"accepted-batch-work"},
+    {"type":"cleaning_record","fields":["previous_batch","resource","cleaner_use","waste_output","rinse_observation","line_clearance","independent_release"],"owner":"quality","creation":"actual-cleaning"},
+    {"type":"finished_receipt","fields":["released_outputs","physical_count","warehouse_actor","location","receipt","external_ack"],"owner":"fulfillment","creation":"physical-receipt"},
+    {"type":"order_reconciliation","fields":["demand","good_received","scrap","returns","wip","shortage","unresolved_holds","closure_authorization"],"owner":"fulfillment","creation":"ledger-reconciliation"},
+    {"type":"analysis_question","fields":["authorized_scope","issue","population","time_window","metric_definition","evidence_transactions","improvement_proposal"],"owner":"analysis","creation":"analyst-intent"}
+  ],
+  "relations": [
+    {"type":"spatial_contains","from":"factory/place","to":"place/resource","cardinality":"parent 1 : children 0..n","meaning":"不推导工艺流向或派工"},
+    {"type":"process_precedes","from":"process_step","to":"process_step","cardinality":"0..n : 0..n","meaning":"在同一路线内的有向无环前置关系"},
+    {"type":"capability_eligible","from":"capability","to":"resource","cardinality":"1..n : 1..n","meaning":"可选资源；不代表实际占用"},
+    {"type":"actual_dispatch","from":"operation_task","to":"resource_assignment","cardinality":"1 : 1..n","meaning":"仅执行后实际事实"},
+    {"type":"ebom_contains","from":"item","to":"item","cardinality":"1 : 0..n","meaning":"产品设计组件组成，区分工艺料和包装"},
+    {"type":"mbom_consumes","from":"parent_item/process_step","to":"child_item","cardinality":"1 : 1..n","meaning":"按 quantity/per 计算物料需求；不预写实耗"},
+    {"type":"genealogy_use","from":"production_output","to":"material_use/source_lot","cardinality":"n : n","meaning":"守住单位、实物和来源数量，不假定 FIFO 即实装"},
+    {"type":"current_binding","from":"assembly_identity","to":"component_identity","cardinality":"1 : 0..n; component in at most one current assembly","meaning":"拆换关闭有效绑定，保留历史"},
+    {"type":"measurement_evidence","from":"quality_disposition","to":"measurement","cardinality":"1 : 1..n","meaning":"同对象、有效规范和当前轮次"},
+    {"type":"connection_edge","from":"wire_endpoint","to":"connector_cavity/junction","cardinality":"endpoint exactly 1; cavity at most 1 unless explicit junction","meaning":"与 BOM 数量组成分开"},
+    {"type":"batch_transfer","from":"source_batch","to":"destination_batch","cardinality":"n : n","meaning":"实际转移量和来源贡献；全厂平衡不重复计入"}
+  ],
+  "common_invariants": [
+    "工程制品启用与计划释放独立，候选不改现场",
+    "明确拒绝前后制造账及制造事件不变，安全审计可另留",
+    "同 request_id 和同业务内容的有效效果至多一次，内容冲突应拒绝",
+    "任何库存、产出、实耗和放行事实只由受信执行产生",
+    "原始失败、修改和返工都追加留证，历史按原制品与完整事务读取",
+    "质量、保管位置、所有权和资源可用性分别表达",
+    "权限必须来自实际鉴权边界，角色标签和预览不授权"
+  ]
+}

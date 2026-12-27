@@ -1,0 +1,317 @@
+{
+  "format": "o2mes-requirement-coverage/1",
+  "case_id": "C",
+  "requirements": [
+    {
+      "constraint_id": "C-rule-definition",
+      "requirement": "无订单、运行、布局和制造单元仍可建立完整工程；缺引用必须定位拒绝",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-G01",
+        "C-G13"
+      ],
+      "oracle_ids": [
+        "C-expected-G01",
+        "C-expected-G13"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-material",
+      "requirement": "来料量=在库+备料未耗+实耗+退供+有凭据损耗；上层不重复展开已装下层",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-S06",
+        "C-G00",
+        "C-G03",
+        "C-G06",
+        "C-G11"
+      ],
+      "oracle_ids": [
+        "C-expected-S06",
+        "C-expected-G00",
+        "C-expected-G03",
+        "C-expected-G06",
+        "C-expected-G11"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-quality",
+      "requirement": "规范、单位、量具、测量条件和访问轮次匹配；原始失败与更正均保留",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-G00",
+        "C-G03",
+        "C-G05",
+        "C-G07"
+      ],
+      "oracle_ids": [
+        "C-expected-G00",
+        "C-expected-G03",
+        "C-expected-G05",
+        "C-expected-G07"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-resources",
+      "requirement": "占用不超容量；同时验证设备、工装、人员日历和资格；换型需重做适用首件",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-S05",
+        "C-G14",
+        "C-G00",
+        "C-G04"
+      ],
+      "oracle_ids": [
+        "C-expected-S05",
+        "C-expected-G14",
+        "C-expected-G00",
+        "C-expected-G04"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-planning",
+      "requirement": "同一需求和已声明输入比较交期、在制和等待；候选不得创建制造事件或占用现场库存",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-G14",
+        "C-G02",
+        "C-G13"
+      ],
+      "oracle_ids": [
+        "C-expected-G14",
+        "C-expected-G02",
+        "C-expected-G13"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-authorization",
+      "requirement": "预览不授权，汇总不下发明细；检验人不得自批，维修人与复机验收人独立",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-S09",
+        "C-G05",
+        "C-G08",
+        "C-G12"
+      ],
+      "oracle_ids": [
+        "C-expected-S09",
+        "C-expected-G05",
+        "C-expected-G08",
+        "C-expected-G12"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-atomicity",
+      "requirement": "同一请求重送效果至多一次；明确拒绝前后制造账相同；结果未知查原请求",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-G06",
+        "C-G09"
+      ],
+      "oracle_ids": [
+        "C-expected-G06",
+        "C-expected-G09"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-rework",
+      "requirement": "原耗不重复扣减，追加实耗独立记录；拆换、返工后旧质量证据不能放行新轮次",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-S08",
+        "C-G07"
+      ],
+      "oracle_ids": [
+        "C-expected-S08",
+        "C-expected-G07"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-history",
+      "requirement": "按原制品、窗口、运行和完整事务查询；新草稿不重解释旧事实，回放不发设备命令",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-G14",
+        "C-G09",
+        "C-G10"
+      ],
+      "oracle_ids": [
+        "C-expected-G14",
+        "C-expected-G09",
+        "C-expected-G10"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-receipt",
+      "requirement": "质量放行、包装、仓管实收、工单对账与外部回执分别留证；缺量不得全额关单",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-G00",
+        "C-G11"
+      ],
+      "oracle_ids": [
+        "C-expected-G00",
+        "C-expected-G11"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-calibration",
+      "requirement": "有效量具取证；发现失准按可信校准以来实际关联调查，不将可疑范围判为全部不合格",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-G08"
+      ],
+      "oracle_ids": [
+        "C-expected-G08"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-analysis",
+      "requirement": "从质量或交付问题定位授权原始依据，定义分母和时间窗；改进成为新工程或计划提案",
+      "object_refs": [
+        "C-factory"
+      ],
+      "scenario_ids": [
+        "C-G02",
+        "C-G10",
+        "C-G12"
+      ],
+      "oracle_ids": [
+        "C-expected-G02",
+        "C-expected-G10",
+        "C-expected-G12"
+      ],
+      "gap_ids": [],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-network",
+      "requirement": "端点占孔唯一；接点显式；应通和跨网隔离同时成立",
+      "object_refs": [
+        "C-net-C-L",
+        "C-net-C-R",
+        "C-net-C-P"
+      ],
+      "scenario_ids": [
+        "C-S01",
+        "C-S02",
+        "C-S03",
+        "C-S04",
+        "C-S07",
+        "C-S08"
+      ],
+      "oracle_ids": [
+        "C-expected-S01",
+        "C-expected-S02",
+        "C-expected-S03",
+        "C-expected-S04",
+        "C-expected-S07",
+        "C-expected-S08"
+      ],
+      "gap_ids": [
+        "C-gap-network"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-crimp",
+      "requirement": "每端关联线盘、端子盘、模具和尝试；换模首件重新取证",
+      "object_refs": [
+        "C-crimp-matrix"
+      ],
+      "scenario_ids": [
+        "C-S05"
+      ],
+      "oracle_ids": [
+        "C-expected-S05"
+      ],
+      "gap_ids": [
+        "C-gap-crimp"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-samples",
+      "requirement": "破坏试样独立扣料和记录去向，不可作为成品用料",
+      "object_refs": [
+        "C-destructive-samples"
+      ],
+      "scenario_ids": [
+        "C-S06"
+      ],
+      "oracle_ids": [
+        "C-expected-S06"
+      ],
+      "gap_ids": [
+        "C-gap-crimp"
+      ],
+      "runtime_acceptance": "not-executed"
+    },
+    {
+      "constraint_id": "C-rule-configuration",
+      "requirement": "无支路不产生接点任务；每位操作者只确认本人端点和轮次",
+      "object_refs": [
+        "C-L",
+        "C-P"
+      ],
+      "scenario_ids": [
+        "C-S01",
+        "C-S07",
+        "C-S09"
+      ],
+      "oracle_ids": [
+        "C-expected-S01",
+        "C-expected-S07",
+        "C-expected-S09"
+      ],
+      "gap_ids": [
+        "C-gap-network"
+      ],
+      "runtime_acceptance": "not-executed"
+    }
+  ]
+}

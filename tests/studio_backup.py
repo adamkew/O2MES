@@ -8,6 +8,7 @@ import zipfile
 
 from deviation_review import install, ORDER, OPEN, REVIEW, CLOSE, NOTE
 from semantic_http import studio
+from draft_client import save_draft
 
 
 def backup(action, source, dest, ok=True):
@@ -43,7 +44,7 @@ def test(folder):
         candidate = api(plant + '/standards/application', dict(expected=0, base=1,
             application=dict(model[1], revision=2, title='整改跟踪'),
             scenario=trial.replace('"FIX" 1', '"FIX" 2')))
-        api(plant + '/draft', dict(expected=0, selected='main', source=candidate['source'], scenario=candidate['scenario']))
+        save_draft(api, plant + '/draft', dict(expected=0, selected='main', source=candidate['source'], scenario=candidate['scenario']))
         path = plant + '/live'
         for request, cmd in [('order', ORDER), ('open', OPEN), ('review', REVIEW)]:
             api(path, dict(id=request, revision=1, command=cmd))

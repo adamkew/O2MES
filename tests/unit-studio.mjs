@@ -100,7 +100,10 @@ try{
   assert.equal((await api()).model.unitInstances[0].wipLimit,2)
   await click('[data-act=undo]');await el('[data-act=undo]:disabled').waitFor();assert.equal((await api()).source,stored.source)
   await click('[data-act=unit-studio]');await click('[data-edit-call="0"]');await fill('limit','4');await nu('apply');await nu('preview');await ready()
-  const latest=await api();await api('draft',{expected:latest.project.generation,selected:latest.selected,source:base.source,scenario:base.scenario})
+  const latest=await api(),restore={expected:latest.project.generation,selected:latest.selected,source:base.source,scenario:base.scenario}
+  const prepared=await api('draft/prepare',restore)
+  assert.deepEqual(prepared.intent,restore)
+  await api('draft',{...restore,confirmation:prepared.confirmation})
   await save.click();await el('#problem:not(:empty)').waitFor();await ready();assert.equal((await api()).source,base.source)
   assert.ok(await save.isDisabled());assert.ok(await el('[data-nu=preview]').isDisabled())
   await nu('library');assert.match(await text(),/在制上限 4/);page.once('dialog',d=>d.accept());await click('#dialog .tool');await closed()

@@ -1,0 +1,53 @@
+{
+  "format": "o2mes-platform-gap-review/1",
+  "case_id": "F",
+  "review_basis": "inspected working-tree definitions and execution paths; no case run, no universal absence proof",
+  "existing_concepts": "PPR, route, material, resource, quality, genealogy and fulfillment have platform counterparts; that is not evidence these complete cases execute",
+  "adapter_status": "not-implemented",
+  "findings": [
+    {
+      "id": "F-gap-batch",
+      "title": "批次配方与质量守恒",
+      "constraint_refs": [
+        "F-rule-formula",
+        "F-rule-mass",
+        "F-rule-merge",
+        "F-rule-units"
+      ],
+      "status": "unsupported-or-unverified",
+      "missing": "可变实际投料、分装产率、质量体积换算与多来源合批谱系",
+      "evidence": [
+        "metamodels/factory.scm",
+        "mes/factory/pieces.sls",
+        "mes/factory/flow.sls"
+      ],
+      "impact": "不把每克当独立装配件，不以离散固定 BOM 替代实际批次账",
+      "disposition": "retain-requirement",
+      "execution": "not-run"
+    },
+    {
+      "id": "F-gap-feedback",
+      "title": "过程反馈、清洗与留样",
+      "constraint_refs": [
+        "F-rule-feedback",
+        "F-rule-cleaning"
+      ],
+      "status": "unsupported-or-unverified",
+      "missing": "过程取样、追加复验、清洗资格和非成品物料去向",
+      "evidence": [
+        "metamodels/factory.scm",
+        "mes/factory/mom/quality.sls"
+      ],
+      "impact": "完整保留过程制造要求，不宣称离散路线运行等于覆盖",
+      "disposition": "retain-requirement",
+      "execution": "not-run"
+    }
+  ],
+  "required_adapter_contract": [
+    "map into the one Factory metamodel and IR",
+    "diagnose unsupported semantics without dropping data",
+    "bind external inputs through existing authenticated gateways",
+    "collect current-attempt facts for independent assertions"
+  ],
+  "result_policy": "unsupported, blocked, unverified and failed stay distinct; none count as passed"
+}

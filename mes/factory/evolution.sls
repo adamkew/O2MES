@@ -1,10 +1,10 @@
 (library (mes factory evolution)
-  (export timing-compatible? read-windows seal-windows! window-key window-info
+  (export timing-compatible? read-windows seal-windows! window-key window-info window-approvals
           restore-versioned restore-branch replay-versioned replay-factory-prefix audit-structural-change! audit-business-change!)
   (import (chezscheme) (swish db) (swish json)
           (only (mes metamodel) read-one) (only (mes factory contract) continuity-program)
           (mes engine) (mes factory model) (mes factory manifest) (only (mes factory business) approved-standard? standard-successor?)
-          (mes factory flow) (mes factory domain) (mes factory enterprise-standard))
+          (mes factory flow) (mes factory domain) (mes factory enterprise-standard) (mes factory inspection-source))
 
   ;; Compare normalized source, not just the dispatch graph. Changes to
   ;; quantities, units, identities, inspections and policies are structural.
@@ -30,23 +30,40 @@
                [version (caddr (factory-datum f))]
                [digest (json:ref (factory-manifest f) 'digest #f)])))
          (reverse windows)))
+  ;; A checkpoint also belongs to the decisions sealed with these windows.
+  ;; Keep the public timeline free of approval details.
   (define (window-key windows)
-    (json:object->string (window-info windows) #f (json:write-options [json5? #f])))
+    (json:object->string (json:make-object [timeline (window-info windows)]
+                          [inspectionApprovals (apply append (map window-approvals windows))])
+                         #f (json:write-options [json5? #f])))
+
+  ;; Persist the decisions used at release, not a link to today's directory.
+  ;; Each entry records which protected window required the substitution.
+  (define (proofs w) (if (null? (cdddr w)) '() (cadddr w)))
+  (define (window-approvals w)
+    (map (lambda (p) (json:make-object [fromRevision (car p)] [toRevision (car w)] [approval (cadr p)]))
+         (proofs w)))
+  (define (release-proofs revision f previous)
+    (define approved? (installed-approvals))
+    (define (audit w)
+      (map (lambda (record) (list (car w) record)) (audit-change! (caddr w) f approved?)))
+    (apply append (map audit (append previous (list (list revision 0 f))))))
 
   ;; Each new journal is self-contained. Damage to an older catalog entry
   ;; cannot prevent a verified newer journal from opening. Seal before
   ;; committing the release catalog row, on a new journal only.
   (define (seal-windows! db revision after f previous)
-    (define windows (cons (list revision after f) previous))
+    (define windows (cons (list revision after f (release-proofs revision f previous)) previous))
     (transaction db
       (execute "CREATE TABLE release_windows(
         revision INTEGER PRIMARY KEY CHECK(revision>0),
         after_seq INTEGER NOT NULL CHECK(after_seq>=0),
-        model TEXT NOT NULL, package TEXT NOT NULL)")
+        model TEXT NOT NULL, package TEXT NOT NULL, inspection_approvals TEXT NOT NULL)")
       (for-each
         (lambda (w)
-          (execute "INSERT INTO release_windows VALUES(?,?,?,?)"
-                   (car w) (cadr w) (encode (factory-datum (caddr w))) (factory-package-text (caddr w))))
+          (execute "INSERT INTO release_windows VALUES(?,?,?,?,?)"
+                   (car w) (cadr w) (encode (factory-datum (caddr w))) (factory-package-text (caddr w))
+                   (encode (proofs w))))
         windows)
       (for-each
         (lambda (op)
@@ -62,7 +79,7 @@
             #f
             (execute "SELECT revision,after_seq,model,package,
                       (after_seq=0 OR after_seq=(SELECT last_seq FROM stream WHERE id=1)
-                       OR EXISTS(SELECT 1 FROM requests WHERE first_seq=after_seq+1))
+                       OR EXISTS(SELECT 1 FROM requests WHERE first_seq=after_seq+1)), inspection_approvals
                       FROM release_windows ORDER BY revision"))))
     (and rows
       (let loop ([rows rows] [acc '()])
@@ -72,14 +89,18 @@
                         "发布区间与当前生产模型不一致")
               acc)
             (let* ([r (car rows)] [revision (vector-ref r 0)] [after (vector-ref r 1)]
-                   [model (compile-factory (read-one (open-input-string (vector-ref r 2)) 'release))])
-              (require! (and (= (vector-ref r 4) 1)
-                             (if (null? acc) (zero? after)
+                   [model (compile-factory (read-one (open-input-string (vector-ref r 2)) 'release))]
+                   [approved (read-one (open-input-string (vector-ref r 5)) 'release)])
+              (require! (and (list? approved) (equal? (vector-ref r 5) (encode approved))
+                             (for-all (lambda (p) (and (list? p) (= 2 (length p)) (fixnum? (car p))
+                                                      (<= 1 (car p) revision) (string? (cadr p)))) approved)
+                             (= (vector-ref r 4) 1)
+                             (if (null? acc) (and (= revision 1) (zero? after))
                                  (and (= revision (+ 1 (caar acc))) (>= after (cadar acc))))
                              (equal? (vector-ref r 2) (encode (factory-datum model)))
                              (equal? (vector-ref r 3) (factory-package-text model)))
                         "历史发布模型、执行语义或切版边界不一致")
-              (loop (cdr rows) (cons (list revision after model) acc)))))))
+              (loop (cdr rows) (cons (list revision after model approved) acc)))))))
 
   (define (sequence s) (get s 'seq))
   (define (advance f windows)
@@ -110,6 +131,8 @@
   ;; route name. Compare every prior release, including empty runs and
   ;; rollbacks. A temporary move to full coverage cannot erase the floor.
   (define (audit-business-change! prior f)
+    (audit-change! prior f (installed-approvals)))
+  (define (audit-change! prior f approved-substitution)
     (define (value row k) (and row (cond [(assq k row) => cdr] [else #f])))
     ;; A released revision identifies one executable body. Local transition
     ;; guards, labels and instructions belong to the application, not the
@@ -144,13 +167,31 @@
                     (register! 'operation (get a 'id)
                       (remp (lambda (x) (memq (car x) '(guard label instruction captions))) a)))
                   (get app 'transitions))))
-    (define (protected? prior next policy)
+    (define substitutions '())
+    (define (authorized? old route next spec x policy)
+      (define prior-control (get old 'control))
+      (define a (inspection-origin prior-control spec))
+      (define b (inspection-origin next x))
+      (or (and (equal? a b) (or (eq? 'standard (car a)) (equal? route (get old 'recipe))))
+          (and (inspection-file spec) (inspection-file x)
+               (let ([left (factory-operations prior)] [right (factory-operations f)])
+                 (and left right (equal? (factory-name prior) (factory-name f))
+                      (equal? (get left 'enterprise) (get right 'enterprise)) (equal? (get left 'id) (get right 'id))
+                      (let* ([scope (list 'scope (get right 'enterprise) (get right 'id) (factory-name f)
+                                          (get old 'part) (get old 'op) (get old 'recipe) route
+                                          (if policy (get policy 'id) (get (get prior-control 'firstStandard) 'id))
+                                          (if policy (get policy 'revision) 1))]
+                             [proof (approved-substitution scope a b)])
+                        (when proof (set! substitutions (cons proof substitutions))) proof))))))
+    (define (protected? old route next policy)
+      (define prior (get old 'control))
       (and next (get next 'standard)
            (for-all (lambda (spec)
                       (exists (lambda (x) (and (equal? (get x 'id) (get spec 'id))
                                                (equal? (get x 'unit) (get spec 'unit))
                                                (>= (get x 'lower) (get spec 'lower))
-                                               (<= (get x 'upper) (get spec 'upper)))) (get next 'standards)))
+                                               (<= (get x 'upper) (get spec 'upper))
+                                               (authorized? old route next spec x policy))) (get next 'standards)))
                     (get prior 'standards))
            (or (equal? "all" (get next 'sampling))
                (and (equal? policy (value next 'qualityRule))
@@ -202,8 +243,14 @@
                     (or (equal? "same-sku" (get kit 'exchange)) (equal? "forbidden" (get k 'exchange)))
                     (equal? (inputs f next) (inputs prior old))))
            (or (not first)
-               (and (equal? first (value c 'firstStandard)) (protected? (get old 'control) c #f)
+               (and (equal? first (value c 'firstStandard)) (protected? old route c #f)
                     (equal? (upstream prior (get old 'recipe)) (upstream f route))))))
+    ;; A single document revision cannot acquire a different digest even
+    ;; under an approval, nor by moving the file to a batch specification.
+    (define (sources model)
+      (append (if (factory-controlled? model) (get (factory-execution model) 'standards) '())
+              (if (factory-operational? model) (get (factory-operations model) 'specifications) '())))
+    (unless (eq? prior f) (check-inspection-files! (append (sources prior) (sources f))))
     (when (assurance-policy prior)
       (require! (assurance-policy f) "不可移除已生效制造运营保障标准"))
     (when (site-standard-binding prior)
@@ -216,7 +263,11 @@
                   (rows 'unit-definition (cdddr (factory-datum m))))
         (when (factory-operational? m)
           (for-each (lambda (key)
-                      (for-each (lambda (p) (register! key (get p 'id) p)) (get (factory-operations m) key)))
+                      (for-each (lambda (p)
+                        (register! key (get p 'id)
+                          (if (eq? key 'spcPlans)
+                              (put p 'definition (ops-item (factory-execution m) 'standards (get p 'characteristic)))
+                              p))) (get (factory-operations m) key)))
                     '(spcPlans preventivePlans calibrationPlans workInstructions)))) (list prior f))
     ;; Authoring can inspect an archived snapshot without today's registry.
     ;; Commissioning checks that each declared package is locally approved.
@@ -307,9 +358,10 @@
                            (for-all (lambda (r)
                                       (let ([op (find (lambda (op) (equal? (operation-name op) (get old 'op)))
                                                       (recipe-ops r))])
-                                        (and op (protected? control (operation-control op) policy)))) routes))
-                      "不能放宽已发布的强制质量规则" (get policy 'id)))))
-      previous))
+                                        (and op (protected? old (recipe-id r) (operation-control op) policy)))) routes))
+                      "不能放宽已发布的强制质量规则" (get policy 'id) (get old 'part) (get old 'op)))))
+      previous)
+    (reverse substitutions))
 
   ;; Verify the copied batches using their original release windows. The
   ;; candidate only needs to accept the settled hand-off. An old resource

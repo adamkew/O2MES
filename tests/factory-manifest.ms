@@ -11,7 +11,7 @@
       p))
   (define line (package "examples/factory/electronics-line.scm"))
   (define current (json:ref line 'manifest #f))
-  (assert (= 27 (json:ref current 'metamodel #f)))
+  (assert (= 28 (json:ref current 'metamodel #f)))
   (for-each
     (lambda (path)
       (let* ([plain (package path)] [manifest (json:ref plain 'manifest #f)])
@@ -30,7 +30,8 @@
     (assert (equal? '(#(3)) (transaction db (execute "SELECT schema_version FROM stream"))))
     (let* ([text (vector-ref (car (transaction db (execute "SELECT manifest FROM stream"))) 0)]
            [package (json:string->object text)]
-           [manifest (json:ref package 'manifest #f)])
+           [manifest (json:ref package 'manifest #f)]
+           [compiler (json:ref manifest 'compiler #f)])
       (assert (positive? (string-length (json:ref manifest 'digest ""))))
       (assert (pair? (read (open-input-string (json:ref package 'ir "")))))
       (assert (eq? 'metamodel (car (read (open-input-string (json:ref package 'schema ""))))))
@@ -39,13 +40,13 @@
       (check-journal! db model 'simulation)
       ;; A different compiler contract is not interchangeable even if its
       ;; model, IR and display digest happen to be unchanged.
-      (json:set! manifest 'compiler "factory-compiler/29")
+      (json:set! manifest 'compiler "factory-compiler/34")
       (transaction db
         (execute "DROP TRIGGER immutable_stream")
         (execute "UPDATE stream SET manifest=?" (json:object->string package)))
       (assert (guard (e [else #t]) (check-journal! db model 'simulation) #f))
       ;; Simulate offline damage to just the IR, leaving the digest intact.
-      (json:set! manifest 'compiler "factory-compiler/30")
+      (json:set! manifest 'compiler compiler)
       (json:set! package 'ir "()")
       (transaction db (execute "UPDATE stream SET manifest=?" (json:object->string package)))
       (assert (guard (e [else #t]) (check-journal! db model 'simulation) #f))

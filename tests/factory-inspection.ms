@@ -12,7 +12,7 @@
   (compile-factory
     (subst (append step (list (list 'inspection-plan mode count "pool" '(check "Depth")))) step
       (subst (append execution '((standard "Depth" "mfg:DimensionRecord" 1 "um" 490 510 "CMM-1")
-                                 (applies "Depth" "FLANGE" "法兰终检"))) execution form))))
+                                 (applies "Depth" "FLANGE" "法兰终检" "法兰-A"))) execution form))))
 (define (send f s cmd)
   (let-values ([(next events) (factory-transition f s (+ 1 (get s 'time)) cmd)]) next))
 (define (ticket s) (get (car (get s 'runs)) 'token))
@@ -86,7 +86,7 @@
     '(execution "-" "I" "P" "Depth"
        (strategy "direct" "-" "direct" 3000)
        (standard "Depth" "-" 1 "um" 490 510 "Q")
-       (applies "Depth" "RING" "终检")
+       (applies "Depth" "RING" "终检" "A")
        (policy "resume" "-" "lost" "delay" 1000 (alternative "resume" 0))))
   (define f (compile-factory (append (subst route recipe (factory-datum base)) (list control))))
   (define (run fixture)

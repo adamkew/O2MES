@@ -29,7 +29,12 @@ try{
   const template=ok(await api(a,'space-templates',{name:'末检线',root:'下线检测线',previous:0,expected:0,recipient:target})).template
   const span=spanOf(m,'EV-R1',4,5),f=initialFields(span)
   const d=defineUnit(m,span,{...f,definition:'末检段',output:'检后整车'})
-  const save=async(id,model,expected)=>api(id,'draft',{source:ok(await api(id,'compile',{model})).source,scenario:original.scenario,selected:id===a?original.selected:'main',expected})
+  const save=async(id,model,expected)=>{
+    const draft={source:ok(await api(id,'compile',{model})).source,scenario:original.scenario,selected:id===a?original.selected:'main',expected}
+    const prepared=ok(await api(id,'draft/prepare',draft))
+    assert.deepEqual(prepared.intent,draft)
+    return api(id,'draft',{...draft,confirmation:prepared.confirmation})
+  }
   const base=original.model;base.unitDefinitions.push(d)
   ok(await save(a,base,0))
   const capture={name:'末检标准',definition:d.id,expected:1,previous:0,recipient:target}

@@ -1,7 +1,9 @@
 ;; Offline proposal tool. Reads local data; no write, service or publication.
 (import (chezscheme) (swish imports))
 (library-directories (cons (cd) (library-directories)))
-(import (mes recipe-family) (mes factory model) (only (mes metamodel) read-one))
+(import (mes recipe-family) (mes factory model) (only (mes metamodel) read-one)
+        (only (mes engineering-query) make-engineering-query) (only (mes engineering-batches) batch-review)
+        (only (mes engineering-feeds) feed-review))
 (define (datum file) (call-with-input-file file (lambda (p) (read-one p file))))
 (define (usage)
   (error 'recipe-family "extract FACTORY GROUPS | stats FACTORY BOOK | base FACTORY BOOK | build BASE BOOK | preview FACTORY OLD NEW | render FACTORY OLD NEW"))
@@ -53,8 +55,14 @@
               [(equal? mode "build") (factory-datum (build-families (datum source) input))]
               [else (usage)])
         (let ([new (datum (cadddr args))])
-          (let-values ([(candidate changes) (preview-families (read-factory source) input new)])
-            (cond [(equal? mode "preview") `((worksheet ,@(worksheet-changes input new)) (operations ,@changes))]
+          (define f (read-factory source))
+          (let-values ([(candidate changes) (preview-families f input new)])
+            (cond [(equal? mode "preview")
+                   (let* ([a (make-engineering-query f)] [b (make-engineering-query candidate)]
+                          [warning (batch-review a b)] [feeds (feed-review a b)])
+                     `((worksheet ,@(worksheet-changes input new)) (operations ,@changes)
+                       ,@(if warning `((batch-review ,@warning)) '())
+                       ,@(if feeds `((feed-review ,@feeds)) '())))]
                   [(equal? mode "render") (factory-datum candidate)]
                   [else (usage)]))))))
 (parameterize ([print-length #f] [print-level #f] [print-graph #f] [print-unicode #t])

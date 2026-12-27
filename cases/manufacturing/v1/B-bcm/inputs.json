@@ -1,0 +1,3808 @@
+{
+  "format": "o2mes-reference-inputs/1",
+  "case_id": "B",
+  "initial_state": {
+    "time_s": 0,
+    "inventory": [],
+    "wip": [],
+    "orders": [],
+    "reservations": [],
+    "manufacturing_events": []
+  },
+  "deliveries": [
+    {
+      "id": "B-delivery-001",
+      "item_ref": "B-bottom",
+      "quantity": 12,
+      "unit": "piece",
+      "external_lot": "B-SUP-001",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-bottom",
+      "source_package": {
+        "id": "B-PKG-001",
+        "kind": "container",
+        "quantity": 12,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-002",
+      "item_ref": "B-box",
+      "quantity": 12,
+      "unit": "piece",
+      "external_lot": "B-SUP-002",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-box",
+      "source_package": {
+        "id": "B-PKG-002",
+        "kind": "container",
+        "quantity": 12,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-003",
+      "item_ref": "B-c100n",
+      "quantity": 144,
+      "unit": "piece",
+      "external_lot": "B-SUP-003",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-c100n",
+      "source_package": {
+        "id": "B-PKG-003",
+        "kind": "reel",
+        "quantity": 144,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-004",
+      "item_ref": "B-c10u",
+      "quantity": 72,
+      "unit": "piece",
+      "external_lot": "B-SUP-004",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-c10u",
+      "source_package": {
+        "id": "B-PKG-004",
+        "kind": "reel",
+        "quantity": 72,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-005",
+      "item_ref": "B-cleaning-fluid",
+      "quantity": 12000,
+      "unit": "mg",
+      "external_lot": "B-SUP-005",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-cleaning-fluid",
+      "source_package": {
+        "id": "B-PKG-005",
+        "kind": "container",
+        "quantity": 12000,
+        "unit": "mg",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-006",
+      "item_ref": "B-coating-material",
+      "quantity": 9600,
+      "unit": "mg",
+      "external_lot": "B-SUP-006",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-coating-material",
+      "source_package": {
+        "id": "B-PKG-006",
+        "kind": "container",
+        "quantity": 9600,
+        "unit": "mg",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-007",
+      "item_ref": "B-connector",
+      "quantity": 24,
+      "unit": "piece",
+      "external_lot": "B-SUP-007",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-connector",
+      "source_package": {
+        "id": "B-PKG-007",
+        "kind": "reel",
+        "quantity": 24,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-008",
+      "item_ref": "B-cover",
+      "quantity": 12,
+      "unit": "piece",
+      "external_lot": "B-SUP-008",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-cover",
+      "source_package": {
+        "id": "B-PKG-008",
+        "kind": "container",
+        "quantity": 12,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-009",
+      "item_ref": "B-driver",
+      "quantity": 48,
+      "unit": "piece",
+      "external_lot": "B-SUP-009",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-driver",
+      "source_package": {
+        "id": "B-PKG-009",
+        "kind": "reel",
+        "quantity": 48,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-010",
+      "item_ref": "B-flux",
+      "quantity": 1200,
+      "unit": "mg",
+      "external_lot": "B-SUP-010",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-flux",
+      "source_package": {
+        "id": "B-PKG-010",
+        "kind": "container",
+        "quantity": 1200,
+        "unit": "mg",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-011",
+      "item_ref": "B-label",
+      "quantity": 12,
+      "unit": "piece",
+      "external_lot": "B-SUP-011",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-label",
+      "source_package": {
+        "id": "B-PKG-011",
+        "kind": "container",
+        "quantity": 12,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-012",
+      "item_ref": "B-mcu",
+      "quantity": 12,
+      "unit": "piece",
+      "external_lot": "B-SUP-012",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-mcu",
+      "source_package": {
+        "id": "B-PKG-012",
+        "kind": "reel",
+        "quantity": 12,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-013",
+      "item_ref": "B-panel",
+      "quantity": 3,
+      "unit": "piece",
+      "external_lot": "B-SUP-013",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-panel",
+      "source_package": {
+        "id": "B-PKG-013",
+        "kind": "container",
+        "quantity": 3,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-014",
+      "item_ref": "B-paste",
+      "quantity": 3600,
+      "unit": "mg",
+      "external_lot": "B-SUP-014",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-paste",
+      "source_package": {
+        "id": "B-PKG-014",
+        "kind": "container",
+        "quantity": 3600,
+        "unit": "mg",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-015",
+      "item_ref": "B-r10k",
+      "quantity": 144,
+      "unit": "piece",
+      "external_lot": "B-SUP-015",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-r10k",
+      "source_package": {
+        "id": "B-PKG-015",
+        "kind": "reel",
+        "quantity": 144,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-016",
+      "item_ref": "B-r1k",
+      "quantity": 144,
+      "unit": "piece",
+      "external_lot": "B-SUP-016",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-r1k",
+      "source_package": {
+        "id": "B-PKG-016",
+        "kind": "reel",
+        "quantity": 144,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-017",
+      "item_ref": "B-screw",
+      "quantity": 48,
+      "unit": "piece",
+      "external_lot": "B-SUP-017",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-screw",
+      "source_package": {
+        "id": "B-PKG-017",
+        "kind": "container",
+        "quantity": 48,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    },
+    {
+      "id": "B-delivery-018",
+      "item_ref": "B-transceiver",
+      "quantity": 24,
+      "unit": "piece",
+      "external_lot": "B-SUP-018",
+      "supplier": "B-person-supplier",
+      "arrival_s": 0,
+      "receipt_intent": "receive-as-quarantine",
+      "quality_plan_ref": "B-iqc-transceiver",
+      "source_package": {
+        "id": "B-PKG-018",
+        "kind": "reel",
+        "quantity": 24,
+        "unit": "piece",
+        "sealed_at_arrival": true
+      },
+      "manufactured_at_s": -86400
+    }
+  ],
+  "auxiliary_materials": [],
+  "process_inputs": [
+    {
+      "kind": "torque-point-observations",
+      "plan_ref": "B-torque-plan",
+      "rows": [
+        {
+          "point": "T1",
+          "value": 1000,
+          "unit": "mNm",
+          "angle_mdeg": 90000
+        },
+        {
+          "point": "T3",
+          "value": 1000,
+          "unit": "mNm",
+          "angle_mdeg": 90000
+        },
+        {
+          "point": "T2",
+          "value": 1000,
+          "unit": "mNm",
+          "angle_mdeg": 90000
+        },
+        {
+          "point": "T4",
+          "value": 1000,
+          "unit": "mNm",
+          "angle_mdeg": 90000
+        }
+      ],
+      "trigger": "each requested current fastening point; retain raw record and tool program"
+    },
+    {
+      "kind": "firmware-readback-profiles",
+      "profiles": [
+        {
+          "product_ref": "B-Base",
+          "hardware": "H1",
+          "firmware": "FW-1",
+          "configuration": "B-Base"
+        },
+        {
+          "product_ref": "B-Plus",
+          "hardware": "H2",
+          "firmware": "FW-2",
+          "configuration": "B-Plus"
+        },
+        {
+          "product_ref": "B-Service",
+          "hardware": "H1",
+          "firmware": "FW-S",
+          "configuration": "B-Service"
+        }
+      ],
+      "trigger": "after current authorized programming request; actual identity and attempt supplied by device binding"
+    }
+  ],
+  "demands": [
+    {
+      "id": "B-demand-001",
+      "product_ref": "B-Base",
+      "quantity": 12,
+      "unit": "piece",
+      "earliest_s": 0,
+      "due_s": 57600,
+      "priority": 50
+    }
+  ],
+  "measurement_sources": [
+    {
+      "characteristic_ref": "B-qc-H1-spi-a",
+      "step_ref": "B-H1.spi-a",
+      "gauge_ref": "B-spi",
+      "unit": "um",
+      "values": [
+        110
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-H1-spi-b",
+      "step_ref": "B-H1.spi-b",
+      "gauge_ref": "B-spi",
+      "unit": "um",
+      "values": [
+        110
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-pcba-H1-voltage",
+      "step_ref": "B-pcba-H1.function",
+      "gauge_ref": "B-functional",
+      "unit": "mV",
+      "values": [
+        5000
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-H2-spi-a",
+      "step_ref": "B-H2.spi-a",
+      "gauge_ref": "B-spi",
+      "unit": "um",
+      "values": [
+        110
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-H2-spi-b",
+      "step_ref": "B-H2.spi-b",
+      "gauge_ref": "B-spi",
+      "unit": "um",
+      "values": [
+        110
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-pcba-H2-voltage",
+      "step_ref": "B-pcba-H2.function",
+      "gauge_ref": "B-functional",
+      "unit": "mV",
+      "values": [
+        5000
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-B-Base-eol",
+      "step_ref": "B-Base.eol",
+      "gauge_ref": "B-eol",
+      "unit": "ms",
+      "values": [
+        25
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-B-Plus-eol",
+      "step_ref": "B-Plus.eol",
+      "gauge_ref": "B-eol",
+      "unit": "ms",
+      "values": [
+        25
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-B-Service-eol",
+      "step_ref": "B-Service.eol",
+      "gauge_ref": "B-eol",
+      "unit": "ms",
+      "values": [
+        25
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-H1.aoi-a-defects",
+      "step_ref": "B-H1.aoi-a",
+      "gauge_ref": "B-aoi",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-H1.aoi-b-defects",
+      "step_ref": "B-H1.aoi-b",
+      "gauge_ref": "B-aoi",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-H1.xray-defects",
+      "step_ref": "B-H1.xray",
+      "gauge_ref": "B-xray",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-pcba-H1.ict-defects",
+      "step_ref": "B-pcba-H1.ict",
+      "gauge_ref": "B-ict",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-pcba-H1.inspect-defects",
+      "step_ref": "B-pcba-H1.inspect",
+      "gauge_ref": "B-aoi",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-H2.aoi-a-defects",
+      "step_ref": "B-H2.aoi-a",
+      "gauge_ref": "B-aoi",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-H2.aoi-b-defects",
+      "step_ref": "B-H2.aoi-b",
+      "gauge_ref": "B-aoi",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-H2.xray-defects",
+      "step_ref": "B-H2.xray",
+      "gauge_ref": "B-xray",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-pcba-H2.ict-defects",
+      "step_ref": "B-pcba-H2.ict",
+      "gauge_ref": "B-ict",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    },
+    {
+      "characteristic_ref": "B-qc-pcba-H2.inspect-defects",
+      "step_ref": "B-pcba-H2.inspect",
+      "gauge_ref": "B-aoi",
+      "unit": "count",
+      "values": [
+        0
+      ],
+      "repeat": "for-each-requested-sample",
+      "conditions": {
+        "temperature_mC": 20000,
+        "evidence": "raw-value-and-condition-record"
+      },
+      "attempt": "bind-current-request; never-copy-prior-reading"
+    }
+  ],
+  "resource_observations": {
+    "trigger": "only-at-current-qualification-calibration-or-setup-task",
+    "calibration_points": [
+      {
+        "point": "ZERO",
+        "found": 0,
+        "left": 0,
+        "unit": "count"
+      },
+      {
+        "point": "SPAN",
+        "found": 100,
+        "left": 100,
+        "unit": "count"
+      }
+    ],
+    "program_echo": "echo the requested program identity and revision from the bound device",
+    "condition_observation": "no-fault-found",
+    "maintenance_observation": "declared-checks-completed",
+    "boundary": "observations do not grant qualification; independent acceptance is still required"
+  },
+  "actor_intents": [
+    {
+      "role_ref": "B-role-warehouse",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "实点收到来源批，按请求配送和实收；不提交质量通过结果"
+    },
+    {
+      "role_ref": "B-role-inspector",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "取得所需原始读数；不替独立复核者批准"
+    },
+    {
+      "role_ref": "B-role-reviewer",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "核完整证据后提交独立处置意图"
+    },
+    {
+      "role_ref": "B-role-leader",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "对核准计划提交释放意图"
+    },
+    {
+      "role_ref": "B-role-engineer",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "提交获准工程及异常修复提案；不直接改制造事实"
+    },
+    {
+      "role_ref": "B-role-maintenance",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "实际维护与校准取证，申请独立资格验收"
+    },
+    {
+      "role_ref": "B-role-logistics",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "按当前请求实点装载、到站交接；送达不冒充耗用"
+    },
+    {
+      "role_ref": "B-role-operator",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "核当前对象身份、程序与资料，提交开工、实耗、报工和转序意图"
+    },
+    {
+      "role_ref": "B-role-planner",
+      "trigger": "only-when-authorized-current-task-is-present",
+      "action": "准入、追加申请与实收对账意图；缺条件保持受阻"
+    }
+  ],
+  "device_sources": {
+    "mode": "synthetic-observations-on-request",
+    "readiness": "not-connected",
+    "prohibits": [
+      "inject-dispatch",
+      "inject-consumption",
+      "inject-release",
+      "inject-manufacturing-events"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "B-S01",
+      "title": "次面错用首面程序",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-feeders"
+      ],
+      "setup": [],
+      "inputs": {
+        "required_side": "B",
+        "reported_side": "A",
+        "reported_program_revision": "H1-A1"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S01",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-S02",
+      "title": "槽位料号不符",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-feeders"
+      ],
+      "setup": [],
+      "inputs": {
+        "slot": "r10k",
+        "required_item_ref": "B-r10k",
+        "scanned_item_ref": "B-r1k"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S02",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-S03",
+      "title": "拼板坏位与补板余额",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-panel",
+        "B-rule-material"
+      ],
+      "setup": [],
+      "inputs": {
+        "panels": 3,
+        "positions_each": 4,
+        "aoi_defects": [
+          {
+            "panel": "PN2",
+            "position": "P03",
+            "defect_count": 1
+          }
+        ],
+        "demand": 12,
+        "extra_panels": 1,
+        "extra_panel_defect_counts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "disposition_intent": "request independent scrap approval for PN2:P03 after defect confirmation; no automatic scrap",
+        "additional_manufacturing_demands": [
+          {
+            "product_ref": "B-board-H1",
+            "quantity": 4,
+            "unit": "piece"
+          }
+        ],
+        "supplemental_delivery_intents": [
+          {
+            "item_ref": "B-c100n",
+            "quantity": 48,
+            "unit": "piece",
+            "external_lot": "B-S03-EXTRA-B-c100n",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-c10u",
+            "quantity": 24,
+            "unit": "piece",
+            "external_lot": "B-S03-EXTRA-B-c10u",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-cleaning-fluid",
+            "quantity": 4000,
+            "unit": "mg",
+            "external_lot": "B-S03-EXTRA-B-cleaning-fluid",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-connector",
+            "quantity": 8,
+            "unit": "piece",
+            "external_lot": "B-S03-EXTRA-B-connector",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-driver",
+            "quantity": 16,
+            "unit": "piece",
+            "external_lot": "B-S03-EXTRA-B-driver",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-flux",
+            "quantity": 400,
+            "unit": "mg",
+            "external_lot": "B-S03-EXTRA-B-flux",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-mcu",
+            "quantity": 4,
+            "unit": "piece",
+            "external_lot": "B-S03-EXTRA-B-mcu",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-panel",
+            "quantity": 1,
+            "unit": "piece",
+            "external_lot": "B-S03-EXTRA-B-panel",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-paste",
+            "quantity": 1200,
+            "unit": "mg",
+            "external_lot": "B-S03-EXTRA-B-paste",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-r10k",
+            "quantity": 48,
+            "unit": "piece",
+            "external_lot": "B-S03-EXTRA-B-r10k",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-r1k",
+            "quantity": 48,
+            "unit": "piece",
+            "external_lot": "B-S03-EXTRA-B-r1k",
+            "receipt_intent": "receive-as-quarantine"
+          },
+          {
+            "item_ref": "B-transceiver",
+            "quantity": 8,
+            "unit": "piece",
+            "external_lot": "B-S03-EXTRA-B-transceiver",
+            "receipt_intent": "receive-as-quarantine"
+          }
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S03",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-S04",
+      "title": "换机沿用旧机回读",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-feeders",
+        "B-rule-resources"
+      ],
+      "setup": [],
+      "inputs": {
+        "old_machine": "M1",
+        "new_machine": "M2",
+        "submitted_program_echo_machine": "M1"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S04",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-S05",
+      "title": "不匹配固件",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-firmware"
+      ],
+      "setup": [],
+      "inputs": {
+        "product_ref": "B-Base",
+        "hardware": "H1",
+        "firmware": "FW-2",
+        "ict_raw_defects": 0
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S05",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-S06",
+      "title": "返修通过保留首次失败",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-quality",
+        "B-rule-rework"
+      ],
+      "setup": [],
+      "inputs": {
+        "attempt_values_mV": [
+          5200,
+          5000
+        ],
+        "limits_mV": [
+          4900,
+          5100
+        ],
+        "tested_boards": 1
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S06",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-S07",
+      "title": "两机抢装同一 PCBA",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-torque",
+        "B-rule-atomicity"
+      ],
+      "setup": [],
+      "inputs": {
+        "board": "PCBA-1",
+        "housing_requests": [
+          "BCM-1",
+          "BCM-2"
+        ],
+        "concurrent": true
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S07",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-S08",
+      "title": "换板后旧 EOL",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-torque",
+        "B-rule-rework"
+      ],
+      "setup": [],
+      "inputs": {
+        "old_board": "PCBA-1",
+        "new_board": "PCBA-2",
+        "eol_board": "PCBA-1",
+        "current_installation_round": 2,
+        "submitted_round": 1
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S08",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-S09",
+      "title": "开封累计超过期限",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-exposure"
+      ],
+      "setup": [],
+      "inputs": {
+        "open_intervals_s": [
+          [
+            0,
+            8000
+          ],
+          [
+            9000,
+            16000
+          ]
+        ],
+        "limit_s": 14400
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S09",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-S10",
+      "title": "替代料超出批准配置",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-feeders",
+        "B-rule-material"
+      ],
+      "setup": [],
+      "inputs": {
+        "product_ref": "B-Plus",
+        "proposed_item_ref": "B-r10k-alt",
+        "substitution_ref": "B-substitute-r10k"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S10",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-S11",
+      "title": "AOI 原报警与人工复判并存",
+      "category": "positive",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-quality",
+        "B-rule-authorization"
+      ],
+      "setup": [],
+      "inputs": {
+        "aoi_defect_count": 1,
+        "manual_review_observation": "false-call",
+        "reviewer_ref": "B-person-reviewer",
+        "intent": "clear-current-hold-without-erasing-original"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-S11",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G14",
+      "title": "在制变更与共享工装故障",
+      "category": "change-and-recovery",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-history",
+        "B-rule-resources",
+        "B-rule-planning"
+      ],
+      "setup": [],
+      "inputs": {
+        "old_revision": 1,
+        "proposed_revision": 2,
+        "wip_created_under": 1,
+        "activate_proposal_without_wip_disposition": true,
+        "tool_fault_during_task": true,
+        "repair_verifier_ref": "B-person-reviewer"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G14",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G00",
+      "title": "零库存到实收的正常闭环",
+      "category": "positive",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-material",
+        "B-rule-quality",
+        "B-rule-receipt",
+        "B-rule-resources"
+      ],
+      "setup": [],
+      "inputs": {
+        "use": "all-baseline-deliveries-demands-and-raw-observation-sources"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G00",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G01",
+      "title": "无订单建模与缺引用定位",
+      "category": "engineering",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-definition"
+      ],
+      "setup": [],
+      "inputs": {
+        "demands": [],
+        "edits": [
+          {
+            "operation": "remove-reference-target",
+            "target": "B-Base"
+          }
+        ],
+        "views": [
+          "tree",
+          "canvas",
+          "source",
+          "inspector"
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G01",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G02",
+      "title": "两方案比较不改变现场",
+      "category": "planning",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-planning",
+        "B-rule-analysis"
+      ],
+      "setup": [],
+      "inputs": {
+        "strategies": [
+          "earliest-due-first",
+          "same-configuration-first"
+        ],
+        "demand_snapshot": "baseline",
+        "release_to_production": false
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G02",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G03",
+      "title": "待检物料提前使用",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-material",
+        "B-rule-quality"
+      ],
+      "setup": [
+        "从零接收首批物料为待检，尚未提交独立放行"
+      ],
+      "inputs": {
+        "request": "consume-before-incoming-review",
+        "source": "first-baseline-delivery"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G03",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G04",
+      "title": "两工单争用资源与资格到期",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-resources"
+      ],
+      "setup": [],
+      "inputs": {
+        "duplicate_demand": {
+          "new_id": "B-demand-002",
+          "quantity": 1
+        },
+        "qualification_window_s": [
+          0,
+          100
+        ],
+        "start_request_at_s": 100,
+        "competing_resource": "first-required-exclusive-resource"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G04",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G05",
+      "title": "检验人与批准人相同",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-authorization",
+        "B-rule-quality"
+      ],
+      "setup": [],
+      "inputs": {
+        "measure_actor_ref": "B-person-inspector",
+        "review_actor_ref": "B-person-inspector",
+        "intent": "release-material"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G05",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G06",
+      "title": "同请求重复和最后一步失败",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-atomicity",
+        "B-rule-material"
+      ],
+      "setup": [],
+      "inputs": {
+        "request_id": "B-duplicate-request",
+        "delivery": "first-baseline-delivery",
+        "repeat_count": 2,
+        "separate_failure_case": {
+          "fail_at": "last-validation-before-commit"
+        }
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G06",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G07",
+      "title": "返工后复用旧轮次读数",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-rework",
+        "B-rule-quality"
+      ],
+      "setup": [
+        "正常输入推进到第一次检验；提交不合格原始读数并按批准路线返工，取得第二轮待检"
+      ],
+      "inputs": {
+        "inspection_rounds": [
+          1,
+          2
+        ],
+        "submitted_round": 1,
+        "current_round": 2,
+        "additional_material": {
+          "approved": false,
+          "quantity": 1
+        }
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G07",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G08",
+      "title": "维修自验与校准失准追溯",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-calibration",
+        "B-rule-authorization"
+      ],
+      "setup": [],
+      "inputs": {
+        "technician_ref": "B-person-maintenance",
+        "verifier_ref": "B-person-maintenance",
+        "calibration_raw": {
+          "point": "SPAN",
+          "found": 105,
+          "left": 100,
+          "unit": "count"
+        },
+        "comparison_gauge": "different-physical-device-same-type"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G08",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G09",
+      "title": "提交结果未知与恢复重放",
+      "category": "recovery",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-atomicity",
+        "B-rule-history"
+      ],
+      "setup": [],
+      "inputs": {
+        "request_id": "B-uncertain-request",
+        "disconnect": "after-commit-before-receipt",
+        "restart": true,
+        "lookup_original_request": true,
+        "replay_device_io": false
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G09",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G10",
+      "title": "新版生效后追旧件",
+      "category": "history",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-history",
+        "B-rule-analysis"
+      ],
+      "setup": [],
+      "inputs": {
+        "engineering_revisions": [
+          1,
+          2
+        ],
+        "historical_query_revision": 1,
+        "changed_field": "quality-upper-bound",
+        "read_at": "complete-transaction-boundary"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G10",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G11",
+      "title": "成品少收与外部回执延迟",
+      "category": "negative",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-receipt",
+        "B-rule-material"
+      ],
+      "setup": [],
+      "inputs": {
+        "demand_quantity": 12,
+        "physical_receipt_quantity": 11,
+        "external_ack": "delayed",
+        "intent": "close-full-demand"
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G11",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G12",
+      "title": "从独立问题取证与汇总越权",
+      "category": "analysis",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-analysis",
+        "B-rule-authorization"
+      ],
+      "setup": [],
+      "inputs": {
+        "entry": "quality-problem",
+        "job_number_supplied": false,
+        "role_scope": "summary-only",
+        "requested_data": [
+          "aggregate-count",
+          "raw-measurements",
+          "other-factory-detail"
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G12",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    },
+    {
+      "id": "B-G13",
+      "title": "全部产品变体独立工程检查",
+      "category": "engineering",
+      "baseline": "clean",
+      "constraint_refs": [
+        "B-rule-definition",
+        "B-rule-planning"
+      ],
+      "setup": [],
+      "inputs": {
+        "product_refs": [
+          "B-Base",
+          "B-Plus",
+          "B-Service"
+        ],
+        "check": [
+          "material-lines",
+          "route",
+          "quality-specification",
+          "configuration-compatibility"
+        ]
+      },
+      "execution_status": "not-run",
+      "oracle_id": "B-expected-G13",
+      "staging_contract": {
+        "start": "empty-initial-state",
+        "preconditions": "instantiate definitions, receive and inspect necessary material, release authorized work and reach the relevant current task through the kernel",
+        "binding": "scenario symbols identify selected objects within this isolated fixture; bind them to actually created identities",
+        "stimulus": "submit only the stated intent, observation, delivery or fault at its applicable task; no wall-clock business script",
+        "scope": "assertions cover the named subcase; unrelated baseline objects must not satisfy its evidence",
+        "missing_adapter": "BLOCKED, never substitute prewritten dispatch, consumption or quality decisions"
+      }
+    }
+  ],
+  "variant_profiles": [
+    {
+      "id": "B-Base-profile",
+      "initial_state": {
+        "time_s": 0,
+        "inventory": [],
+        "wip": [],
+        "orders": [],
+        "reservations": [],
+        "manufacturing_events": []
+      },
+      "demand": {
+        "id": "B-Base-profile-demand",
+        "product_ref": "B-Base",
+        "quantity": 4,
+        "unit": "piece",
+        "earliest_s": 0,
+        "due_s": 57600
+      },
+      "deliveries": [
+        {
+          "id": "B-Base-delivery-001",
+          "item_ref": "B-bottom",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-001",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-001",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-bottom"
+        },
+        {
+          "id": "B-Base-delivery-002",
+          "item_ref": "B-box",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-002",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-002",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-box"
+        },
+        {
+          "id": "B-Base-delivery-003",
+          "item_ref": "B-c100n",
+          "quantity": 48,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-003",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-003",
+            "kind": "reel",
+            "quantity": 48,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-c100n"
+        },
+        {
+          "id": "B-Base-delivery-004",
+          "item_ref": "B-c10u",
+          "quantity": 24,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-004",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-004",
+            "kind": "reel",
+            "quantity": 24,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-c10u"
+        },
+        {
+          "id": "B-Base-delivery-005",
+          "item_ref": "B-cleaning-fluid",
+          "quantity": 4000,
+          "unit": "mg",
+          "external_lot": "B-Base-SUP-005",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-005",
+            "kind": "container",
+            "quantity": 4000,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-cleaning-fluid"
+        },
+        {
+          "id": "B-Base-delivery-006",
+          "item_ref": "B-coating-material",
+          "quantity": 3200,
+          "unit": "mg",
+          "external_lot": "B-Base-SUP-006",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-006",
+            "kind": "container",
+            "quantity": 3200,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-coating-material"
+        },
+        {
+          "id": "B-Base-delivery-007",
+          "item_ref": "B-connector",
+          "quantity": 8,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-007",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-007",
+            "kind": "container",
+            "quantity": 8,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-connector"
+        },
+        {
+          "id": "B-Base-delivery-008",
+          "item_ref": "B-cover",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-008",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-008",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-cover"
+        },
+        {
+          "id": "B-Base-delivery-009",
+          "item_ref": "B-driver",
+          "quantity": 16,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-009",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-009",
+            "kind": "reel",
+            "quantity": 16,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-driver"
+        },
+        {
+          "id": "B-Base-delivery-010",
+          "item_ref": "B-flux",
+          "quantity": 400,
+          "unit": "mg",
+          "external_lot": "B-Base-SUP-010",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-010",
+            "kind": "container",
+            "quantity": 400,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-flux"
+        },
+        {
+          "id": "B-Base-delivery-011",
+          "item_ref": "B-label",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-011",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-011",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-label"
+        },
+        {
+          "id": "B-Base-delivery-012",
+          "item_ref": "B-mcu",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-012",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-012",
+            "kind": "reel",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-mcu"
+        },
+        {
+          "id": "B-Base-delivery-013",
+          "item_ref": "B-panel",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-013",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-013",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-panel"
+        },
+        {
+          "id": "B-Base-delivery-014",
+          "item_ref": "B-paste",
+          "quantity": 1200,
+          "unit": "mg",
+          "external_lot": "B-Base-SUP-014",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-014",
+            "kind": "container",
+            "quantity": 1200,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-paste"
+        },
+        {
+          "id": "B-Base-delivery-015",
+          "item_ref": "B-r10k",
+          "quantity": 48,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-015",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-015",
+            "kind": "reel",
+            "quantity": 48,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-r10k"
+        },
+        {
+          "id": "B-Base-delivery-016",
+          "item_ref": "B-r1k",
+          "quantity": 48,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-016",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-016",
+            "kind": "reel",
+            "quantity": 48,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-r1k"
+        },
+        {
+          "id": "B-Base-delivery-017",
+          "item_ref": "B-screw",
+          "quantity": 16,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-017",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-017",
+            "kind": "container",
+            "quantity": 16,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-screw"
+        },
+        {
+          "id": "B-Base-delivery-018",
+          "item_ref": "B-transceiver",
+          "quantity": 8,
+          "unit": "piece",
+          "external_lot": "B-Base-SUP-018",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Base-PKG-018",
+            "kind": "reel",
+            "quantity": 8,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-transceiver"
+        }
+      ],
+      "auxiliary_materials": [],
+      "observation_sources": "use these profile sources for matching current tasks; no outcome injection",
+      "measurement_sources": [
+        {
+          "characteristic_ref": "B-qc-H1-spi-a",
+          "step_ref": "B-H1.spi-a",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1-spi-b",
+          "step_ref": "B-H1.spi-b",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H1-voltage",
+          "step_ref": "B-pcba-H1.function",
+          "gauge_ref": "B-functional",
+          "unit": "mV",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2-spi-a",
+          "step_ref": "B-H2.spi-a",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2-spi-b",
+          "step_ref": "B-H2.spi-b",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H2-voltage",
+          "step_ref": "B-pcba-H2.function",
+          "gauge_ref": "B-functional",
+          "unit": "mV",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-B-Base-eol",
+          "step_ref": "B-Base.eol",
+          "gauge_ref": "B-eol",
+          "unit": "ms",
+          "values": [
+            25
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-B-Plus-eol",
+          "step_ref": "B-Plus.eol",
+          "gauge_ref": "B-eol",
+          "unit": "ms",
+          "values": [
+            25
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-B-Service-eol",
+          "step_ref": "B-Service.eol",
+          "gauge_ref": "B-eol",
+          "unit": "ms",
+          "values": [
+            25
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1.aoi-a-defects",
+          "step_ref": "B-H1.aoi-a",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1.aoi-b-defects",
+          "step_ref": "B-H1.aoi-b",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1.xray-defects",
+          "step_ref": "B-H1.xray",
+          "gauge_ref": "B-xray",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H1.ict-defects",
+          "step_ref": "B-pcba-H1.ict",
+          "gauge_ref": "B-ict",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H1.inspect-defects",
+          "step_ref": "B-pcba-H1.inspect",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2.aoi-a-defects",
+          "step_ref": "B-H2.aoi-a",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2.aoi-b-defects",
+          "step_ref": "B-H2.aoi-b",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2.xray-defects",
+          "step_ref": "B-H2.xray",
+          "gauge_ref": "B-xray",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H2.ict-defects",
+          "step_ref": "B-pcba-H2.ict",
+          "gauge_ref": "B-ict",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H2.inspect-defects",
+          "step_ref": "B-pcba-H2.inspect",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        }
+      ],
+      "process_inputs": [
+        {
+          "kind": "torque-point-observations",
+          "plan_ref": "B-torque-plan",
+          "rows": [
+            {
+              "point": "T1",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            },
+            {
+              "point": "T3",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            },
+            {
+              "point": "T2",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            },
+            {
+              "point": "T4",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            }
+          ],
+          "trigger": "each requested current fastening point; retain raw record and tool program"
+        },
+        {
+          "kind": "firmware-readback-profiles",
+          "profiles": [
+            {
+              "product_ref": "B-Base",
+              "hardware": "H1",
+              "firmware": "FW-1",
+              "configuration": "B-Base"
+            },
+            {
+              "product_ref": "B-Plus",
+              "hardware": "H2",
+              "firmware": "FW-2",
+              "configuration": "B-Plus"
+            },
+            {
+              "product_ref": "B-Service",
+              "hardware": "H1",
+              "firmware": "FW-S",
+              "configuration": "B-Service"
+            }
+          ],
+          "trigger": "after current authorized programming request; actual identity and attempt supplied by device binding"
+        }
+      ],
+      "raw_observation_overrides": [],
+      "execution_status": "not-run"
+    },
+    {
+      "id": "B-Plus-profile",
+      "initial_state": {
+        "time_s": 0,
+        "inventory": [],
+        "wip": [],
+        "orders": [],
+        "reservations": [],
+        "manufacturing_events": []
+      },
+      "demand": {
+        "id": "B-Plus-profile-demand",
+        "product_ref": "B-Plus",
+        "quantity": 4,
+        "unit": "piece",
+        "earliest_s": 0,
+        "due_s": 57600
+      },
+      "deliveries": [
+        {
+          "id": "B-Plus-delivery-001",
+          "item_ref": "B-bottom",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-001",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-001",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-bottom"
+        },
+        {
+          "id": "B-Plus-delivery-002",
+          "item_ref": "B-box",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-002",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-002",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-box"
+        },
+        {
+          "id": "B-Plus-delivery-003",
+          "item_ref": "B-c100n",
+          "quantity": 48,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-003",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-003",
+            "kind": "reel",
+            "quantity": 48,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-c100n"
+        },
+        {
+          "id": "B-Plus-delivery-004",
+          "item_ref": "B-c10u",
+          "quantity": 24,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-004",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-004",
+            "kind": "reel",
+            "quantity": 24,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-c10u"
+        },
+        {
+          "id": "B-Plus-delivery-005",
+          "item_ref": "B-cleaning-fluid",
+          "quantity": 4000,
+          "unit": "mg",
+          "external_lot": "B-Plus-SUP-005",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-005",
+            "kind": "container",
+            "quantity": 4000,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-cleaning-fluid"
+        },
+        {
+          "id": "B-Plus-delivery-006",
+          "item_ref": "B-coating-material",
+          "quantity": 3200,
+          "unit": "mg",
+          "external_lot": "B-Plus-SUP-006",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-006",
+            "kind": "container",
+            "quantity": 3200,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-coating-material"
+        },
+        {
+          "id": "B-Plus-delivery-007",
+          "item_ref": "B-connector",
+          "quantity": 8,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-007",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-007",
+            "kind": "container",
+            "quantity": 8,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-connector"
+        },
+        {
+          "id": "B-Plus-delivery-008",
+          "item_ref": "B-cover",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-008",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-008",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-cover"
+        },
+        {
+          "id": "B-Plus-delivery-009",
+          "item_ref": "B-driver",
+          "quantity": 24,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-009",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-009",
+            "kind": "reel",
+            "quantity": 24,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-driver"
+        },
+        {
+          "id": "B-Plus-delivery-010",
+          "item_ref": "B-flux",
+          "quantity": 400,
+          "unit": "mg",
+          "external_lot": "B-Plus-SUP-010",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-010",
+            "kind": "container",
+            "quantity": 400,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-flux"
+        },
+        {
+          "id": "B-Plus-delivery-011",
+          "item_ref": "B-label",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-011",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-011",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-label"
+        },
+        {
+          "id": "B-Plus-delivery-012",
+          "item_ref": "B-mcu",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-012",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-012",
+            "kind": "reel",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-mcu"
+        },
+        {
+          "id": "B-Plus-delivery-013",
+          "item_ref": "B-panel",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-013",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-013",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-panel"
+        },
+        {
+          "id": "B-Plus-delivery-014",
+          "item_ref": "B-paste",
+          "quantity": 1200,
+          "unit": "mg",
+          "external_lot": "B-Plus-SUP-014",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-014",
+            "kind": "container",
+            "quantity": 1200,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-paste"
+        },
+        {
+          "id": "B-Plus-delivery-015",
+          "item_ref": "B-protection",
+          "quantity": 8,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-015",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-015",
+            "kind": "reel",
+            "quantity": 8,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-protection"
+        },
+        {
+          "id": "B-Plus-delivery-016",
+          "item_ref": "B-r10k",
+          "quantity": 48,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-016",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-016",
+            "kind": "reel",
+            "quantity": 48,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-r10k"
+        },
+        {
+          "id": "B-Plus-delivery-017",
+          "item_ref": "B-r1k",
+          "quantity": 48,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-017",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-017",
+            "kind": "reel",
+            "quantity": 48,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-r1k"
+        },
+        {
+          "id": "B-Plus-delivery-018",
+          "item_ref": "B-screw",
+          "quantity": 16,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-018",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-018",
+            "kind": "container",
+            "quantity": 16,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-screw"
+        },
+        {
+          "id": "B-Plus-delivery-019",
+          "item_ref": "B-transceiver",
+          "quantity": 8,
+          "unit": "piece",
+          "external_lot": "B-Plus-SUP-019",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Plus-PKG-019",
+            "kind": "reel",
+            "quantity": 8,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-transceiver"
+        }
+      ],
+      "auxiliary_materials": [],
+      "observation_sources": "use these profile sources for matching current tasks; no outcome injection",
+      "measurement_sources": [
+        {
+          "characteristic_ref": "B-qc-H1-spi-a",
+          "step_ref": "B-H1.spi-a",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1-spi-b",
+          "step_ref": "B-H1.spi-b",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H1-voltage",
+          "step_ref": "B-pcba-H1.function",
+          "gauge_ref": "B-functional",
+          "unit": "mV",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2-spi-a",
+          "step_ref": "B-H2.spi-a",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2-spi-b",
+          "step_ref": "B-H2.spi-b",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H2-voltage",
+          "step_ref": "B-pcba-H2.function",
+          "gauge_ref": "B-functional",
+          "unit": "mV",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-B-Base-eol",
+          "step_ref": "B-Base.eol",
+          "gauge_ref": "B-eol",
+          "unit": "ms",
+          "values": [
+            25
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-B-Plus-eol",
+          "step_ref": "B-Plus.eol",
+          "gauge_ref": "B-eol",
+          "unit": "ms",
+          "values": [
+            25
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-B-Service-eol",
+          "step_ref": "B-Service.eol",
+          "gauge_ref": "B-eol",
+          "unit": "ms",
+          "values": [
+            25
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1.aoi-a-defects",
+          "step_ref": "B-H1.aoi-a",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1.aoi-b-defects",
+          "step_ref": "B-H1.aoi-b",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1.xray-defects",
+          "step_ref": "B-H1.xray",
+          "gauge_ref": "B-xray",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H1.ict-defects",
+          "step_ref": "B-pcba-H1.ict",
+          "gauge_ref": "B-ict",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H1.inspect-defects",
+          "step_ref": "B-pcba-H1.inspect",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2.aoi-a-defects",
+          "step_ref": "B-H2.aoi-a",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2.aoi-b-defects",
+          "step_ref": "B-H2.aoi-b",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2.xray-defects",
+          "step_ref": "B-H2.xray",
+          "gauge_ref": "B-xray",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H2.ict-defects",
+          "step_ref": "B-pcba-H2.ict",
+          "gauge_ref": "B-ict",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H2.inspect-defects",
+          "step_ref": "B-pcba-H2.inspect",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        }
+      ],
+      "process_inputs": [
+        {
+          "kind": "torque-point-observations",
+          "plan_ref": "B-torque-plan",
+          "rows": [
+            {
+              "point": "T1",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            },
+            {
+              "point": "T3",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            },
+            {
+              "point": "T2",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            },
+            {
+              "point": "T4",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            }
+          ],
+          "trigger": "each requested current fastening point; retain raw record and tool program"
+        },
+        {
+          "kind": "firmware-readback-profiles",
+          "profiles": [
+            {
+              "product_ref": "B-Base",
+              "hardware": "H1",
+              "firmware": "FW-1",
+              "configuration": "B-Base"
+            },
+            {
+              "product_ref": "B-Plus",
+              "hardware": "H2",
+              "firmware": "FW-2",
+              "configuration": "B-Plus"
+            },
+            {
+              "product_ref": "B-Service",
+              "hardware": "H1",
+              "firmware": "FW-S",
+              "configuration": "B-Service"
+            }
+          ],
+          "trigger": "after current authorized programming request; actual identity and attempt supplied by device binding"
+        }
+      ],
+      "raw_observation_overrides": [],
+      "execution_status": "not-run"
+    },
+    {
+      "id": "B-Service-profile",
+      "initial_state": {
+        "time_s": 0,
+        "inventory": [],
+        "wip": [],
+        "orders": [],
+        "reservations": [],
+        "manufacturing_events": []
+      },
+      "demand": {
+        "id": "B-Service-profile-demand",
+        "product_ref": "B-Service",
+        "quantity": 4,
+        "unit": "piece",
+        "earliest_s": 0,
+        "due_s": 57600
+      },
+      "deliveries": [
+        {
+          "id": "B-Service-delivery-001",
+          "item_ref": "B-bottom",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-001",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-001",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-bottom"
+        },
+        {
+          "id": "B-Service-delivery-002",
+          "item_ref": "B-box",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-002",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-002",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-box"
+        },
+        {
+          "id": "B-Service-delivery-003",
+          "item_ref": "B-c100n",
+          "quantity": 48,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-003",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-003",
+            "kind": "reel",
+            "quantity": 48,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-c100n"
+        },
+        {
+          "id": "B-Service-delivery-004",
+          "item_ref": "B-c10u",
+          "quantity": 24,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-004",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-004",
+            "kind": "reel",
+            "quantity": 24,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-c10u"
+        },
+        {
+          "id": "B-Service-delivery-005",
+          "item_ref": "B-cleaning-fluid",
+          "quantity": 4000,
+          "unit": "mg",
+          "external_lot": "B-Service-SUP-005",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-005",
+            "kind": "container",
+            "quantity": 4000,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-cleaning-fluid"
+        },
+        {
+          "id": "B-Service-delivery-006",
+          "item_ref": "B-coating-material",
+          "quantity": 3200,
+          "unit": "mg",
+          "external_lot": "B-Service-SUP-006",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-006",
+            "kind": "container",
+            "quantity": 3200,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-coating-material"
+        },
+        {
+          "id": "B-Service-delivery-007",
+          "item_ref": "B-connector",
+          "quantity": 8,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-007",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-007",
+            "kind": "container",
+            "quantity": 8,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-connector"
+        },
+        {
+          "id": "B-Service-delivery-008",
+          "item_ref": "B-cover",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-008",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-008",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-cover"
+        },
+        {
+          "id": "B-Service-delivery-009",
+          "item_ref": "B-driver",
+          "quantity": 16,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-009",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-009",
+            "kind": "reel",
+            "quantity": 16,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-driver"
+        },
+        {
+          "id": "B-Service-delivery-010",
+          "item_ref": "B-flux",
+          "quantity": 400,
+          "unit": "mg",
+          "external_lot": "B-Service-SUP-010",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-010",
+            "kind": "container",
+            "quantity": 400,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-flux"
+        },
+        {
+          "id": "B-Service-delivery-011",
+          "item_ref": "B-label",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-011",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-011",
+            "kind": "container",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-label"
+        },
+        {
+          "id": "B-Service-delivery-012",
+          "item_ref": "B-mcu",
+          "quantity": 4,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-012",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-012",
+            "kind": "reel",
+            "quantity": 4,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-mcu"
+        },
+        {
+          "id": "B-Service-delivery-013",
+          "item_ref": "B-panel",
+          "quantity": 1,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-013",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-013",
+            "kind": "container",
+            "quantity": 1,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-panel"
+        },
+        {
+          "id": "B-Service-delivery-014",
+          "item_ref": "B-paste",
+          "quantity": 1200,
+          "unit": "mg",
+          "external_lot": "B-Service-SUP-014",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-014",
+            "kind": "container",
+            "quantity": 1200,
+            "unit": "mg",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-paste"
+        },
+        {
+          "id": "B-Service-delivery-015",
+          "item_ref": "B-r10k",
+          "quantity": 48,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-015",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-015",
+            "kind": "reel",
+            "quantity": 48,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-r10k"
+        },
+        {
+          "id": "B-Service-delivery-016",
+          "item_ref": "B-r1k",
+          "quantity": 48,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-016",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-016",
+            "kind": "reel",
+            "quantity": 48,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-r1k"
+        },
+        {
+          "id": "B-Service-delivery-017",
+          "item_ref": "B-screw",
+          "quantity": 16,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-017",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-017",
+            "kind": "container",
+            "quantity": 16,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-screw"
+        },
+        {
+          "id": "B-Service-delivery-018",
+          "item_ref": "B-transceiver",
+          "quantity": 8,
+          "unit": "piece",
+          "external_lot": "B-Service-SUP-018",
+          "arrival_s": 0,
+          "receipt_intent": "receive-as-quarantine",
+          "supplier": "B-person-supplier",
+          "manufactured_at_s": -86400,
+          "source_package": {
+            "id": "B-Service-PKG-018",
+            "kind": "reel",
+            "quantity": 8,
+            "unit": "piece",
+            "sealed_at_arrival": true
+          },
+          "quality_plan_ref": "B-iqc-transceiver"
+        }
+      ],
+      "auxiliary_materials": [],
+      "observation_sources": "use these profile sources for matching current tasks; no outcome injection",
+      "measurement_sources": [
+        {
+          "characteristic_ref": "B-qc-H1-spi-a",
+          "step_ref": "B-H1.spi-a",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1-spi-b",
+          "step_ref": "B-H1.spi-b",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H1-voltage",
+          "step_ref": "B-pcba-H1.function",
+          "gauge_ref": "B-functional",
+          "unit": "mV",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2-spi-a",
+          "step_ref": "B-H2.spi-a",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2-spi-b",
+          "step_ref": "B-H2.spi-b",
+          "gauge_ref": "B-spi",
+          "unit": "um",
+          "values": [
+            110
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H2-voltage",
+          "step_ref": "B-pcba-H2.function",
+          "gauge_ref": "B-functional",
+          "unit": "mV",
+          "values": [
+            5000
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-B-Base-eol",
+          "step_ref": "B-Base.eol",
+          "gauge_ref": "B-eol",
+          "unit": "ms",
+          "values": [
+            25
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-B-Plus-eol",
+          "step_ref": "B-Plus.eol",
+          "gauge_ref": "B-eol",
+          "unit": "ms",
+          "values": [
+            25
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-B-Service-eol",
+          "step_ref": "B-Service.eol",
+          "gauge_ref": "B-eol",
+          "unit": "ms",
+          "values": [
+            25
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1.aoi-a-defects",
+          "step_ref": "B-H1.aoi-a",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1.aoi-b-defects",
+          "step_ref": "B-H1.aoi-b",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H1.xray-defects",
+          "step_ref": "B-H1.xray",
+          "gauge_ref": "B-xray",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H1.ict-defects",
+          "step_ref": "B-pcba-H1.ict",
+          "gauge_ref": "B-ict",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H1.inspect-defects",
+          "step_ref": "B-pcba-H1.inspect",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2.aoi-a-defects",
+          "step_ref": "B-H2.aoi-a",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2.aoi-b-defects",
+          "step_ref": "B-H2.aoi-b",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-H2.xray-defects",
+          "step_ref": "B-H2.xray",
+          "gauge_ref": "B-xray",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H2.ict-defects",
+          "step_ref": "B-pcba-H2.ict",
+          "gauge_ref": "B-ict",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        },
+        {
+          "characteristic_ref": "B-qc-pcba-H2.inspect-defects",
+          "step_ref": "B-pcba-H2.inspect",
+          "gauge_ref": "B-aoi",
+          "unit": "count",
+          "values": [
+            0
+          ],
+          "repeat": "for-each-requested-sample",
+          "conditions": {
+            "temperature_mC": 20000,
+            "evidence": "raw-value-and-condition-record"
+          },
+          "attempt": "bind-current-request; never-copy-prior-reading"
+        }
+      ],
+      "process_inputs": [
+        {
+          "kind": "torque-point-observations",
+          "plan_ref": "B-torque-plan",
+          "rows": [
+            {
+              "point": "T1",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            },
+            {
+              "point": "T3",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            },
+            {
+              "point": "T2",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            },
+            {
+              "point": "T4",
+              "value": 1000,
+              "unit": "mNm",
+              "angle_mdeg": 90000
+            }
+          ],
+          "trigger": "each requested current fastening point; retain raw record and tool program"
+        },
+        {
+          "kind": "firmware-readback-profiles",
+          "profiles": [
+            {
+              "product_ref": "B-Base",
+              "hardware": "H1",
+              "firmware": "FW-1",
+              "configuration": "B-Base"
+            },
+            {
+              "product_ref": "B-Plus",
+              "hardware": "H2",
+              "firmware": "FW-2",
+              "configuration": "B-Plus"
+            },
+            {
+              "product_ref": "B-Service",
+              "hardware": "H1",
+              "firmware": "FW-S",
+              "configuration": "B-Service"
+            }
+          ],
+          "trigger": "after current authorized programming request; actual identity and attempt supplied by device binding"
+        }
+      ],
+      "raw_observation_overrides": [],
+      "execution_status": "not-run"
+    }
+  ]
+}

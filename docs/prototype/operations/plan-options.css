@@ -1,0 +1,39 @@
+.option-bar,.option-origin,.scope-check{padding:var(--s) var(--m);background:var(--canvas);border-left:var(--stripe) solid var(--orange-side);overflow-wrap:anywhere}
+.option-bar{margin-bottom:var(--s)}
+.option-bar>div,.scope-list label{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s)}
+.option-bar .picklist{width:var(--col);max-width:100%;min-width:0}
+.option-bar :is(p,small),.option-origin small,.scope-check>*+*{display:block;margin-top:var(--s)}
+.scope-check .note{display:flex}
+.plan-choice,.option-result,.draft-facts{display:grid;gap:var(--m);grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.plan-choice .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.plan-choice>*,.plan-choice .option-result>*,.draft-facts>*,.plan-choice .scope-result{margin-block:0}
+.plan-choice .scope-check .note{margin-block:var(--s) 0}
+.plan-choice .option-origin+label{margin-top:0}
+.plan-choice .option-result .grid{margin-top:0}
+.plan-choice :is(label,.grid,fieldset){min-width:0}
+.plan-choice .grid{max-height:none}
+.option-diff,.grid table.option-diff:not(.jobs){table-layout:fixed;width:100%}
+.option-diff :is(td,th){white-space:normal;overflow-wrap:anywhere;vertical-align:top;padding:var(--s)}
+.option-diff tr>:first-child{width:25%}
+.plan-choice .option-diff :is(td,th){height:var(--control-h)}
+.option-diff .selected td:last-child{font-weight:var(--bold)}
+.scope-list{padding:0;border:none;margin:0}
+.scope-list legend{font-weight:var(--bold);padding:0;margin-bottom:var(--s)}
+.scope-list label{flex-direction:row;cursor:pointer;display:flex;padding:var(--s);border-bottom:var(--line) solid var(--grid)}
+.scope-list label:hover,.scope-check summary:hover{background:var(--soft)}
+.scope-list label:has(:checked){background:var(--selection)}
+.scope-list label:active,.scope-check summary:active{background:var(--pressed)}
+.scope-list input{width:var(--m);height:var(--m);min-height:var(--m);margin:var(--xs);cursor:pointer}
+.scope-list small{margin-left:auto}
+.scope-check summary{padding-block:var(--s);font-weight:var(--bold);cursor:pointer}
+.scope-check summary:focus-visible,.scope-list input:focus-visible{outline:var(--ring) solid var(--focus);outline-offset:var(--xs)}
+.scope-check details p{font-size:var(--sm);padding-block:var(--xs)}
+.choice-submit .actions{justify-content:flex-end}
+.choice-submit [role=alert]:empty{display:none}
+@media(max-width:540px){
+  .option-bar{padding:var(--s)}.option-bar .picklist{width:calc(100% - var(--axis))}
+  .option-bar button{padding-inline:var(--s);font-size:var(--sm)}
+  .plan-choice .fields{grid-template-columns:minmax(0,1fr)}
+  .scope-list small{flex-basis:100%;padding-left:var(--xl)}
+  .option-diff tr>:first-child{width:26%}
+}

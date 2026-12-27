@@ -2,6 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from semantic_http import studio
+from draft_client import save_draft
 import json, os, sqlite3, subprocess
 
 def point(n):
@@ -72,7 +73,7 @@ with TemporaryDirectory() as tmp:
         # must use the new generation, without publishing the editor's model.
         updated=work["source"].replace('"钻孔" "run" 10000 20000','"钻孔" "run" 10000 40000')
         assert updated!=work["source"]
-        draft=project("draft",dict(source=updated,scenario=work["scenario"],
+        draft=save_draft(project,"draft",dict(source=updated,scenario=work["scenario"],
                                    selected="S01",expected=req["generation"]))
         project("validation",req,True)
         diff=project("validation",dict(req,kind="draft",generation=draft["generation"]))

@@ -1,0 +1,72 @@
+.replay-tools,.replay-filter,.replay-focus>div,.replay-chain,.replay-axis>div{display:flex;align-items:center;gap:var(--s)}
+.replay-tools{gap:var(--l)}
+.replay-controls{flex:1;min-width:0}
+.replay #jumpRecord{width:var(--left);flex-wrap:wrap}
+.replay #jumpRecord [data-go=replayLog],.replay #jumpRecord small:empty{display:none}
+.replay .ledger-tabs{border-bottom:var(--line) solid var(--rule);gap:var(--m);margin-bottom:var(--s)}
+.replay .ledger-tabs button{font-size:var(--section);min-height:var(--row)}
+.replay .eq-floor{height:var(--right)}
+.replay-filter,.replay-focus>div{flex-wrap:wrap}
+.replay-filter .picklist{width:var(--left);max-width:100%}
+.replay-filter small{margin-left:auto}
+.replay-focus{padding:var(--s) var(--m);background:var(--selection);border-left:var(--xs) solid var(--orange-side);margin-top:var(--s)}
+.replay-focus b{color:var(--accent-ink);margin-right:var(--s)}
+.replay-focus .link{margin-left:auto}
+.replay-members{margin-top:var(--xs)}
+.replay-members button,.replay-focus .link,.replay-link{min-height:var(--xl);padding:var(--xs) var(--s)}
+.replay-members button[aria-pressed=true]{background:var(--raised);color:var(--surface)}
+.replay-members button[aria-pressed=true]:hover{background:var(--rail)}
+.replay .replay-link{display:block;max-width:100%;font-size:inherit;padding:var(--xs) 0;font-weight:var(--normal)}
+.replay-link small{color:var(--raised);text-decoration:underline}
+.replay-chain{overflow:auto;gap:var(--m);padding:var(--s);background:var(--canvas);min-width:0}
+.replay-node{position:relative;flex:none;flex-direction:column;gap:var(--xs);width:var(--reach);padding:var(--s) var(--xs);color:var(--raised)}
+.replay-node svg{height:var(--row);width:var(--reach)}
+.replay-node:not(:last-child):after{content:'';position:absolute;left:100%;width:var(--m);height:var(--ring);background:var(--steel-side)}
+.replay-node[aria-pressed=true],.replay-lane[aria-pressed=true]{background:var(--selection);outline:var(--ring) solid var(--orange-side);outline-offset:var(--offset)}
+.replay-node[aria-pressed=true]:hover,.replay-lane[aria-pressed=true]:hover{background:var(--hover)}
+.replay :is(.replay-node,.replay-lane):focus-visible{outline:var(--ring) solid var(--focus);outline-offset:var(--offset)}
+.replay-facts :is(th,td):first-child{width:var(--reach)}
+.replay-facts .name{display:block}
+.replay-record{display:flex;align-items:center;gap:var(--xs)}
+.replay-record .listbtn{flex:1}
+.replay-record .link{flex:none;font-size:var(--sm);padding-inline:var(--xs)}
+.replay-record .link:focus-visible{outline-offset:var(--offset)}
+.replay-facts :is(th,td):last-child{text-align:right;white-space:nowrap}
+.replay-facts .link{display:inline-flex;padding:var(--xs) var(--s);min-height:var(--xl)}
+.replay .grid:has(.replay-facts){margin-bottom:var(--s)}
+.replay-lanes{overflow:auto;max-height:calc(var(--right) + var(--head));scrollbar-gutter:stable}
+.replay-axis,.replay-lane{display:grid;width:100%;grid-template-columns:var(--picker) 1fr var(--reach);align-items:center;gap:var(--s);padding:var(--s);font-variant-numeric:tabular-nums}
+.replay-axis{margin-top:var(--s);background:var(--soft);font-size:var(--sm);overflow:auto;scrollbar-gutter:stable}
+.replay-axis>div{justify-content:space-between}
+.replay-lane{border-bottom:var(--line) solid var(--grid);border-radius:var(--square)}
+.replay-lane small{display:block;font-weight:var(--normal)}
+.replay-axis>b:last-child,.replay-lane>span:last-child{text-align:right}
+.replay-scale{height:var(--xl);position:relative;background:repeating-linear-gradient(to right,var(--rule) 0 var(--line),transparent var(--line) var(--interval));border-right:var(--line) solid var(--rule)}
+.replay-scale i{position:absolute;background:var(--raised);inset-block:var(--s);left:min(var(--start),calc(100% - var(--ring)));width:var(--span);min-width:var(--ring)}
+.replay-scale .point-only{inset-block:var(--xs);width:var(--xs)}
+.replay-lane[aria-pressed=true] i{background:var(--orange-side)}
+@media(max-width:900px){
+  .replay-tools{flex-wrap:wrap;gap:var(--s)}
+  .replay .replay-controls{flex-basis:var(--right)}
+  .replay #jumpRecord{flex:1 0 var(--left)}
+  .replay #jumpRecord [data-go=replayLog]{display:flex}
+  .replay .eq-floor{height:var(--left)}
+  .replay .ledger-tabs{gap:var(--s);justify-content:space-between}
+  .replay .ledger-tabs button{font-size:var(--body)}
+  .replay-filter .picklist{flex:1}
+  .replay-filter small{flex-basis:100%;margin:0}
+  .replay-focus{padding:var(--s);font-size:var(--sm)}
+  .replay-focus b{flex-basis:100%}
+  .replay .replay-members button{min-height:var(--control-h);font-size:var(--sm);flex:1 0 40%}
+  .replay .grid :is(.replay-facts,.sim-log){min-width:100%;table-layout:fixed;width:100%}
+  .replay .grid .sim-log :is(td,th):nth-child(4){width:var(--row)}
+  .replay .grid .sim-log :is(td,th):nth-child(2){width:var(--row)}
+  .replay .grid .sim-log :is(td,th):nth-child(3){width:28%}
+  .replay .grid .replay-facts :is(td,th):is(:first-child,:last-child){width:calc(var(--head) + var(--s))}
+  .replay .grid .replay-facts .name{width:100%;white-space:normal}
+  .replay :is(.replay-axis,.replay-lane){grid-template-columns:var(--axis) 1fr var(--head);gap:var(--xs);padding:var(--s) var(--xs);font-size:var(--sm)}
+  .replay-axis>div span:nth-child(2){display:none}
+  .replay .replay-chain{gap:var(--s)}
+  .replay-node:not(:last-child):after{width:var(--s)}
+  .replay-node{width:var(--reach)}
+}
