@@ -1,7 +1,7 @@
 ;; Translate only compiler-owned diagnostics. Never serialize arbitrary
 ;; condition irritants, an execution state or the contents of a draft.
 (library (mes studio-diagnostics)
-  (export compile-diagnostic binding-notices)
+  (export compile-diagnostic binding-notices make-range-reader)
   (import (chezscheme) (swish json) (mes metamodel) (mes factory data)
           (only (mes factory organization) factory-schema))
 
@@ -80,19 +80,25 @@
         (and (pair? x) (or (eq? (car item) (car x))
                            (and (eq? 'station-standard (car item)) (eq? 'apply-standard (car x))))
              (or (null? (cdr item)) (and (pair? (cdr x)) (equal? (cadr x) (cadr item)))))))
-    (lambda (path)
+    (lambda (path . expected)
       (and (string? source)
         (guard (e [else #f])
           (let loop ([a (force root)] [rest path])
             (if (null? rest)
-                (let ([s (annotation-source a)])
-                  (json:make-object [start (offset (source-object-bfp s))] [end (offset (source-object-efp s))]))
+                (and (or (null? expected) (equal? (annotation-stripped a) (car expected)))
+                     (let ([s (annotation-source a)])
+                       (json:make-object [start (offset (source-object-bfp s))] [end (offset (source-object-efp s))])))
                 (let* ([item (car rest)] [scope? (eq? 'applies (car item))]
-                       [hits (filter (lambda (x) (matches? (if scope? '(applies) item) x)) (annotation-expression a))])
-                  (if scope?
-                      (let* ([child (list-ref hits (- (list-ref item 5) 1))])
-                        (and (equal? (annotation-stripped child) (list-head item 5)) (loop child (cdr rest))))
-                      (and (= (length hits) 1) (loop (car hits) (cdr rest)))))))))))
+                       ;; Engineering index paths use one-based occurrences
+                       ;; only with the complete expected native node.
+                       [ordinal? (and (pair? expected) (pair? (cdr item)) (fixnum? (cadr item)))]
+                       [selector (if (or scope? ordinal?) (list (car item)) item)]
+                       [hits (filter (lambda (x) (matches? selector x)) (annotation-expression a))])
+                  (cond [ordinal? (loop (list-ref hits (- (cadr item) 1)) (cdr rest))]
+                        [scope?
+                         (let ([child (list-ref hits (- (list-ref item 5) 1))])
+                           (and (equal? (annotation-stripped child) (list-head item 5)) (loop child (cdr rest))))]
+                        [else (and (= (length hits) 1) (loop (car hits) (cdr rest)))]))))))))
 
   (define (diagnostic-json d range)
     (define (related-rules d)

@@ -1,5 +1,5 @@
 (library (mes representation)
-  (export schema-info instance->json json->instance model-source read-source compiled)
+  (export schema-info instance->json json->instance json->entity model-source read-source compiled)
   (import (chezscheme) (swish json) (mes metamodel) (mes model) (mes plan) (only (mes protocol) plan-info))
 
   ;; Derive both directions of the editor codec from the same ordered fields.
@@ -46,6 +46,8 @@
     (encode datum))
 
   (define (json->instance s obj)
+    (json->entity s (entity-id (car (schema-entities s))) obj))
+  (define (json->entity s tag obj)
     (define (decode e obj)
       (define (children c)
         (let ([xs (json:ref obj (cadr c) '())] [child (schema-entity s (caddr c))])
@@ -60,7 +62,7 @@
         (error 'decode "unknown attribute or invalid object" (entity-id e)))
       (cons (entity-id e) (append (map attr (entity-fields e))
                               (apply append (map children (entity-children e))))))
-    (decode (car (schema-entities s)) obj))
+    (decode (schema-entity s tag) obj))
 
   (define (model-source m)
     (parameterize ([print-unicode #t] [print-length #f] [print-level #f])

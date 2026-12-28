@@ -1,8 +1,9 @@
 ;; Read-only Factory operation references. A name is not a global identity.
 ;; Only the in-memory preview is rebuilt; no project, package or journal write.
 (library (mes engineering-references)
-  (export operation-references preview-step-rename check-step-rename verify-step-renames)
+  (export operation-references preview-step-rename check-step-rename verify-step-renames checked-step-candidate)
   (import (chezscheme) (mes factory model) (mes engineering-query) (mes engineering-impact)
+          (only (mes engineering-index) step-owner)
           (only (mes metamodel) valid-id? schema-entities entity-id entity-fields)
           (only (mes factory enterprise-standard) site-standard-binding)
           (only (mes factory evolution) audit-business-change!))
@@ -20,10 +21,7 @@
                            (not (and (get target 'control) (assq 'continuity (get target 'control))))))
     (define found '()) (define shared '()) (define pending '()) (define declaration #f)
     (define (term-route parents sku)
-      (let* ([r (get (get parents 'recipe) 'id)] [step (get (get parents 'op) 'id)]
-             [lines (get (query-entry q r step) 'feeds)]
-             [line (find (lambda (x) (equal? sku (get x 'part))) lines)])
-        (and line (get line 'sourceRecipe))))
+      (query-feed-source q (get (get parents 'recipe) 'id) (get (get parents 'op) 'id) sku))
     (define (visit src parents trail ordinal)
       (define tag (car src)) (define fields (get schema-fields tag))
       (define attrs (map cons (map cadr fields) (list-head (cdr src) (length fields))))
@@ -72,10 +70,8 @@
            (if (and ordinary? (equal? part (get attrs 'part))
                     (or (equal? "-" (get attrs 'recipe)) (and old? (equal? route (get attrs 'recipe)))))
                (permission) v)]
-          [(memq tag '(app-link specification spc-plan work-instruction rework-material))
-           (if (and old? (equal? route (get attrs 'recipe))) (link tag) v)]
-          [(eq? tag 'unit-link)
-           (if (and old? (equal? route (get (get parents 'invoke-unit) 'recipe))) (link tag) v)]
+          [(step-owner tag attrs (cdar parents)) =>
+           (lambda (owner) (if (and old? (equal? route owner)) (link tag) v))]
           [(eq? tag 'fit-term)
            (if (and old? (equal? "unit" (get attrs 'mode)) (equal? route (term-route parents (get attrs 'part))))
                (link tag) v)]
@@ -126,8 +122,7 @@
              (let ([g (compile-preview)])
                (if (factory? g)
                    (let ([blocked (check-evolution g)])
-                     ;; Internal replay returns the candidate only to the next
-                     ;; checked link. No public API hands out an edited model.
+                     ;; Replay produces a compiled candidate, never a write.
                      (if (eq? proposed 'replay) (or blocked g)
                          (put (or blocked (check-candidate g))
                               'impact (engineering-impact/queries q (make-engineering-query g)))))
@@ -142,6 +137,12 @@
       (error 'engineering-references "需要非保留的新工序名" next))
     (study q route name (string->immutable-string next) proposed))
   (define (preview-step-rename q route name next) (review-rename q route name next #f))
+  (define (checked-step-candidate q route name next)
+    (let ([g (review-rename q route name next 'replay)])
+      (unless (factory? g)
+        (error 'engineering-references "工序改名未通过预审" route name
+               (cond [(assq 'reason g) => cdr] [else (get g 'status)])))
+      g))
   (define (check-step-rename q route name next proposed)
     (unless (factory? proposed) (error 'engineering-references "请提供完整编译后的候选工厂"))
     (unless (equal? (factory-name (query-factory q)) (factory-name proposed))

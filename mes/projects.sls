@@ -1,9 +1,10 @@
 (library (mes projects)
   (export init-projects! find-project list-projects create-project! prepare-draft! save-draft! draft-status
-          rename-project! require-family field fresh-id scenario-by-id)
+          prepare-linked-draft! confirmed-engineering rename-project! require-family field fresh-id scenario-by-id)
   (import (chezscheme) (swish db) (swish json)
           (only (swish osi) uuid->string osi_make_uuid)
           (only (swish erlang) match)
+          (only (mes factory manifest) factory-package-text)
           (mes derivation) (mes assets) (mes workbench) (mes metamodel) (mes calendar) (mes protocol))
 
   (define (field obj key)
@@ -211,6 +212,18 @@
           [(pair? a) (and (pair? b) (same-json? (car a) (car b)) (same-json? (cdr a) (cdr b)))]
           [else (equal? a b)]))
   (define (prepare-draft! db project obj)
+    (prepare-linked-draft! db project obj #f))
+  ;; The engineering proof is server-side confirmation metadata. It is never
+  ;; read from the request intent and becomes history only on a committed target.
+  (define (confirmed-engineering db id generation)
+    (match (transaction db (execute "SELECT id,candidate FROM draft_confirmations WHERE project=? AND target=?"
+                                    id generation))
+      [() #f]
+      [(#(,key ,text))
+       (let* ([snapshot (parse-json text)] [proof (json:ref snapshot 'engineering #f)])
+         (and proof (json:extend-object proof [confirmation key] [source (field snapshot 'source)])))]
+      [,_ (error 'studio "工程修订不唯一")]))
+  (define (prepare-linked-draft! db project obj proof)
     (define id (field project 'id))
     (define key (fresh-id))
     (unless (and (json:object? obj)
@@ -224,7 +237,8 @@
            [cases (draft-cases project obj)]
            [candidate (json:make-object [source (project-source model)] [cases cases]
                                         [selected (field obj 'selected)])]
-           [snapshot (render-json candidate)] [intent (render-json obj)])
+           [snapshot (render-json (if proof (json:extend-object candidate [engineering proof]) candidate))]
+           [intent (render-json obj)])
       (read-scenario-port (open-input-string (field obj 'scenario)) 'scenario)
       (transaction db
         (guard-generation project obj)
@@ -263,8 +277,14 @@
     (define run (project-preview "" ":memory:" model (field original 'scenario) #f))
     (define source (field run 'source))
     (define scene-list (render-json (json:make-object [items cases])))
-    (unless (same-json? (parse-json snapshot)
-                        (json:make-object [source source] [cases cases] [selected selected]))
+    (define candidate (parse-json snapshot))
+    (when (hashtable-contains? candidate 'engineering)
+      (let ([proof (field candidate 'engineering)])
+        (unless (and (equal? (field project 'source) (field proof 'basis))
+                     (equal? (factory-package-text model) (field proof 'artifact)))
+          (error 'studio "工程依据或编译制品变化，须重新核对变更")))
+      (json:delete! candidate 'engineering))
+    (unless (same-json? candidate (json:make-object [source source] [cases cases] [selected selected]))
       (error 'studio "草稿预演与确认的工程或场景不一致"))
     ;; Recheck both the ticket and the head after preview, under the same
     ;; write lock. Another delivery may have completed during the preview.

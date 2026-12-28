@@ -2,7 +2,7 @@
 ;; history or editable copy of the manufacturing model is held here.
 (library (mes engineering-query)
   (export make-engineering-query query-factory query-steps query-entry query-operation
-          query-standard query-check-parts query-downstream)
+          query-standard query-check-parts query-downstream query-feed-source)
   (import (chezscheme) (mes factory model) (only (mes metamodel) valid-id?)
           (only (mes factory contract) scope-selects?) (mes factory inspection-source))
 
@@ -74,6 +74,10 @@
     (hashtable-ref (links-by-key (force (query-links q))) (list route name) #f))
   (define (query-entry q route name)
     (let ([entry (lookup q route name)]) (and entry (detach (get entry 'step)))))
+  (define (query-feed-source q route name sku)
+    (let* ([e (query-entry q route name)]
+           [line (and e (find (lambda (x) (equal? sku (get x 'part))) (get e 'feeds)))])
+      (and line (get line 'sourceRecipe))))
   (define (query-operation q route name)
     (let ([entry (lookup q route name)])
       (detach (if entry
