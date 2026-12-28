@@ -2,12 +2,13 @@
 ;; that cannot be resolved in the lexical containment scope of (ref ...).
 ;; Keep the executable Factory schema, normalized datum and package unchanged.
 (library (mes engineering-index)
-  (export scoped-fields step-owner model-index query-index index-nodes index-node incoming outgoing
-          index-candidates node-fields id-field? node-attributes node-children index-diff)
+  (export scoped-fields reference-contract step-owner model-index query-index index-nodes index-node incoming outgoing
+          index-candidates index-children node-fields id-field? node-attributes node-children index-diff)
   (import (chezscheme) (mes factory model) (mes engineering-query)
-          (only (mes metamodel) schema-entities entity-id entity-fields entity-children))
+          (only (mes metamodel) schema-entities entity-id entity-fields entity-children schema-scoped-refs))
 
   (define types (make-eq-hashtable))
+  (define containers (make-eq-hashtable))
   (define (node-fields tag) (entity-fields (hashtable-ref types tag #f)))
   (define (id-field? tag)
     (let ([fs (node-fields tag)]) (and (pair? fs) (eq? 'id (cadddr (car fs))))))
@@ -18,28 +19,25 @@
   ;; (source field target owner-expression). A '-' selector is not a direct
   ;; reference. Open permissions, product separation and rule capture require
   ;; the dedicated operation-references review before *any* rename.
-  (define descriptors
-    '((unit-link step op (parent recipe))
-      (unit-link stage unit-stage (via-instance))
-      (unit-asset stage unit-stage (parent definition))
-      (unit-material port unit-input (via-instance))
-      (app-link step op (self recipe))
-      (specification step op (self recipe))
-      (spc-plan step op (self recipe))
-      (work-instruction step op (self recipe))
-      (rework-material step op (self recipe))
-      (applies step op (permission recipe))
-      (fit-term step op (via-feed part))
-      (fixed-yield step op (product-routes))))
-  (define (scoped-fields) (map (lambda (d) (append (list-head d 3) (list (list-copy (cadddr d))))) descriptors))
+  (define (scoped-fields) (schema-scoped-refs factory-schema))
+  (define descriptors (scoped-fields))
+  ;; Not part of the execution package. Pin the engineering semantics when a
+  ;; proposal is reviewed; an unconfirmed ticket may outlive a server restart.
+  (define (reference-contract)
+    (parameterize ([print-length #f] [print-level #f] [print-graph #f])
+      (format "~s" (cons 'scopes-v1 descriptors))))
   (define (step-owner tag attrs parent)
     (let ([d (find (lambda (d) (and (eq? tag (car d)) (eq? (caddr d) 'op))) descriptors)])
       (and d (let ([rule (cadddr d)])
                (case (car rule) [(parent) (get parent (cadr rule))]
                  [(self permission) (get attrs (cadr rule))] [else #f])))))
-  (define-record-type (graph make-graph graph?) (fields nodes table from to choices))
+  (define-record-type (graph make-graph graph?) (fields nodes table from to choices groups))
   (define (index-nodes g) (graph-nodes g))
   (define (index-node g path) (hashtable-ref (graph-table g) path #f))
+  (define (index-children g n kind)
+    (let ([p (get n 'path)])
+      (map (lambda (path) (index-node g path))
+           (reverse (hashtable-ref (graph-groups g) (cons kind p) '())))))
   (define (incoming g path) (reverse (hashtable-ref (graph-to g) path '())))
   (define (outgoing g path) (reverse (hashtable-ref (graph-from g) path '())))
   (define (index-candidates g path field)
@@ -95,7 +93,7 @@
     (define (owner d attrs parent)
       (let ([rule (cadddr d)])
         (case (car rule)
-          [(self) (get attrs (cadr rule))]
+          [(self permission) (get attrs (cadr rule))]
           [(parent) (get parent (cadr rule))]
           [(via-instance)
            (let ([instance (hashtable-ref by-path `((unit-instance ,(get parent 'instance))) #f)])
@@ -109,8 +107,8 @@
         (let ([edge (row 'source path 'field k 'target target 'kind kind)])
           (push! from path edge) (push! to target edge)))
       ;; These selectors stay shared even if there is only one match today.
-      (define (shared route step)
-        (add-link 'step `((recipe ,route) (op ,step)) 'shared))
+      (define (shared field route step)
+        (add-link field `((recipe ,route) (op ,step)) 'shared))
       (define (field spec)
         (define k (cadr spec)) (define type (cadddr spec)) (define value (get attrs k))
         (define d (find (lambda (x) (and (eq? tag (car x)) (eq? k (cadr x)))) descriptors))
@@ -122,15 +120,16 @@
                        (list `(op (recipe ,route)))) '())]
                 [(and d (eq? (car scope) 'product-routes))
                  (for-each (lambda (r) (when (equal? (get parent 'id) (recipe-part r))
-                                        (shared (recipe-id r) value))) (recipes f)) '()]
+                                        (shared k (recipe-id r) value))) (recipes f)) '()]
                 [(and d (eq? (car scope) 'permission) (equal? "-" (get attrs (cadr scope))))
                  (let* ([review (query-standard q (get attrs 'standard))]
                         [selector (find (lambda (x) (= (get x 'ordinal) (get n 'ordinal))) (get review 'scopes))])
-                   (for-each (lambda (site) (apply shared site)) (get selector 'matches))) '()]
+                   (for-each (lambda (site) (apply shared k site)) (get selector 'matches))) '()]
                 [d
-                 (let ([id (if (eq? (caddr d) 'op) (step-owner tag attrs parent) (owner d attrs parent))] [target (caddr d)])
+                 (let* ([target (caddr d)] [id (owner d attrs parent)]
+                        [container (hashtable-ref containers target #f)])
                    (if (and (eq? target 'op) (equal? id "-")) '()
-                     (list (cons target (list (list (if (eq? target 'op) 'recipe 'unit-definition) id))))))]
+                     (list (cons target (list (list (entity-id container) id))))))]
                 [(and (pair? type) (eq? 'ref (car type)))
                  (map (lambda (target) (assq target (get n 'scope))) (filter symbol? (cdr type)))]
                 [else '()]))
@@ -146,11 +145,9 @@
     (walk (factory-datum f) '() '() 1 #t)
     (set! ordered (reverse ordered))
     (for-each link ordered)
-    (make-graph ordered by-path from to choices))
-  (for-each (lambda (e) (hashtable-set! types (entity-id e) e)) (schema-entities factory-schema))
-  (for-each (lambda (d)
-    (unless (and (id-field? (caddr d))
-                 (memq (car (cadddr d)) '(self parent via-instance via-feed permission product-routes))
-                 (= 1 (length (filter (lambda (other) (equal? (list-head d 2) (list-head other 2))) descriptors)))
-                 (exists (lambda (s) (and (eq? (cadr d) (cadr s)) (eq? 'text (cadddr s)))) (node-fields (car d))))
-      (error 'engineering-index "作用域标注与元模型不符" d))) descriptors))
+    (make-graph ordered by-path from to choices groups))
+  (for-each (lambda (e)
+    (hashtable-set! types (entity-id e) e)
+    (for-each (lambda (c) (hashtable-set! containers (caddr c) e)) (entity-children e)))
+    (schema-entities factory-schema))
+)

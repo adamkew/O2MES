@@ -2,9 +2,12 @@
 (import (chezscheme) (swish imports))
 (library-directories (cons (cd) (library-directories)))
 (import (mes engineering-session) (mes engineering-index) (mes engineering-policy)
+        (only (mes engineering-quantities) quantity-catalog)
         (only (mes metamodel) schema-entities schema-version entity-id entity-fields)
         (only (mes factory model) factory-schema factory-name get)
-        (only (mes workbench) project-model model-family)
+        (only (mes workbench) project-model model-family project-source)
+        (only (mes factory manifest) factory-manifest)
+        (mes engineering-modules)
         (only (mes protocol) render-json parse-json))
 (define (load-file path) (call-with-input-file path get-string-all))
 (define (open-file-session path)
@@ -31,10 +34,16 @@
   (for-each inventory entities)
   (json:make-object [metamodel (schema-version factory-schema)] [entities (length entities)]
     [typedReferenceFields typed] [enumFields constants] [scopedTextFields (length scoped)]
-    [otherTextFields (reverse text)] [models (map scan files)]))
+    [quantities (quantity-catalog #f)] [otherTextFields (reverse text)] [models (map scan files)]))
 (define (run args)
   (match args
     [("audit" . ,files) (audit files)]
+    [("link" ,file . ,locks)
+     (unless (<= (length locks) 1) (error 'language "link BUNDLE [PRIOR-RESULT.json]"))
+     (let-values ([(f origin) (link-modules (load-file file)
+       (and (pair? locks) (or (json:ref (parse-json (load-file (car locks))) 'lock #f)
+                              (error 'language "需要原模块锁"))))])
+       (json:extend-object origin [source (project-source f)] [manifest (factory-manifest f)]))]
     [("inspect" ,file ,recipe ,step)
      (session-inspect (open-file-session file) `(("recipe" ,recipe) ("op" ,step)) #f)]
     [("check" ,file ,rules)
@@ -46,7 +55,7 @@
        (unless (equal? (factory-name (session-model left)) (factory-name (session-model right)))
          (error 'language "不跨厂推断差异"))
        (json:make-object [comparison "path-only"] [diff (session-diff left right '())]))]
-    [,_ (error 'language "audit [FACTORY ...] | inspect FACTORY RECIPE STEP | check FACTORY RULES.json | diff BEFORE AFTER")]))
+    [,_ (error 'language "link BUNDLE [PRIOR-RESULT.json] | audit [FACTORY ...] | inspect FACTORY RECIPE STEP | check FACTORY RULES.json | diff BEFORE AFTER")]))
 (let ([r (run (command-line-arguments))])
   (display (render-json r)) (newline)
   (unless (json:ref r 'valid #t) (exit 1)))

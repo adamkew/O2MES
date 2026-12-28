@@ -4,7 +4,7 @@
   (export open-engineering session-model session-index session-lineage describe-node
           session-catalog session-inspect session-check session-merge session-diff session-restore session-has?)
   (import (chezscheme) (swish json) (mes engineering-index) (mes engineering-policy)
-          (mes engineering-query) (mes engineering-references) (mes factory model)
+          (mes engineering-query) (mes engineering-references) (mes engineering-quantities) (mes factory model)
           (only (mes engineering-impact) engineering-impact/queries)
           (only (mes representation) json->entity)
           (only (mes protocol) render-json)
@@ -12,7 +12,7 @@
           (only (mes factory manifest) factory-manifest)
           (only (mes factory analysis) factory-ir-info)
           (only (mes studio-diagnostics) make-range-reader binding-notices)
-          (only (mes workbench) project-source) (only (mes metamodel) valid-id? entity-id))
+          (only (mes workbench) project-source) (only (mes metamodel) valid-id? entity-id entity-children schema-entity))
 
   (define-record-type (session new-session session?)
     (fields model index project lineage objects keys range query))
@@ -21,8 +21,9 @@
   (define (address path) (map (lambda (p) (list (symbol->string (car p)) (cadr p))) path))
   (define (operation? p) (and (= 2 (length p)) (eq? 'op (caadr p))))
   (define (operation-key p) (map cadr (list-head p 2)))
-  ;; A scoped birth key is independent of row order. Only a verified rename
-  ;; transports identity. Re-entering from untracked source starts a new epoch.
+  ;; A named birth key is independent of row order. For anonymous children
+  ;; reuse the birth ordinal only while the owner and child sequence are
+  ;; preserved by construction. Untracked source always starts a new epoch.
   (define (birth-key lineage project path)
     (let* ([prefix (and (>= (length path) 2) (operation? (list-head path 2)) (operation-key path))]
            [original (and prefix (assoc prefix (ref lineage 'aliases)))]
@@ -37,10 +38,12 @@
     (define keys (make-hashtable equal-hash equal?))
     (for-each (lambda (n)
       (define p (get n 'path))
-      (when (get n 'identified)
-        (let ([uid (birth-key lineage project p)])
-          (check (not (hashtable-contains? objects uid)) "工程身份冲突")
-          (hashtable-set! objects uid n) (hashtable-set! keys p uid)))) (index-nodes g))
+      ;; The full birth address is anchored to one server epoch. Only reviewed
+      ;; edits can carry it forward. Repeating children are never re-keyed by
+      ;; current text, and their owning operation's birth serial travels too.
+      (let ([uid (birth-key lineage project p)])
+        (check (not (hashtable-contains? objects uid)) "工程身份冲突")
+        (hashtable-set! objects uid n) (hashtable-set! keys p uid))) (index-nodes g))
     (new-session f g project lineage objects keys (make-range-reader source) q))
   (define (uid-at s p) (hashtable-ref (session-keys s) p #f))
   (define (session-has? s uid) (and (string? uid) (hashtable-contains? (session-objects s) uid)))
@@ -48,15 +51,20 @@
     (or (and (string? uid) (hashtable-ref (session-objects s) uid #f))
         (error 'engineering-session "对象未提供或不属于当前工程版本")))
   (define (describe-node s p)
-    (json:make-object [path (address p)] [uid (uid-at s p)]))
+    (let ([id (uid-at s p)])
+      (json:make-object [path (address p)] [objectId id]
+        [uid (and (get (index-node (session-index s) p) 'identified) id)])))
   (define (located s p)
-    ;; An occurrence can be located within one exact source without giving it
-    ;; an identity across revisions. Never guess through source expansions.
+    ;; A source range requires exact correspondence, not merely an identity.
     (define native (get (index-node (session-index s) p) 'native))
     (json:extend-object (describe-node s p) [range ((session-range s) p native)]))
   ;; Deliberately smaller than the set of readable fields. In particular, a
   ;; new reference, location or child is not an ordinary identifier change.
-  (define editable '((factory version) (recipe steps) (op id setup cycle capacity limit) (part label lot) (asset shift) (unit-instance wipLimit)))
+  (define editable
+    '((factory version) (recipe steps) (op id setup cycle capacity limit) (part label lot) (asset shift)
+      (unit-instance wipLimit) (need qty) (dose qty timing) (shift period start duration)
+      (layout width depth) (footprint x z width depth height turn) (rack x z width depth height turn)
+      (mount x y z width height depth) (lane speed slots enabled)))
   (define (editable-fields tag)
     (cond [(assq tag editable) => cdr] [else '()]))
   (define (session-catalog s entity)
@@ -64,6 +72,7 @@
       (json:make-object [objects (map (lambda (n) (describe-node s (get n 'path)))
         (filter (lambda (n) (or (not tag) (eq? tag (get n 'tag))))
                 (index-nodes (session-index s))))]
+        [quantities (quantity-catalog tag)]
         [scopes (map (lambda (d) (json:make-object [entity (symbol->string (car d))]
           [field (symbol->string (cadr d))] [target (symbol->string (caddr d))]
           [owner (map symbol->string (cadddr d))])) (scoped-fields))])))
@@ -106,7 +115,7 @@
                      [code (get d 'code)] [severity (get d 'severity)] [message (get d 'message)])) issues)]))
 
   ;; Branches are finite, compare-and-set edits against one immutable base.
-  ;; Never infer a rename from two snapshots. Structure changes are not edits.
+  ;; Never infer a rename from two snapshots. Only steps has an ordered edit.
   (define (branch s edits side)
     (define seen (make-hashtable equal-hash equal?))
     (define (decode x)
@@ -130,9 +139,7 @@
   (define (change-json x)
     (json:make-object [uid (car (get x 'key))] [path (address (get x 'path))]
       [field (cadr (get x 'key))] [before (get x 'old)] [after (get x 'value)] [side (get x 'side)]))
-  ;; Three-way ordered merge. Only concurrent pure insertions at distinct
-  ;; original gaps commute. Never guess the order of competing operations,
-  ;; or retarget a gap across another branch's deletion or move.
+  ;; Ordered three-way merge. Never retarget a gap across a deletion or move.
   (define (merge-inserts l r)
     (define original (get l 'old))
     (define (gaps items)
@@ -148,6 +155,27 @@
          (let ([items (apply append (map append a b (append (map list original) '(()))))])
            (check (<= (length items) (+ 64 (length original))) "合并后新增工序过多")
            (put l 'value items 'side "merged"))))
+  ;; Two pure reorders commute only if their entire changed intervals are
+  ;; disjoint. Checking just the moved endpoints would miss nested moves.
+  (define (merge-order l r)
+    (define base (get l 'old))
+    (define a (get l 'value)) (define b (get r 'value))
+    (define (span xs)
+      (and (= (length xs) (length base))
+           (equal? (list-sort string<? xs) (list-sort string<? base))
+           (let ([indices (filter values (map (lambda (old new i) (and (not (equal? old new)) i))
+                                              base xs (iota (length xs))))])
+             (and (pair? indices) (cons (car indices) (car (reverse indices)))))))
+    (define (deletes? xs) (equal? xs (filter (lambda (v) (member v xs)) base)))
+    (and (for-all string? a) (for-all string? b)
+         (let ([x (span a)] [y (span b)])
+           (cond [(and x y (or (< (cdr x) (car y)) (< (cdr y) (car x))))
+                  (put l 'value (map (lambda (old left right) (if (equal? old left) right left)) base a b)
+                         'side "merged")]
+                 [(and (deletes? a) (deletes? b))
+                  (let ([kept (filter (lambda (v) (member v b)) a)])
+                    (and (pair? kept) (put l 'value kept 'side "merged")))]
+                 [else #f]))))
   (define (combine left right)
     (define conflicts '())
     (define merged
@@ -156,7 +184,7 @@
           (cond [(not l) (append xs (list r))]
                 [(equal? (render-json (change-json (put l 'side "both")))
                          (render-json (change-json (put r 'side "both")))) (subst (put l 'side "both") l xs)]
-                [(and (eq? 'steps (get l 'field)) (merge-inserts l r)) => (lambda (combined) (subst combined l xs))]
+                [(and (eq? 'steps (get l 'field)) (or (merge-inserts l r) (merge-order l r))) => (lambda (combined) (subst combined l xs))]
                 [else (set! conflicts (cons (json:make-object [left (change-json l)] [right (change-json r)]) conflicts)) xs])))
         left right))
     (values merged (reverse conflicts)))
@@ -169,6 +197,9 @@
     (define g (session-index s))
     (define aliases (ref (session-lineage s) 'aliases))
     (define serial (+ 1 (json:ref (session-lineage s) 'serial 0)))
+    (define (changing? key)
+      (exists (lambda (x) (let ([path (get x 'path)])
+                (and (>= (length path) 2) (operation? (list-head path 2)) (equal? key (operation-key path))))) edits))
     (define (structure route items)
       (define id (cadr route))
       (define children (node-children route))
@@ -181,7 +212,7 @@
         (define audit (apply operation-references (session-query s) key))
         (check (and (null? (incoming g path))
                     (for-all (lambda (k) (null? (get audit k))) '(references shared unresolved))
-                    (not (exists (lambda (x) (equal? path (get x 'path))) edits)))
+                    (not (changing? key)))
                "被引用或同时修改的工序不能删除" key)
         (set! aliases (remp (lambda (x) (equal? key (car x))) aliases)))
       (define (fresh item)
@@ -190,7 +221,7 @@
         (exact-keys! item keys keys)
         (let* ([op (if copy?
                        (let ([original (lookup (ref item 'copy))])
-                         (check (and (member (cadr original) items) (not (hashtable-contains? patches original)))
+                         (check (and (member (cadr original) items) (not (changing? (list id (cadr original)))))
                                 "不能复制另一分支正在修改或删除的工序")
                          (cons* 'op (ref item 'id) (cddr original)))
                        (json->entity factory-schema 'op (ref item 'create)))]
@@ -228,6 +259,19 @@
       (audit-business-change! base next) (audit-business-change! next next)
       (let* ([lineage (json:make-object [epoch epoch] [aliases aliases] [serial serial])]
              [candidate (open-engineering (session-project s) lineage next (project-source next))])
+        ;; The sole structural command is recipe.steps. If a transformation
+        ;; changes the order/shape of any other collection, fail rather than
+        ;; transferring an anonymous child's identity to a different row.
+        (for-each (lambda (n)
+          (let* ([path (get n 'path)] [uid (uid-at s path)] [tag (get n 'tag)])
+            (when (and (session-has? candidate uid) (not (eq? tag 'recipe)))
+              (let ([m (object candidate uid)])
+                (define (ids session node child)
+                  (map (lambda (c) (uid-at session (get c 'path)))
+                       (index-children (session-index session) node (caddr child))))
+                (for-each (lambda (child)
+                  (check (equal? (ids s n child) (ids candidate m child)) "子项身份或顺序无法延续" path))
+                  (entity-children (schema-entity factory-schema tag))))))) (index-nodes g))
         (for-each (lambda (x)
           (let ([n (object candidate (car (get x 'key)))])
             (if (eq? 'steps (get x 'field))

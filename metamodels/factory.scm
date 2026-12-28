@@ -57,12 +57,17 @@
     (field wipLimit "在制批位上限" (integer 1 10000))
     (contains equipment unit-asset 1 32))
   (entity unit-asset "单元设备绑定"
+    (scoped-ref stage unit-stage (parent definition))
     (field stage "槽位" text) (field asset "指定设备" (ref asset)) (field skill "所需技能" (ref pool "-")))
   (entity invoke-unit "制造单元调用"
     (field id "调用编号" id) (field instance "单元" (ref unit-instance)) (field recipe "工艺" (ref recipe))
     (contains links unit-link 1 32) (contains materials unit-material 0 128))
-  (entity unit-link "工序映射" (field stage "槽位" text) (field step "工序" text))
-  (entity unit-material "用料映射" (field port "端口" text) (field part "目标物料" (ref part)))
+  (entity unit-link "工序映射"
+    (scoped-ref stage unit-stage (via-instance)) (scoped-ref step op (parent recipe))
+    (field stage "槽位" text) (field step "工序" text))
+  (entity unit-material "用料映射"
+    (scoped-ref port unit-input (via-instance))
+    (field port "端口" text) (field part "目标物料" (ref part)))
   ;; A durable application owns documents. Bound manufacturing actions and
   ;; case decisions are evidence dependencies, never client-defined writes.
   (entity business-app "制造业务应用"
@@ -104,6 +109,7 @@
     (field fact "来源" (ref "value" "sum" "lines" "jobQty" "result" "entry")) (field field "字段或 -" text)
     (field compare "比较" (ref "=" "!=" "<" "<=" ">" ">=")) (field value "比较值" text))
   (entity app-link "制造实绩依赖"
+    (scoped-ref step op (self recipe))
     (field kind "来源" (ref "standard" "operation" "case" "consumption" "receipt")) (field source "标准、应用或物料" text)
     (field recipe "工艺" (ref recipe "-")) (field step "工序" text) (field action "动作或节点" text)
     (field revision "版次" (integer 1 999999)))
@@ -233,6 +239,7 @@
     (contains bom need 0 *)
     (contains fixedYields fixed-yield 0 1))
   (entity fixed-yield "固定板位产出"
+    (scoped-ref step op (product-routes))
     (field carrier "整拼来料（按有效位计）" (ref part)) (field step "分离工序" text)
     (contains sites yield-site 2 64))
   (entity yield-site "载体固定坐标" (field id "坐标" id))
@@ -394,6 +401,7 @@
     (field lower "下限" (integer -2147483648 2147483647)) (field upper "上限" (integer -2147483648 2147483647))
     (contains terms fit-term 2 4))
   (entity fit-term "选配依据"
+    (scoped-ref step op (via-feed part))
     (field part "投料" (ref part)) (field mode "取值口径" (ref "unit" "single-lot"))
     (field step "来源工序（来料填 -）" text) (field feature "特性" text)
     (field revision "测量规范或来料计划版次" (integer 1 2147483647))
@@ -522,6 +530,7 @@
     (field kind "对象类别" (ref "asset" "pool" "place"))
     (field logical "企业逻辑角色" text) (field local "本站对象标识" text))
   (entity spc-plan "个体值控制图"
+    (scoped-ref step op (self recipe))
     (field id "控制图" id) (field revision "版次" (integer 1 2147483647))
     (field recipe "工艺" (ref recipe)) (field step "工序" text)
     (field characteristic "实测特性" text) (field unit "单位" text)
@@ -547,6 +556,7 @@
     (field nominal "标准值" (integer -2147483648 2147483647))
     (field tolerance "允许误差" (integer 0 2147483647)))
   (entity work-instruction "受控作业指导书"
+    (scoped-ref step op (self recipe))
     (field id "文件" id) (field revision "版次" (integer 1 2147483647))
     (field recipe "工艺" (ref recipe)) (field step "工序" text)
     (field title "标题" text) (field content "受控内容或文档标识" text)
@@ -567,6 +577,7 @@
     (field upper "上限" (integer -2147483648 2147483647))
     (field gauge "量具或 -" (ref asset "-")))
   (entity rework-material "返工追加用料范围"
+    (scoped-ref step op (self recipe))
     (field recipe "工艺" (ref recipe)) (field step "返工工序" text)
     (field part "物料" (ref part))
     (field maximum "本次每件追加上限" (integer 1 1000000)))
@@ -588,6 +599,7 @@
     (field validFrom "生效 ms" (integer 0 9007199254740991))
     (field validUntil "失效 ms" (integer 1 9007199254740991)))
   (entity specification "检验规范"
+    (scoped-ref step op (self recipe))
     (field id "检验特性" id)
     (field recipe "工艺" (ref recipe))
     (field step "工艺内工序" text)
@@ -669,6 +681,7 @@
     (field revision "文件版次" (integer 1 2147483647))
     (field digest "文件 SHA-256（小写）" text))
   (entity applies "规范适用范围"
+    (scoped-ref step op (permission recipe))
     (field standard "特性" (ref standard))
     (field part "物料" (ref part))
     (field step "工序" text)

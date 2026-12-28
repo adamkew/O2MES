@@ -4,10 +4,13 @@
 
   ;; Derive both directions of the editor codec from the same ordered fields.
   (define (schema-info s)
-    (define (field-info f)
+    (define (field-info e f)
       (let ([type (cadddr f)]
             [o (json:make-object [key (symbol->string (cadr f))] [label (caddr f)]
                  [type (symbol->string (if (pair? (cadddr f)) (car (cadddr f)) (cadddr f)))])])
+        (let ([d (find (lambda (d) (eq? (cadr d) (cadr f))) (entity-scopes e))])
+          (when d (json:set! o 'scopedRef (json:make-object [target (symbol->string (caddr d))]
+                                                          [owner (map symbol->string (cadddr d))]))))
         (when (= (length f) 5) (json:set! o 'default (list-ref f 4)))
         (cond
           [(memq type '(id text)) (json:set! o 'maxlength 100)]
@@ -28,7 +31,7 @@
     (define (entity-info e)
       (json:make-object [id (symbol->string (entity-id e))] [label (entity-label e)]
         [node (notation (entity-node e))]
-        [fields (map field-info (entity-fields e))] [children (map child-info (entity-children e))]))
+        [fields (map (lambda (f) (field-info e f)) (entity-fields e))] [children (map child-info (entity-children e))]))
     (json:make-object [ok #t] [name (symbol->string (schema-name s))]
       [version (schema-version s)] [entities (map entity-info (schema-entities s))]))
 

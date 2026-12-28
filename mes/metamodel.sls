@@ -1,13 +1,13 @@
 (library (mes metamodel)
   (export compile-schema read-schema schema-name schema-version schema-entities
-          schema-entity entity-id entity-label entity-node entity-fields entity-children
-          manufacturing validate-instance valid-id? read-one)
+          schema-entity entity-id entity-label entity-node entity-fields entity-children schema-scoped-refs entity-scopes
+          manufacturing validate-instance valid-id? field-integer? read-one)
   (import (chezscheme))
 
   ;; The schema language has a rooted containment tree. References may
   ;; point into sibling collections here or in an enclosing scope.
   (define-record-type schema (fields name version definitions))
-  (define-record-type entity (fields id label notation attributes collections))
+  (define-record-type entity (fields id label notation attributes collections scopes-data))
   ;; Both factories and the editor use the same schema for the life of the
   ;; process. A mutable source form or an exported list is never its storage.
   (define (copy-form x)
@@ -18,6 +18,9 @@
   (define (entity-node e) (copy-form (entity-notation e)))
   (define (entity-fields e) (copy-form (entity-attributes e)))
   (define (entity-children e) (copy-form (entity-collections e)))
+  ;; Engineering links refine text without changing the executable layout.
+  (define (entity-scopes e) (copy-form (entity-scopes-data e)))
+  (define (schema-scoped-refs s) (apply append (map entity-scopes (schema-entities s))))
   (define (schema-entity schema name)
     (find (lambda (e) (eq? name (entity-id e))) (schema-definitions schema)))
 
@@ -64,7 +67,14 @@
       (error 'metamodel "expected (entity key label ...)"))
     (let* ([name (cadr x)] [first (cadddr x)]
            [node (and (pair? first) (eq? (car first) 'node) (check-node first))]
-           [items (if node (cddddr x) (cdddr x))])
+           [members (if node (cddddr x) (cdddr x))]
+           [scope? (lambda (v) (and (pair? v) (eq? (car v) 'scoped-ref)))]
+           [scopes (filter scope? members)] [items (remp scope? members)])
+      (define (scope d)
+        (unless (and (list? d) (= (length d) 4) (symbol? (cadr d)) (symbol? (caddr d))
+                     (list? (cadddr d)) (pair? (cadddr d)) (for-all symbol? (cadddr d)))
+          (error 'metamodel "invalid scoped-ref" name d))
+        (copy-form (cons name (cdr d))))
       (define (field? f)
         (unless (and (list? f) (memv (length f) '(4 5)) (symbol? (cadr f))
           (case (car f)
@@ -88,7 +98,38 @@
                               (if (pair? fields) (cdr fields) '())))
           (error 'metamodel "duplicate key, misplaced id or non-trailing default" name))
         (make-entity name (copy-form (caddr x)) (copy-form node)
-                     (copy-form fields) (copy-form children)))))
+                     (copy-form fields) (copy-form children) (map scope scopes)))))
+
+  (define (check-scopes s)
+    (define (parent tag)
+      (find (lambda (e) (exists (lambda (c) (eq? tag (caddr c))) (entity-collections e))) (schema-entities s)))
+    (define (type e k)
+      (let ([f (and e (find (lambda (f) (eq? k (cadr f))) (entity-attributes e)))])
+        (and f (cadddr f))))
+    (define (points? e k tag)
+      (let ([t (type e k)])
+        (and (pair? t) (eq? (car t) 'ref) (equal? (filter symbol? (cdr t)) (list tag)))))
+    (define (check e d)
+      (let* ([key (cadr d)] [target (schema-entity s (caddr d))] [rule (cadddr d)]
+             [owner (parent (caddr d))] [enclosing (parent (entity-id e))])
+        (unless (and (eq? (type e key) 'text) target owner (pair? (entity-attributes target))
+                     (eq? (cadddr (car (entity-attributes target))) 'id)
+                     (case (car rule)
+                       [(self parent) (and (= 2 (length rule))
+                         (points? (if (eq? (car rule) 'self) e enclosing) (cadr rule) (entity-id owner)))]
+                       ;; Domain linkers are closed, not executable user procedures.
+                       [(via-instance) (and (null? (cdr rule)) (points? enclosing 'instance 'unit-instance)
+                         (points? (schema-entity s 'unit-instance) 'definition (entity-id owner)))]
+                       [(permission) (and (equal? rule '(permission recipe)) (eq? (car d) 'applies)
+                         (eq? (caddr d) 'op) (points? e 'recipe (entity-id owner)))]
+                       [(via-feed) (and (equal? rule '(via-feed part)) (eq? (car d) 'fit-term)
+                         (eq? (caddr d) 'op) (points? e 'part 'part))]
+                       [(product-routes) (and (null? (cdr rule)) (eq? (car d) 'fixed-yield) (eq? (caddr d) 'op))]
+                       [else #f]))
+          (error 'metamodel "invalid scoped reference or owner" d))))
+    (for-each (lambda (e)
+      (unless (unique? (map cadr (entity-scopes-data e))) (error 'metamodel "duplicate scoped reference" (entity-id e)))
+      (for-each (lambda (d) (check e d)) (entity-scopes-data e))) (schema-entities s)))
   (define (compile-schema datum)
     (unless (and (list? datum) (>= (length datum) 4) (eq? 'metamodel (car datum))
                  (symbol? (cadr datum)) (nat? (caddr datum)) (positive? (caddr datum)))
@@ -119,6 +160,7 @@
       (walk (car entities) '())
       (unless (= (length seen) (length entities))
         (error 'metamodel "disconnected or duplicate entities"))
+      (check-scopes s)
       s))
 
   ;; A first pass indexes all direct children before validating references.

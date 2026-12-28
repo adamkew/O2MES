@@ -12,7 +12,7 @@
       "code": "LONG-CYCLE",
       "entity": "op",
       "when": ["all", ["=", "kind", "run"], ["has", "requires"]],
-      "require": ["<=", "cycle", 300],
+      "require": ["<=", "cycle", ["duration", 300, "ms"]],
       "severity": "warning",
       "message": "单件节拍超过本次评审的 300 ms 目标，请复核。"
     }

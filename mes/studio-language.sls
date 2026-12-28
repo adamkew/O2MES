@@ -1,11 +1,13 @@
 ;; Development Factory engineering only. No runtime clock, live writer or
-;; alternate save API. A revision becomes visible only at draft commit.
+;; alternate draft writer. Repository snapshots are not committed drafts.
 (library (mes studio-language)
   (export language-request)
   (import (chezscheme) (swish json) (mes projects) (mes workbench)
-          (mes engineering-policy) (mes engineering-session) (mes studio-diagnostics) (mes engineering-evidence)
+          (mes engineering-repository) (mes engineering-modules) (mes engineering-policy) (mes engineering-session) (mes studio-diagnostics) (mes engineering-evidence)
           (only (mes factory model) factory-binding-notices factory-name factory-operations get)
           (only (mes metamodel) valid-id?)
+          (only (mes engineering-quantities) quantity-contract)
+          (only (mes engineering-index) reference-contract)
           (only (mes factory manifest) factory-package-text factory-manifest)
           (only (mes protocol) json-error))
   (define (assert-basis r f source)
@@ -29,6 +31,9 @@
     (define input (json:make-object [source (field result 'source)] [expected (field project 'generation)]
       [selected selected] [scenario (field (scenario-by-id (field project 'cases) selected) 'scenario)]))
     (define proof (json:make-object [rulebook book] [base (session-lineage old)] [lineage (session-lineage next)]
+      [quantityContract (and (pair? policies) (quantity-contract))] [referenceContract (reference-contract)]
+      [operation (json:ref result 'operation "change")] [inverseOf (json:ref result 'inverseOf #f)]
+      [origin (json:ref result 'origin #f)] [parents (json:ref result 'parents '())]
       [basis (field project 'source)] [priorArtifact (factory-package-text (session-model old))]
       [artifact (factory-package-text (session-model next))]
       [impact (field result 'impact)] [changes (field result 'changes)] [diff (field result 'diff)] [policies policies] [diagnostics (field result 'diagnostics)]))
@@ -44,19 +49,28 @@
         (let ([s (open-engineering id (field meta lineage) f text)])
           (and (session-has? s uid) (session-inspect s uid #f))))
       (assert-basis meta model source)
+      (when (and (hashtable-contains? meta 'referenceContract)
+                 (not (equal? (field meta 'referenceContract) (reference-contract))))
+        (error 'studio "工程引用依据不一致，不能用当前声明重建历史引用"))
       (unless (equal? (factory-package-text prior) (field meta 'priorArtifact))
         (error 'studio "变更前制品不一致，不能重建该代次"))
       (let ([before (side 'base prior base)] [after (side 'lineage model source)])
         (unless (or before after) (error 'studio "该对象不属于所查变更"))
         (json:make-object [ok #t] [project id] [generation generation] [confirmation (field meta 'confirmation)]
+        [referenceContract (json:ref meta 'referenceContract #f)]
+        [operation (json:ref meta 'operation #f)] [inverseOf (json:ref meta 'inverseOf #f)]
+        [origin (json:ref meta 'origin #f)] [parents (json:ref meta 'parents '())]
         [basis (factory-manifest prior)]
         [manifest (factory-manifest model)] [changes (field meta 'changes)] [diff (field meta 'diff)] [policies (field meta 'policies)]
-        [diagnostics (field meta 'diagnostics)]
+        [diagnostics (field meta 'diagnostics)] [quantityContract (json:ref meta 'quantityContract #f)]
         [rulebook (field meta 'rulebook)] [impact (field meta 'impact)] [before before] [after after]))))
   ;; Undo means another reviewed transaction, not moving the head backwards.
   ;; A later independent edit must never be overwritten by a historical undo.
   (define (inverse s proof)
     (unless proof (error 'studio "当前代次没有可撤销的工程变更"))
+    (when (and (hashtable-contains? proof 'referenceContract)
+               (not (equal? (field proof 'referenceContract) (reference-contract))))
+      (error 'studio "原工程引用依据已变化，不能自动反向应用"))
     (let ([prior (project-model (field proof 'basis))])
       (let-values ([(next result) (session-restore s prior (field proof 'base) (field proof 'changes) (field proof 'policies))])
         (unless (and next (equal? (factory-package-text (session-model next)) (field proof 'priorArtifact))
@@ -74,8 +88,40 @@
     (define (dispatch s proof)
       (define book (review-pack s proof request))
       (define policies (append (if book (field book 'rules) '()) extra))
+      (define can-redo? (and proof (equal? "undo" (json:ref proof 'operation #f))))
+      (define (unidentified! d) (json:set! d 'uid #f) (json:set! d 'objectId #f))
+      ;; Editors carry operations and their complete expected result. The server
+      ;; derives identities only from the operations, never from the snapshot.
+      (define (verify-editor! next result)
+        (let-values ([(model origin)
+          (cond [(hashtable-contains? request 'source)
+                 (values (require-family project (project-model (field request 'source))) "source")]
+                [(hashtable-contains? request 'model)
+                 (values (project-compile-json "factory" (field request 'model)) "model")]
+                [else
+                 (unless (string? (field request 'lock)) (error 'studio "模块编辑需要明确的输入锁"))
+                 (link-modules (field request 'bundle) (field request 'lock))])])
+          (unless (and (equal? (project-source model) (field result 'source))
+                       (equal? (factory-package-text model) (factory-package-text (session-model next))))
+            (error 'studio "编辑器结果与整组变更不一致，请核对未申报的差异"))
+          (json:set! result 'origin origin)))
       (define (run)
        (cond
+        [(equal? action "repository") (shape '() '()) (repository-list db project)]
+        [(equal? action "revision")
+         (let ([key (if (hashtable-contains? request 'ticket) 'ticket 'revision)])
+           (shape (list key) '()) (repository-read db project key (field request key)))]
+        [(member action '("baseline-save" "branch-save"))
+         (shape (if (equal? action "baseline-save")
+                    (if (hashtable-contains? request 'bundle) '(name ticket bundle lock) '(name ticket))
+                    '(name ticket base previous left)) '())
+         (repository-save! db project s request policies book)]
+        [(member action '("merge-preview" "merge-prepare"))
+         (shape '(versions) '(policies))
+         (let-values ([(next result) (repository-merge db project s (field request 'versions) policies book)])
+           (when (and (equal? action "merge-prepare") next (field result 'valid))
+             (json:set! result 'draft (record-review db project s next result policies book)))
+           result)]
         [(equal? action "catalog")
          (shape '() '(entity))
          (session-catalog s (json:ref request 'entity #f))]
@@ -86,6 +132,17 @@
          (shape '() '(policies rulebook))
          (json:extend-object (session-check s policies)
            [warnings (binding-notices (factory-binding-notices (session-model s)) (field project 'source))])]
+        [(equal? action "link")
+         (shape '(bundle) '(lock policies rulebook))
+         (when (and (hashtable-contains? request 'lock) (not (string? (field request 'lock))))
+           (error 'studio "需要原模块锁"))
+         (let-values ([(model origin) (link-modules (field request 'bundle) (json:ref request 'lock #f))])
+           (let* ([source (project-source model)]
+                  [proposal (open-engineering id (json:make-object [epoch #f] [aliases '()]) model source)]
+                  [result (session-check proposal policies)])
+             (for-each unidentified! (field result 'diagnostics))
+             (json:extend-object result [origin origin] [source source] [manifest (factory-manifest model)]
+               [warnings (binding-notices (factory-binding-notices model) source)])))]
         [(equal? action "compare")
          ;; A whole-model proposal is not a sequence of checked edits. Never
          ;; infer continuity or allow it to acquire a linked save ticket.
@@ -98,20 +155,34 @@
                   [result (session-check proposal policies)])
              (unless (equal? (factory-name model) (factory-name (session-model s)))
                (error 'studio "不能将不同工厂按路径比较"))
-             (for-each (lambda (d) (json:set! d 'uid #f)) (field result 'diagnostics))
+             (for-each unidentified! (field result 'diagnostics))
              (json:extend-object result [comparison "path-only"] [diff (session-diff s proposal '())]
                [manifest (factory-manifest model)] [warnings (binding-notices (factory-binding-notices model) source)])))]
-        [(member action '("preview" "prepare" "undo-preview" "undo-prepare"))
-         (let ([undo? (member action '("undo-preview" "undo-prepare"))])
-           (if undo? (shape '() '()) (shape '(left) '(right policies rulebook)))
-           (let-values ([(next result) (if undo? (inverse s proof)
-                                  (session-merge s (field request 'left) (json:ref request 'right '()) policies))])
-             (when (and (member action '("prepare" "undo-prepare")) (field result 'valid))
-               (json:set! result 'draft (record-review db project s next result
-                                         (if undo? (field proof 'policies) policies) book)))
+        [(member action '("undo-preview" "undo-prepare" "redo-preview" "redo-prepare"))
+         (shape '() '())
+         (let ([redo? (member action '("redo-preview" "redo-prepare"))])
+           (when (and redo? (not can-redo?)) (error 'studio "只能重做紧邻的已确认撤销"))
+           (let-values ([(next result) (inverse s proof)])
+             (json:set! result 'operation (if redo? "redo" "undo"))
+             (json:set! result 'inverseOf (field proof 'confirmation))
+             (when (and (member action '("undo-prepare" "redo-prepare")) (field result 'valid))
+               (json:set! result 'draft (record-review db project s next result (field proof 'policies) book)))
+             result))]
+        [(member action '("preview" "prepare" "editor-preview" "editor-prepare"))
+         (let ([editor? (member action '("editor-preview" "editor-prepare"))])
+           (cond [editor? (shape (cond [(hashtable-contains? request 'source) '(left source)]
+                                       [(hashtable-contains? request 'model) '(left model)]
+                                       [else '(left bundle lock)]) '(right policies rulebook))]
+                 [else (shape '(left) '(right policies rulebook))])
+           (let-values ([(next result) (session-merge s (field request 'left) (json:ref request 'right '()) policies)])
+             (when (and editor? next) (verify-editor! next result))
+             (when (and (member action '("prepare" "editor-prepare")) (field result 'valid))
+               (json:set! result 'draft (record-review db project s next result policies book)))
              result))]
         [else (error 'studio "未知制造语言操作")]))
-      (json:extend-object (run) [rulebook book] [canUndo (and proof #t)]))
+      ;; Persisted rules must be closed even when temporary rules are added.
+      (when (and book (pair? extra)) (session-check s (field book 'rules)))
+      (json:extend-object (run) [rulebook book] [canUndo (and proof #t)] [canRedo can-redo?]))
     (unless (and (equal? id (field request 'project)) (eqv? generation (field request 'expected)))
       (error 'studio "工程或代次已变化，请保留提案并重新核对"))
     (cond [(equal? action "released") (released-operation db project request control)]

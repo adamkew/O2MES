@@ -2,7 +2,7 @@
 
 工程师可以先查一项设计牵涉哪些对象，再核对两组提案能否一起应用。例如把 G1 路线的「测宽」改为「终测」，同时调整节拍。核对内容包括 G1 的检验许可是否联动、G2 同名工序是否原样保留、候选能否通过原编译器和附加检查。**预演不是保存，确认草稿不是启用制品。**
 
-这是开发环境 Factory 的工程后端、制造工程检查器和只读命令，未改生产接口、Factory v28 定义、编译器 35、规则 29 或运行时 34。没有第二份可编辑的模型。相关边界见 [ADR-001](../decisions/architecture/ADR-001.md)、[ADR-009](../decisions/architecture/ADR-009.md)、[ADR-012](../decisions/architecture/ADR-012.md) 和 [工程查询](engineering-query.md)。
+这是开发环境 Factory 的工程后端、制造工程检查器和只读命令，新增的是工程期声明和服务；未改生产接口、Factory v28 的执行字段及制品格式、编译器 35、规则 29 或运行时 34。没有第二份可编辑的模型。相关边界见 [ADR-001](../decisions/architecture/ADR-001.md)、[ADR-009](../decisions/architecture/ADR-009.md)、[ADR-012](../decisions/architecture/ADR-012.md) 和 [工程查询](engineering-query.md)。
 
 ## P0：先定位，再核对
 
@@ -19,16 +19,53 @@
 
 [索引](../../mes/engineering-index.sls)读取已编译工厂的规范化对象，按当前元模型的包含关系、标识和引用建正反向索引。工程标注在载入时核对字段和目标类型。`typed` 为元模型对象引用，`scoped` 为确定作用域的文本引用，`shared` 为当前命中的共享选择器。槽位沿调用→实例→定义定位；单件选配沿投料来源工艺定位，不查消费工艺的同名工序。广域许可、整拼分离即使当前只命中一个对象，也不变成独占引用。规则捕获、标准采用和演进仍由[专用改名预审](../../mes/engineering-references.sls)裁决。候选表示作用域内存在，不保证工艺适用、具备资格或可派工。
 
+### 元模型声明和模块组合
+
+[Factory 元模型](../../metamodels/factory.scm)在原字段旁声明 `(scoped-ref step op (self recipe))` 等关系。[元建模机制](../../mes/metamodel.sls)校验文本字段、唯一声明、目标身份和所有者表达式。`self`、`parent` 读取本对象或父对象上的引用；`via-instance`、`via-feed`、`permission`、`product-routes` 是封闭的领域解析规则，不执行模型提供的代码。编辑器字段的 `scopedRef` 和语言目录的 `scopes` 来自同一声明。结构校验 `validate-instance` 仍检查原生字段、包含和 `ref`，不能替代完整 Factory 编译和工程链接。声明不进入执行制品；关联票据另存 `referenceContract`，未提交的旧票据缺少或不匹配时必须重新预审。
+
+用[无单压装样例](../../examples/engineering/modular.bundle.scm)复现依赖锁定：
+
+```sh
+D=$(mktemp -d)
+./scripts/swish scripts/engineering-language.ss link examples/engineering/modular.bundle.scm > "$D/first.json"
+./scripts/swish scripts/engineering-language.ss link examples/engineering/modular.bundle.scm "$D/first.json" > "$D/again.json"
+cmp "$D/first.json" "$D/again.json"
+```
+
+[链接器](../../mes/engineering-modules.sls)只读取一个封闭的 `(factory-modules 名称 版次 (root 命名空间 版次) 模块...)`。每个模块为 `(module 命名空间 版次 (requires (依赖名 版次) ...) (exports (类型 编码) ...) (body 对象...))`。最多 64 个模块，按显式依赖顺序组合，拒绝循环、重名、孤立模块、缺版、悬空导出和最终工厂编码冲突；不搜索文件、不补最新版、不隐式改名。一个自足的根模块也能单独编译；非自足片段须带完整依赖闭包，不是独立制造制品。
+
+- `body` 接受 Factory 顶层对象。`(from "products" part "P")` 在对象引用字段上限定来源。编译后对索引能解析的所有跨模块关系（包括未限定的 `ref` 和作用域关系）核对直接依赖和目标顶层对象导出。未建索引的多态业务文本仍由领域编译器解释，模块可见性不是数据权限。
+- 在模块内定义 `(template "标准压机" (params "设备号") (asset (param "设备号") "压机" "车间" "早班"))`，再 `(use "标准压机" "PRESS")`。仅替换明确标出的文本或整数参数，模板不递归、不引入新的工厂实体类型；实例仍逐一接受原编译器检查。
+- 首次 `link` 返回规范化模块包全文 `lock`、各模块版次、直接依赖、顶层对象和编译结果。后续传原锁会核对包括参数和内容在内的完整输入，不只比版号。模块清单书写顺序不影响锁，依赖顺序和模块内顺序保留。锁不是全局签名，也不自动把首次输入认定为某企业的正式版。
+
 ## P1：工程约束与变更
 
 [规则示例](engineering-policy.json)中，每条规则有唯一 `code`、`entity`、可选 `when`、必填 `require`、`severity`（`warning` 或 `error`）与 `message`。未命中 `when` 不检查。命中后 `require` 为假产生诊断。CLI `check` 有错误退出 1。附加规则按请求提供并随已确认改动留存，不是跨项目强制策略，不取代编译器、发布审批或执行不变量。
 
-- `["count","steps",">=",2]` 检查直接子项数量；`["sum","steps","cycle","<=",901]` 汇总直接子项的整数字段，空集合为 0；`["fields","cycle",">","setup"]` 比较同一对象的两个整数字段。工序名义周期之和不是交付预测，规则作者负责单位和业务口径。
+- `["count","steps",">=",2]` 检查直接子项数量；`["sum","steps","cycle","<=",901]` 汇总直接子项的整数字段，空集合为 0；`["fields","cycle",">","setup"]` 比较同一对象的两个兼容整数字段。工序名义周期之和不是交付预测。
 - `all`、`any` 至少一个条件，`not` 一个。`has` 检查包含集合名。`=`、`!=` 比较字段与同类型常量，`<`、`<=`、`>`、`>=` 仅整数。
 - `["target","step","op",["=","kind","inspect"]]` 沿指定字段检查单个直接目标。无直接对象、共享选择器或实际目标类型不符时为假。未知字段或不可能的目标类型拒绝，不因没有实例或逻辑短路跳过语法检查。
+- `forall`、`exists` 后接直接集合名和子项条件，可与 `target` 嵌套。空集分别为真、假。`["unique","steps",["id","kind"]]` 检查组合键；`["group-count","steps",["kind"],"<=",3]`、`["group-sum","steps",["kind"],"cycle","<=",["duration",5,"min"]]` 逐组检查，键为 1–8 个不重复的声明字段，空集没有违例组。
+- `["count-where","steps",["=","kind","test"],">=",1]`、`["sum-where","steps",["=","kind","run"],"cycle",">",0]` 先过滤再聚合。集合与引用遍历每次检查合计至多 250000 项。
+- `["satisfies","CYCLE"]` 在同一个对象上检查另一条规则（不适用视为满足），支持前向引用。拒绝循环、缺失、类型错配及同对象同 `when` 的两条错误级规则直接互否，即使集合为空。不是任意逻辑矛盾求解器。持久规则集不能依赖临时规则。
 - [解释器](../../mes/engineering-policy.sls)不接受程序或任意函数。每次最多 32 条规则，每个表达式最多 64 个节点、深度 8，超过 1024 条诊断拒绝而非截断放行。
 
 `check`、`compare`、`preview`、`prepare` 可附 `rulebook:{enterprise,id,revision,rules}`。企业必须匹配工程运营组织，首版为 1，同一规则集逐版递增。确认变更后，后续连续变更自动带入规则，`policies` 只作本次增补；两者合计仍按同一上限。撤销恢复制造定义，不倒退规则版本，须通过当前变更留存的规则。未确认的预审不改变规则。**这不是企业批准库**：不自动跨项目共享，不约束普通源码保存，独立保存中断身份链与规则继承。
+
+### 量类型和单位
+
+[工程量类型](../../mes/engineering-quantities.sls)将声明编译到 Factory 已有整数字段，字段不存在、非整数、重复或未知量类型均拒绝。它仅细化工程规则的检查依据，不改变执行元模型、存储单位、制造 IR、发布制品或生产时钟。`catalog` 的 `quantities` 和 CLI `audit` 从同一份声明列出字段、量类型、原生单位、允许单位与能否求和。`catalog` 指定 `entity` 时只列该类的量。
+
+| 例子 | 检查口径 |
+|---|---|
+| `["<=","cycle",["duration",1,"s"]]` | 与 1000 ms 比较；阈值使用 `[量类型, 精确整数, 单位]`，原生整数写法继续有效 |
+| `["sum","steps","cycle","<=",["duration",5,"min"]]` | 对工序周期求和后与 300000 ms 比较；`count` 是行数，仅接受裸整数 |
+| `["fields","cycle",">=","capacity"]` | 拒绝比较时长和件数，不因当前数值恰好相同而放行 |
+| `["fields","start","<","duration"]`（`shift`） | 同为 ms，起点不是持续时长。时点、坐标、速度不直接求和 |
+
+只做白名单内的精确换算，阈值及换算结果须落在 JSON 安全整数范围。例如 1000 us 是 1 ms，1 us 不四舍五入成 0 ms。比较两个已标注字段须同类型；只标注一侧也拒绝。两个未标注整数仍按原始数值核对，不证明量纲相同。物料单位、实测特性等依赖实例的字段不猜单位，不接受带量类型的阈值。
+
+有工程规则的关联草稿随确认保存 `quantityContract`（版次、字段绑定、允许的运算及单位比例的分子/分母）。首次提交若依据缺失或已变化，须重新预审；已确认的历史 `trace` 只返回当时记录，未提供为 `false`，不补填当前定义。这不是发布审批或历史执行解释器。
 
 ### 开发 Studio 契约
 
@@ -40,12 +77,15 @@
 
 | action | 其余参数与结果 |
 |---|---|
-| `catalog` | 可选 `entity`。返回对象路径、可用身份和文本引用作用域标注。 |
+| `catalog` | 可选 `entity`。返回对象路径、可用身份、文本引用作用域标注和工程量类型。 |
 | `inspect` | `object` 为本代次路径或服务端给出的 UID，可选 `candidates` 字段。返回字段、可改范围、引用、源码范围和候选。工序另有 `ir` 与 `renameReview`。按 IR 的 `recipe` 和 `op` 可以反向构造上例路径。 |
 | `check` | 可选 `policies`，检查当前规范化工程。 |
+| `link` | 传 `bundle` 源文，可附 `lock`、`policies`、`rulebook`。返回 `origin.lock`、模块目录、规范化源码、制品清单及规则检查结果。不赋予候选当前项目身份。 |
+| `editor-preview` / `editor-prepare` | 与 `preview` / `prepare` 一样提交变更命令，并额外提交 `source`、`model`、`bundle` 加 `lock` 三种完整结果之一。两条路径独立编译，规范化源码和完整制品都必须一致。未申报更改拒绝，不从完整快照推断改名。 |
 | `compare` | 完整 `source` 或工程 JSON `model` 二选一，可选 `policies`。走相同编译器，与当前工程按路径比较，列新增、删去、同类中顺序及字段差异；不按相似度猜改名，不产生保存票据。匿名行按出现位置比较。 |
 | `preview` / `prepare` | `left`、可选 `right` 是同一基线的两组字段变更，可选 `policies`。返回直接 `changes`、含间接联动的 `diff`、候选源码、清单和诊断。只有 `prepare` 通过才返回 `draft`。 |
 | `undo-preview` / `undo-prepare` | 只反向应用当前已确认的整组变更，重新执行原规则、编译与演进核对，对照原文和完整制品。不倒退代次，不越过后续变更。 |
+| `redo-preview` / `redo-prepare` | 仅当前代次是已确认的撤销时可重做。`canRedo` 表示此条件，不代替审批；每次撤销、重做均重新核验并记录 `operation` 和 `inverseOf` 原确认号。 |
 | `trace` | `generation` 指已确认目标代次，`uid` 必须属于变更前或后。返回确认编号、前后清单、变更、影响、规则、诊断和前后对象；新增时 `before:false`，删除时 `after:false`。独立核对两份原制品，不能用当前草稿补历史。 |
 | `released` | `revision` 指开发发布 R，`uid` 是该次发布的工序身份。依原发布记录及确认号打开原日志，返回原工序、窗口、事件上界、对应工单、批次、派工和该轮量测与处置。未提供工单级运营记录为 `visits:false`，有记录但无匹配为 `[]`。 |
 
@@ -57,15 +97,26 @@
  "right":[{"uid":"<uid>","field":"setup","before":0,"after":5}]}
 ```
 
-[会话](../../mes/engineering-session.sls)以项目、身份起始代次和首次确认前的限定路径生成 UID；调用方应当作不透明值，不能提供映射。具名对象及可确定父级的具名子项才有 UID。经审查的工序改名连同其具名后代保留身份。匿名重复项数字为同类中从 1 起的位置，不是身份。独立源码保存、项目复制或无连续记录的代次不推断延续，即使编码相同。CLI 的定位值仅供本次文件查询。`range` 是输入源码中的 UTF-16 半开区间；工程 JSON 与合并候选按其规范化源码定位。不能核对原节点时为 `false`。
+[会话](../../mes/engineering-session.sls)以项目、身份起始代次和首次确认前的限定路径生成 UID；调用方应当作不透明值，不能提供映射。全部规范化节点都有 `objectId`，可用于 `inspect.object`、变更命令及 `trace` 的 `uid` 参数。原 `uid` 仅在具有稳定具名路径时返回该值，否则为 `false`。经审查的工序改名、位置调整连同后代保留身份。匿名重复项数字是同类中从 1 起的位置，不是独立身份证明；只在命令保证所属对象与子序列延续时沿用出生位置，不开放匿名集合的任意换行或替换。独立源码保存、项目复制或无连续记录的代次不推断延续，即使编码相同。CLI 的定位值仅供本次文件查询。`range` 是输入源码中的 UTF-16 半开区间；工程 JSON 与合并候选按其规范化源码定位。不能核对原节点时为 `false`。
 
-每支至多 64 项。根路径 `[]` 可递增 `version`。`op` 允许 `id/setup/cycle/capacity/limit`，`part` 允许 `label/lot`，`asset` 允许 `shift`，`unit-instance` 允许 `wipLimit`。一组至多一次工序改名。单支重复、过期原值、未知字段、空变更拒绝；跨支同值合并，异值给出双方冲突，不部分应用。编译、演进或错误级规则不通过时不提供票据。
+每支至多 64 项。根路径 `[]` 可递增 `version`。`op` 允许 `id/setup/cycle/capacity/limit`，`part` 允许 `label/lot`，`asset` 允许 `shift`，`unit-instance` 允许 `wipLimit`。另支持 `need.qty`、`dose.qty/timing`、班次时间和布局尺寸、设备及货架几何、装配坐标、通道速度和缓冲等，准确范围看 `inspect.editable`。一组至多一次工序改名。单支重复、过期原值、未知字段、空变更拒绝；跨支同值合并，异值给出双方冲突，不部分应用。编译、演进或错误级规则不通过时不提供票据。
 
 **工艺结构**：选中 `recipe`，以其 UID、`field:"steps"`、`before` 完整工序名序列，提交 `after` 新序列。字符串保留本路线原对象，可重排；省略表示删除；`{"copy":"白车身焊装","id":"焊点复核"}` 复制原定义；`{"create":{...}}` 使用原生工序 JSON 新建。新增/复制每条路线一次最多 64 项。复制只复制定义，不带执行事实；新对象及其具名后代获得新的出生序号。撤销不回退序号。被引用、同时修改、共享或规则含义未判清的工序不可直接删除；不能在同组改名和调整结构。新建对象不能占用同一基线的旧名。恢复上一组时核对原制品、原文及变更规则。
 
-以 `expected` 对应的工程为共同基线。不同路线或同一工艺不同原始间隙的纯插入可以合并；同一间隙不同插入、同一顺序的竞争重排、删除与修改相撞均不猜顺序。完整 `diff` 含新增/移除的原生字段、位置及字段差异；`impact` 来自工程影响分析，给出需核对的产品、前后工艺及额外审查范围，不是产能、质量或交付保证。不跨路线移植工序，不自动合并跨代次、跨工程、任意子树或源文件。
+以 `expected` 对应的工程为共同基线。不同路线或同一工艺不同原始间隙的纯插入、变化区间完全分离的两次纯重排、共同保留非空序列的两次纯删除可以合并，仍须重查引用和编译。相同间隙不同插入、重叠或嵌套的竞争重排、删除与修改相撞均不猜顺序。完整 `diff` 含新增/移除的原生字段、位置及字段差异；`impact` 来自工程影响分析，给出需核对的产品、前后工艺及额外审查范围，不是产能、质量或交付保证。不跨路线移植工序，不自动合并跨代次、跨工程、任意子树或源文件。
 
-[Studio 适配](../../mes/studio-language.sls)复用[草稿确认](../../mes/projects.sls)：复核 `prepare` 返回结果后，将 `draft.intent` 的全部字段和 `draft.confirmation` 一起传给原项目 `/draft`；结果不明时向 `/draft/status` 只发 `{"confirmation":"原确认号"}`。服务端把基线、前后完整制品、身份延续、差异和规则存入原有 `draft_confirmations.candidate`，不新增表。首次提交核对精确输入、来源、制品及场景预演，在同一事务检查代次、更新工程和标记确认；失败、竞争失败和仅准备都不形成新历史。重复提交原确认只读回原结果。
+[Studio 适配](../../mes/studio-language.sls)复用[草稿确认](../../mes/projects.sls)：复核 `prepare` 返回结果后，将 `draft.intent` 的全部字段和 `draft.confirmation` 一起传给原项目 `/draft`；结果不明时向 `/draft/status` 只发 `{"confirmation":"原确认号"}`。服务端把基线、前后完整制品、身份延续、差异和规则存入原有 `draft_confirmations.candidate`；仓库的提案记录不能替代这一步。首次提交核对精确输入、来源、制品及场景预演，在同一事务检查代次、更新工程和标记确认；失败、竞争失败和仅准备都不形成新历史。重复提交原确认只读回原结果。
+
+### 基线、分支与三方合并
+
+[工程仓库](../../mes/engineering-repository.sls)只在开发 Studio 的项目索引初始化追加式 `engineering_revisions` 表。分支不是另一个运行实例，也不写草稿或制造事件。下列动作同样需要当前 `project`、`expected`：
+
+1. `baseline-save` 提交 `name`、`ticket`，可同时提交 `bundle` 和 `lock` 核对当前制品并留存模块来源。`record.revision` 是服务端基线号，`version:0`。同名不证明是同一基线。
+2. `branch-save` 提交 `base`（基线号）、`name`、`ticket`、`previous`、`left`。首版 `previous:false`，续版指定同名分支的精确前版号。`left` 每次是相对原基线的**完整命令集**，不是相对前版的补丁。保存前核对规则和编译，事务内再核对项目代次和分支头；同票异意拒绝。不是试制场景已验证的承诺。
+3. `repository` 列本项目版本。`revision` 按 `revision` 或 `ticket` 二选一读取原快照；回执不明先独立核对，禁止盲重试。旧版可查，不自动换到新分支头。
+4. `merge-preview` / `merge-prepare` 提交 `versions:["版本A","版本B"]`，也可只取一个版本。只接受同基线的不同分支，核验代次、来源、身份、工程契约及规则，重新从基线编译各提案、比对其原制品，再执行三方合并。过期不自动换基。冲突不发票据；成功准备后仍使用 `/draft` 完成场景预演与确认。`trace` 可回查 `parents` 和 `origin.base`，不把仓库版次当生产 R。
+
+这些动作是开发语言服务契约，尚未将现有各专业编辑器全部改成命令客户端。未提供跨工程合并、任意子树移植、自动换基或分布式模块发布库。
 
 ### 验收与边界
 

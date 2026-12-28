@@ -6,6 +6,7 @@
           (mes derivation) (mes governance) (mes enterprise) (mes space-library) (mes unit-library) (mes metamodel) (mes representation) (mes protocol)
           (only (mes shadow run) shadow-catalog) (mes calendar) (mes projects) (mes workbench) (mes production)
           (mes shadow evidence) (mes shadow experiment) (mes planning) (mes plan-flow) (mes studio-language) (mes engineering-evidence)
+          (only (mes engineering-repository) init-engineering-repository!)
           (only (mes factory model) factory-schema factory? factory-binding-notices)
           (mes factory standard-work) (mes studio-diagnostics)
           (only (mes factory service) factory-study))
@@ -299,7 +300,9 @@
           [else (json-error "unsupported method")]))
     (init-projects! index m scenario)
     (init-gates! index)
-    (unless production? (init-space-library! index) (init-unit-library! index) (init-planning! index) (init-plan-flow! index))
+    (unless production?
+      (init-space-library! index) (init-unit-library! index) (init-planning! index) (init-plan-flow! index)
+      (init-engineering-repository! index))
     (when production?
       (let ([rows (transaction index
                     (execute "CREATE TABLE IF NOT EXISTS commissions(
