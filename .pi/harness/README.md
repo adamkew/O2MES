@@ -19,7 +19,7 @@ python3 -B .pi/harness/run.py --profile integration --allow-services
 | fast | 文档/Skill 元数据与链接、决策状态索引、生产代码导入夹具、验证工具自检、全部 JS 单元测试 | 文档、验证工具和投影的快速反馈；不证明制造语义或浏览器办理 |
 | core | fast + 全量 MAT 和原有完整性检查器 | 内核、编译、模型契约；MAT 串行，不复用旧报告 |
 | browser | 文档与工具自检 + Web 构建 + 工作台浏览器 | 隔离浏览器专项回归；需 `--allow-services`，不重复内核和网关检查 |
-| integration | core + Web 构建、鉴权网关、闭环网关、工作台浏览器测试 | 创建临时服务和数据库；需任务授权并显式传入 `--allow-services` |
+| integration | core + `make test-workspaces`（Web 构建、开发发布追溯、工程检查器、四厂 APS 浏览器）、鉴权网关、闭环网关、工作台浏览器测试 | 创建临时服务和数据库；需任务授权并显式传入 `--allow-services` |
 | full | 文档与工具自检 + 原有 `make test-all` | 更广的本机软件回归；不包含全部独立设备/Docker 专项，不代表现场验收 |
 
 档位是固定执行清单，不是完整架构证明。按受影响契约选择；业务测试仍须补充相关拒绝和边界用例。静态的样例名提示不直接判定违规。所有门禁必须退出为 0；失败、超时、依赖缺失和未运行分别记录。未来 CI 可调用同一入口，当前未安装远端工作流或 Git hooks。

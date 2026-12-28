@@ -3,7 +3,7 @@ SCHEME_BIN ?= scheme
 SWISH_TEST = ./scripts/swish scripts/swish-test.ss
 SEMANTICS = $(addprefix tests/,metamodel.ms model.ms plan.ms domain.ms semantics.ms behavior.ms)
 # Keep missing suites visible to make while picking up newly added .ms files.
-REQUIRED_MATS = $(SEMANTICS) $(addprefix tests/,calendar.ms journal.ms engine.ms protocol.ms studio.ms \
+REQUIRED_MATS = $(SEMANTICS) $(addprefix tests/,calendar.ms journal.ms engine.ms protocol.ms studio.ms studio-aps.ms \
                 factory-model.ms factory-greenfield.ms factory-industrial.ms factory-selection.ms factory-panel.ms factory-relations.ms factory-families.ms factory-products.ms factory-joint.ms factory-query.ms factory-references.ms factory-language.ms factory-basis.ms factory-origin.ms factory-parameter.ms factory-batch-impact.ms factory-feed-impact.ms factory-preflight.ms factory-proposal.ms factory-proposal-review.ms factory-proposal-relay.ms factory-edit-contract.ms factory-conformance.ms factory-trial-evidence.ms factory-space.ms factory-twins.ms factory-activity.ms factory-constraints.ms factory-equipment.ms factory-device-contract.ms factory-engine.ms factory-ontology.ms factory-verification.ms factory-manifest.ms \
                 factory-operations.ms factory-proof.ms factory-units.ms checkpoint.ms forecast.ms shared-flow.ms smt-parity.ms \
                 engine-integrity.ms factory-integrity.ms factory-simulation.ms factory-inspection.ms factory-inspection-sources.ms factory-routing.ms factory-transactions.ms factory-mom.ms)
@@ -122,7 +122,14 @@ web-build:
 studio: web-build
 	./bin/studio "$(STUDIO_PORT)" "$(STUDIO_TCP_PORT)" "$(STUDIO_DATA)"
 
-test-web: web-build
+# Separate from the HTTP suites: stdin-backed Studio and temporary journals.
+.PHONY: test-workspaces
+test-workspaces: web-build
+	./scripts/swish tests/engineering-evidence.ss
+	node tests/engineering-review.mjs
+	node tests/aps-browser.mjs
+
+test-web: test-workspaces
 	npm test
 	"$(PYTHON)" tests/studio-http.py
 	node tests/shadow-workbench.mjs
