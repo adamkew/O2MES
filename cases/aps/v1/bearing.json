@@ -1,0 +1,9 @@
+{
+  "project": "test-bearing", "generation": 0, "title": "轴承试制需求（合成）",
+  "aps": {"origin": "APS-TEST", "plan": "TEST-A-001", "revision": "01"},
+  "jobs": [
+    {"id": "A-S-01", "schedule": "试制", "part": "A-S", "unit": "套", "qty": 3,
+     "priority": 5, "earliest": 0, "due": 86400001, "recipe": "A-S-R1"}
+  ],
+  "windows": []
+}

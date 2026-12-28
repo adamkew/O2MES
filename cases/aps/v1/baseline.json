@@ -1,0 +1,27 @@
+{
+  "scope": "isolated-software-test",
+  "plantApproval": null,
+  "contract": {"metamodel": 28, "compiler": "factory-compiler/35", "rules": "factory-rules/29", "runtime": "factory-runtime/34"},
+  "cases": [
+    {
+      "name": "bearing", "model": 2, "recipe": "A-S-R1", "step": "径向游隙",
+      "sourceSha256": "dba5d77d3ccd18dfffe14d952394bc8055811a0d3912257c677b1758f1ffe336",
+      "scenarioSha256": "9106fefb41582a08ffc84541670db6a7bff0669eccf336d9723c4b965417c828"
+    },
+    {
+      "name": "bcm", "model": 1, "recipe": "B-Base-R1", "step": "软件烧录",
+      "sourceSha256": "d4d30a47ff311b19b84c8ee8e53c377d0fef4da755edef6e673de98c6d46a6ce",
+      "scenarioSha256": "19f34a3933028635569ea5a9468fe8201e79e0f979c900b2b407800f4e4788a1"
+    },
+    {
+      "name": "harness", "model": 1, "recipe": "C-L-R1", "step": "针脚矩阵",
+      "sourceSha256": "60766955dd36c497b5e990dee72e6038f35b31d811962beae74d8dc547290ff0",
+      "scenarioSha256": "391f59d58693c09280ae1d97bb121560d071fecda0ab5dae5dff6b7f37c5bc8c"
+    },
+    {
+      "name": "gearbox", "model": 1, "recipe": "D-H-R1", "step": "负载试验",
+      "sourceSha256": "f98f1c1fa645f3fec73b3a3a5b1c32e258371e2ff34c48cb7f2f5970b1518fb0",
+      "scenarioSha256": "a1dfb985639167dcf8fe3ec18ca2be7c323ed5d4f3047158b6c42eba64b5a586"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "project": "test-gearbox", "generation": 0, "title": "斜齿减速机试制需求（合成）",
+  "aps": {"origin": "APS-TEST", "plan": "TEST-D-001", "revision": "01"},
+  "jobs": [
+    {"id": "D-H-01", "schedule": "试制", "part": "D-H", "unit": "台", "qty": 1,
+     "priority": 5, "earliest": 0, "due": 28800001, "recipe": "D-H-R1"}
+  ],
+  "windows": []
+}

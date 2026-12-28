@@ -1,0 +1,9 @@
+{
+  "project": "test-harness", "generation": 0, "title": "低压门线束试制需求（合成）",
+  "aps": {"origin": "APS-TEST", "plan": "TEST-C-001", "revision": "01"},
+  "jobs": [
+    {"id": "C-L-01", "schedule": "试制", "part": "C-L", "unit": "束", "qty": 1,
+     "priority": 5, "earliest": 0, "due": 28800001, "recipe": "C-L-R1"}
+  ],
+  "windows": []
+}

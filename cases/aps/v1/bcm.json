@@ -1,0 +1,9 @@
+{
+  "project": "test-bcm", "generation": 0, "title": "车身控制器试制需求（合成）",
+  "aps": {"origin": "APS-TEST", "plan": "TEST-B-001", "revision": "01"},
+  "jobs": [
+    {"id": "B-Base-01", "schedule": "试制", "part": "B-Base", "unit": "台", "qty": 4,
+     "priority": 5, "earliest": 0, "due": 28800001, "recipe": "B-Base-R1"}
+  ],
+  "windows": []
+}
