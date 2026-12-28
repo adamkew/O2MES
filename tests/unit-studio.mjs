@@ -130,7 +130,9 @@ try{
     body:JSON.stringify({name:'单元容量对照',source,selected:'main',cases:[{id:'main',title:'两批料三笔订单',scenario}]})})).json()
   assert.ok(project.ok,project.error)
   await page.goto(root+'/?project='+project.id+'&panel=roles&through=2')
-  await el('.fx-queue:has-text("车削")').waitFor()
+  // At 2 ms both lots have turning dispatches, even without a MOM ledger.
+  for(const job of ['J1','J2'])await el(`[data-fx-row][data-fx-job="${job}"]`).filter({hasText:'车削'}).waitFor()
+  assert.equal(await el('[data-fx-row][data-fx-job="J3"]').count(),0)
   await page.goto(root+'/?project='+project.id+'&view=bom');await click('[data-act=unit-studio]')
   await pick(0);assert.match(await msg(),/隐式投料/);await nu('clear');await pick(1);await pick(2)
   await fill('definition','机加');await fill('revision','3');await fill('output','交付');await nu('define')
