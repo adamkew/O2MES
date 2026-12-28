@@ -23,7 +23,7 @@ const changed=()=>failed('项目或场景已变化，请保留输入并重新核
 
 // Only store a lookup handle in this tab. Never retry a write after response
 // loss. A status read may explain an old save; it cannot apply an old preview.
-export async function saveDraft({base,intent},api,workspace,storage,current=()=>true){
+export async function saveDraft({base,intent,prepared,inverseOf},api,workspace,storage,current=()=>true){
   const project=workspace()
   const valid=()=>project===workspace()&&project.id===base.project&&project.generation===base.expected&&
     project.selected===base.selected&&current()
@@ -40,8 +40,19 @@ export async function saveDraft({base,intent},api,workspace,storage,current=()=>
     }
     return failed('上次草稿保存结果仍待核对，本次未提交。请保留输入。')
   }
+  if(inverseOf){
+    if(project.source!==inverseOf)return changed()
+    const inverse=await api('/api/language',{project:base.project,expected:base.expected,action:'undo-prepare'})
+    if(!inverse.ok)return inverse
+    prepared=inverse.draft
+    if(!inverse.valid||!prepared||prepared.intent.source!==intent.source||prepared.intent.selected!==intent.selected||
+       prepared.intent.scenario!==intent.scenario||!same(project.cases,intent.cases)||!valid())return changed()
+    intent=prepared.intent
+  }
   const frozen=JSON.parse(JSON.stringify(intent))
-  const review=await api('/api/draft/prepare',structuredClone(frozen))
+  // A language review already has a linked confirmation. Preparing again
+  // through the generic path would discard the object lineage and rulebook.
+  const review=prepared??await api('/api/draft/prepare',structuredClone(frozen))
   if(!review.ok)return review
   const {confirmation}=review
   if(!valid()||storage.getItem(slot)||review.projectId!==base.project||typeof confirmation!=='string'||!confirmation||
@@ -55,5 +66,6 @@ export async function saveDraft({base,intent},api,workspace,storage,current=()=>
   storage.removeItem(slot)
   if(!valid()||!result.source||!result.cases||result.selected!==frozen.selected)
     return failed('草稿已提交，但当前内容已变化，请保留输入并刷新核对。')
+  if(inverseOf)result.linkedPrior=inverseOf
   return result
 }

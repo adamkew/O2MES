@@ -7,6 +7,7 @@ const button=(action,index,text)=>`<button class="btn" type="button" data-act="$
 
 export function releaseView(run,catalog,modal,apply,emit){
   const {revision,releases}=catalog
+  const draftGeneration=catalog.production?undefined:workspace().generation
   const {name,version}=run.model
   const last=Math.max(0,...releases.filter(r=>r.name===name).map(r=>r.version))
   const summary=`${esc(name)} · v${version}`
@@ -22,7 +23,7 @@ export function releaseView(run,catalog,modal,apply,emit){
         const btn=$('modal-form').querySelector('[type=submit]')
         btn.disabled=true
         btn.textContent='场景验收中…'
-        const change={...form,expected:revision,...(target?{target}:{source:run.source,scenario:run.scenario})}
+        const change={...form,expected:revision,...(target?{target}:{source:run.source,scenario:run.scenario,draftGeneration})}
         const gate=await api('/api/qualify',change)
         if(!btn.isConnected||!$('dialog').open)return
         if(!gate.ok){

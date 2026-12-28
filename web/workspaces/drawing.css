@@ -1,0 +1,7 @@
+#studio #desk-view .wb.o2 {
+.drafting{flex:1;position:relative}.drawing{display:block;position:absolute;inset:0 auto auto 0}
+.defs{position:absolute;width:0;height:0;overflow:hidden}.floor{fill:var(--o2-base)}.plan .floor{fill:var(--o2-surface)}.mesh{stroke:var(--o2-mesh);stroke-width:.24;fill:none}.outline{fill:var(--o2-mesh);stroke:var(--o2-steel-front);stroke-width:.5}
+.plan .outline{fill:var(--o2-soft);stroke:var(--o2-steel-side)}.object:hover .outline,.object.pick .outline{fill:var(--o2-selection);stroke:var(--o2-orange-side);stroke-width:1.5}.object.pick use{pointer-events:all}.object[aria-hidden=true]{cursor:pointer}.object:active .outline{fill:var(--o2-bright)}
+.object:focus-visible .outline{stroke:var(--o2-focus);stroke-width:1.5}.object:focus-visible{outline:none}
+.tag{fill:var(--o2-surface)}.object text{fill:var(--o2-ink);font-weight:600}.object.pick .tag{fill:var(--o2-navy)}.object.pick text{fill:var(--o2-surface)}.live-dot{fill:var(--o2-pass);stroke:var(--o2-surface);stroke-width:1}
+}

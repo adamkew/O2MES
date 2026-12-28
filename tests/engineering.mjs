@@ -44,8 +44,9 @@ try {
     await click('#modal-form button[type=submit]')
     await el('dialog[open]').waitFor({state:'hidden'})
   }
+  const {openDesk}=await import('./workspace-navigation.mjs')
   const desk=async key=>{
-    await click('#desks [data-arg='+key+']')
+    await openDesk(page,key)
     await el('[data-desk='+key+']').waitFor()
   }
   const task=name=>click('#desk-view [data-task="'+name+'"]')
@@ -69,7 +70,7 @@ try {
   await submit()
   assert.equal((await workspace()).model.attributes[1].entries[1].value,'22')
   await page.reload()
-  await click('.wb-context [data-task=back]')
+  await click('.wb [data-task=back]')
   await el('.fac-graph .x6-node').first().waitFor()
   await desk('dev')
   await task('schema')

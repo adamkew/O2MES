@@ -76,7 +76,7 @@ try{
   assert.deepEqual(stored.model,reference.model);assert.equal(stored.source,reference.source);assert.equal(stored.status.seq,108)
   assert.deepEqual(stored.model.recipes,base.model.recipes);assert.deepEqual(stored.model.assets,base.model.assets);assert.equal(stored.scenario,base.scenario)
   assert.equal(stored.status.ir.filter(x=>x.manufacturingUnit).length,3);assert.equal(stored.status.unit_executions.length,1)
-  await click('[data-tab-name=history]');await click('[data-task=unit-history]');assert.equal(await save.count(),0)
+  await click('[data-tab-name=history]');await click('[data-study-tab="2"]');await click('[data-task=unit-history]');assert.equal(await save.count(),0)
   assert.match(await text(),/项目草稿预演/);await click('.wb-unit [data-return]');await closed()
   await el('[data-pick=time]').selectOption('943');await el('.wb-report').getByText('单元内在制').waitFor()
   assert.equal(await el('[data-task=unit-history]').count(),0)

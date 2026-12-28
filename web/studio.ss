@@ -271,7 +271,7 @@
 (define (move-edit! from to)
   (let ((xs (signal-ref from)))
     (unless (null? xs)
-      (request "/api/draft" (ui "draftData" (car xs) (ui "captureEdit" (car xs)))
+      (request "/api/draft" (ui "historyData" (car xs) (signal-ref draft))
         (lambda (next)
           (signal-set! to (cons (signal-ref draft) (signal-ref to)))
           (signal-set! from (cdr xs))
@@ -402,6 +402,14 @@
            (unless (equal? "" (js->string arg)) (js-set! data "baseline" arg))
            (request "/api/validate" data (lambda (report) (ui "validation" report)))))
         ((and (or (is-mode? "model") (is-mode? "sim")) (equal? a "apply")) (apply-edit! arg))
+        ;; Keep earlier editor history. Crossing the last linked transaction
+        ;; must use its reviewed inverse rather than a plain source save.
+        ((and (is-mode? "model") (equal? a "language-committed"))
+         (signal-set! undo-stack (cons (signal-ref draft) (signal-ref undo-stack)))
+         (signal-set! redo-stack '())
+         (signal-set! route-index 0) (signal-set! step-index 0)
+         (ui "close") (use-draft! arg)
+         (ui "toast" "工程变更已保存到草稿，未发布"))
         ((and (is-mode? "model") (equal? a "undo")) (move-edit! undo-stack redo-stack))
         ((and (is-mode? "model") (equal? a "redo")) (move-edit! redo-stack undo-stack))
         (else (pause!) (ui "action" a arg)))))

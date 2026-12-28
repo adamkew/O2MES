@@ -15,6 +15,7 @@ import {documentAction} from './app-page.js'
 import {businessDesigner} from './business-designer.js'
 import {schemaEditor} from './engineering.js'
 import {offerLocation,sourceLocator} from './compile-diagnostic.js'
+import {engineeringReview} from './engineering-review.js'
 import {captureEdit,draftData} from './draft-save.js'
 import {showDesk,closeDesk,refreshDesk,initialDesk} from './desks.js'
 import {switchArea,switchRole} from './operations-product.js'
@@ -390,6 +391,8 @@ function action(name,arg){
         ()=>workspace()===project&&project.generation===generation)
       return
     }
+    case 'language':if(edit&&isFactory()&&!workspace().production)return engineeringReview(run,arg,modal,
+      next=>emit('language-committed',next));return
     case 'master-data':if(edit&&isFactory())return masterData(run,modal,
       (model,scenario)=>emit('apply',{input:{model},route:0,step:0,scenario}),arg);return
     case 'enterprise-governance':if(edit&&isFactory())return enterpriseGovernance(run,modal,fail,apply);return
@@ -733,6 +736,11 @@ window.studio={
   previous(ms){return view.run.events.findLast(e=>e.time_ms<ms)?.time_ms??0},
   prepareMode,speed,request:sendRequest,setRate(rate){$('rate').value=rate},
   captureEdit(spec){return captureEdit(workspace(),spec)},draftData,
+  historyData(target,head){
+    const data=draftData(target,captureEdit(workspace(),target))
+    if(head.linkedPrior===target.source)data.inverseOf=head.source
+    return data
+  },
   poll(done,afterCommand=false){
     clearInterval(polling)
     const update=r=>{connectivity(!r);done(r);if(!r)connectivity(true)}

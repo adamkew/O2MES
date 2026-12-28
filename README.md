@@ -4,6 +4,8 @@ O2MES 让工程师用模型构建不同工厂的 MES。同一份制造定义贯�
 
 以下介绍**现有实现**，不是 2.0 的产品或部署划分。Studio 定义工艺、规则与岗位应用，Runtime 跟踪制造对象、设备和物料，Operations 呈现岗位工作。Chez Scheme / Swish 执行受信制造动作，SQLite 保存命令、事件和发布依据。用户模型是可检查的领域数据，不执行用户脚本。
 
+工厂 Studio 开发环境采用[五工作区入口与走查路径](docs/studio-workspaces.md)，可在[生产计划](docs/studio-planning.md)中建单、核对外部排程、保存候选、接收 APS 文件和隔离验证履约；不向现场释放工单。见[四厂合成报文、工艺基线与验收判据](cases/aps/README.md)。
+
 ## 启动和试跑
 
 ```sh
@@ -12,13 +14,15 @@ make bootstrap-web
 make studio
 ```
 
+**制造语言服务**：[工程引用、规则、差异与整组变更](docs/factory-blueprints/engineering-language.md)。可离线核对引用与工序 IR；开发 Studio 制造工程检查器支持引用和源码定位、调整工艺、确认、整组撤销和按关联发布窗口查派工。后端支持同基线合并与规则集版次核对，保存草稿不等于制品启用。
+
 **实测选配**：参见[试制契约与验证](docs/factory-blueprints/fit-v1.md)。支持单件首站按指定来源组合核验，不是自动配组。
 
 **原生制造单元**：全部工厂统一使用 Factory v28、编译器 35、规则 29、运行时 34。[路线检验许可、来源与替代批准](docs/inspection-sources.md)说明普通主附检、批次规范及实测依据的区别。另见[实测选配与固定产出](docs/factory-blueprints/selection-and-yield.md)、[齿轮传动、委外交接与线束全检](docs/factory-blueprints/engineering-relations.md)。进入[里达模型工作台](http://127.0.0.1:7311/?project=lydia&product=studio) →「制造单元设计器」，把合装、调灯和末检组合为一个可追溯执行单元，无需手写 DSL。[界面操作与验收图](docs/ui-workflow/unit-studio/README.md) · [模型与执行契约](docs/manufacturing-units.md)。单元准入与在制上限由内核执行，原有工序、实耗、返工审批和入库仍独立取证。
 
 **融合工作台与工程资产**：[制造运营 · 944 ms](http://127.0.0.1:7311/?project=lydia&panel=roles&role=planner&through=944) 可联看返工任务、实际派工、量测和凭据。[单元资产](http://127.0.0.1:7311/?project=lydia&panel=assets) 支持按来源项目、系列、版本查看和比较，显式绑定本站工艺与设备，或组合纯空间模板。参见[跨项目复用与升级](docs/ui-workflow/unit-assets/README.md)。
 
-**整车工程走查**：首次运行 `make studio`，打开 [沈阳里达厂区教学仿真](http://127.0.0.1:7311/?project=lydia&product=studio)。从车间、产线、工位反查工序；在「仿真验证」选择 943 ms，再用计划员视角和履历核对返工与复检。参见[场景与数据边界](docs/automotive-lydia.md)和[工程对象契约](docs/model-driven-workbench.md)。这是教学模型，不含厂方内部工程数据。
+**整车工程走查**：首次运行 `make studio`，打开 [沈阳里达厂区教学仿真](http://127.0.0.1:7311/?project=lydia&product=studio)。从车间、产线、工位反查工序；在「制造推演」选择试制时点 943 ms，再用计划员视角和履历核对返工与复检。参见[场景与数据边界](docs/automotive-lydia.md)和[工程对象契约](docs/model-driven-workbench.md)。这是教学模型，不含厂方内部工程数据。
 
 **制造组合设计器**：在[工程工作台](http://127.0.0.1:7311/?project=lydia&product=studio)选「整车合装」→「制造组合设计器」。从组件库拖入工作站、双工位线或复用已有资源，配置条件转移、分批汇合及限次返工。先编译预演，再保存组合草稿，不直接发布。[复现新设备派工、查看截图与验收](docs/ui-workflow/composition/README.md)。
 

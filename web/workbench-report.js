@@ -7,6 +7,8 @@ import registry from '../adapters/operations.json' with {type:'json'}
 import {evidence} from './workbench-model.js'
 import {unitOutcome} from './unit-history.js'
 import {fusion} from './fusion.js'
+import {dispatchDesk} from './workspaces/execution.js'
+import {studyPage} from './workspaces/analysis.js'
 
 const {roles,actions}=registry
 export const option=(id,label,selected)=>`<option value="${esc(id)}" ${id===selected?'selected':''}>${esc(label)}</option>`
@@ -65,7 +67,7 @@ function roleView(r,state,live){
     <p>${live?'仅查看提示，生产办理请登录独立岗位终端。':'当前是试制数据，不是现场任务。'}切换岗位不会改变身份或权限。</p>`
   if(role==='manager'){
     const d=r.operations?.delivery
-    return heading+'<h3>全厂交付概览</h3><p>'+(d?`有效原单 ${esc(d.commitments)}　净可交达标 ${esc(d.covered)}　待投放 ${esc(d.waiting)}`:'尚无交付数据')+'</p>'
+    return (state.professional?'':heading)+'<h3>全厂交付概览</h3><p>'+(d?`有效原单 ${esc(d.commitments)}　净可交达标 ${esc(d.covered)}　待投放 ${esc(d.waiting)}`:'尚无交付数据')+'</p>'
   }
   const entries=Object.keys(roles).flatMap(key=>tasks(r,key))
   const detail=`${block('岗位提示（全厂）',['事项','对象','需核对'],entries.filter(x=>x.role===role).map(x=>[x.title,x.object,x.why]))}
@@ -74,7 +76,7 @@ function roleView(r,state,live){
       return [w.workflow,join([w.job,w.lot]),node.id,w.active_skill||node.skill]
     }))}
     ${block('在制与等待',['工单','批次','工序','状态 / 原因'],r.wip.map(w=>[w.order,w.id,w.step,({'rework-review':'待返工用料复核','rework-delivery':'待追加配送',warehouse:'待实点入库',prepare:'待备料',delivery:'待送达'})[w.reason]||runLabel[w.phase]||explain(w)]))}`
-  return fusion(r,state,entries,live,detail)
+  return state.professional?dispatchDesk(r,state,entries,detail):fusion(r,state,entries,live,detail)
 }
 function monitor(r){
   const caps=r.operations?.capabilities||[]
@@ -99,7 +101,7 @@ function history(r,state,task){
   const controls=`<div class="wb-actions">${jobPick}<label>生产批次<select data-pick="lot">${e.visits?'':'<option disabled selected>批次已变化</option>'}${option('','全部批次',state.lot)}${e.lots.map(x=>option(x,j.id+' / '+x,state.lot)).join('')}</select></label></div>`
   if(!e.visits)return controls+'<p role="status">未找到原批次，请重新选择。</p>'
   const binding=join([j.recipe,j.version&&'v'+j.version,j.release&&'R'+j.release])
-  return `${controls}<h3>工单 ${esc(j.id)}　${esc(jobPhase(j))}</h3><p>工单绑定 ${esc(binding)}　计划 ${esc(j.qty)} ${esc(j.unit)}${j.fulfillment?'　整单实收 '+esc(j.fulfillment.receipts.reduce((sum,x)=>sum+x.qty,0))+' / '+esc(j.qty):''}</p>`+
+  const detail=`<h3>工单 ${esc(j.id)}　${esc(jobPhase(j))}</h3><p>工单绑定 ${esc(binding)}　计划 ${esc(j.qty)} ${esc(j.unit)}${j.fulfillment?'　整单实收 '+esc(j.fulfillment.receipts.reduce((sum,x)=>sum+x.qty,0))+' / '+esc(j.qty):''}</p>`+
     units(r,task,j.id,state.lot)+block('实际派工',['派工号','生产批','工序','实际位置','设备','人员'],e.visits.map(x=>[x.token,x.lots.join('、'),x.step,join(x.path||[]),x.machine||'—',x.employee||'—']))+
     block('检验实测',['生产批','特性','实测','当时限值','判定','凭据'],e.readings.map(x=>[x.lot,x.characteristic,x.value+' '+x.unit,x.lower+'–'+x.upper,x.pass?'合格':'不合格',x.reference]))+
     block('处置依据',['生产批','结果','原因','凭据'],e.decisions.map(x=>[x.lot,disposition[x.action]||x.action,x.reason,x.reference]))+
@@ -108,6 +110,7 @@ function history(r,state,task){
     block('实耗谱系',['工序','生产批','实物号','来源批','数量','凭据'],e.materials.map(x=>[x.step,x.wip,x.uid||'—',x.lot,x.qty+' '+x.unit,x.reference||'—']))+
     block('实点入库',['生产批','库存批','实收','库位','条码','凭据'],e.receipts.map(x=>[x.source,x.lot,x.qty,x.bin,x.codes.join('、'),x.reference]))+
     block('整单关闭记录（非 ERP 回执）',['工单','实收','复核人','凭据'],e.closures.map(x=>[x.job,x.received,x.employee,x.reference]))
+  return state.professional?studyPage(r,state,controls,detail):controls+detail
 }
 function standards(model,task){
   const org=model.operations[0],adoptions=org?.standardAdoptions||[]

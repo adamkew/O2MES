@@ -63,6 +63,23 @@ test('wrong first delivery, late preparation and changed inactive scenes never t
   }
 })
 
+test('linked history uses only the reviewed inverse and never falls back to ordinary preparation',async()=>{
+  for(const mode of ['match','prior','source','scene','policy','stale']){
+    const {project,draft,save,calls,prepared,result}=fixture()
+    project.source='newer';project.cases=structuredClone(draft.intent.cases)
+    draft.inverseOf=mode==='prior'?'other':'newer'
+    const answer=await save((path,body)=>{
+      if(path==='/api/draft')return result
+      assert.equal(path,'/api/language');assert.equal(body.action,'undo-prepare')
+      if(mode==='scene')project.cases[0].scenario='changed'
+      if(mode==='stale')project.generation++
+      return {ok:true,valid:mode!=='policy',draft:prepared({expected:7,source:mode==='source'?'unexpected':'compiled',selected:'dry',scenario:'(scenario)'})}
+    })
+    assert.equal(answer.ok,mode==='match',mode)
+    assert.deepEqual(calls.map(x=>x[0]),mode==='match'?['/api/language','/api/draft']:mode==='prior'?[]:['/api/language'])
+  }
+})
+
 test('a lost reply is looked up without ever repeating the write or applying historical data',async()=>{
   const {save,calls,prepared,records,result}=fixture()
   const lost=await save((path,x)=>path.endsWith('/prepare')?prepared(x):{ok:false,offline:true})

@@ -39,7 +39,8 @@ async function stage(n){
       await p.goto(url+'/?project='+id+(product?'&product='+product:'&view=bom')+more)
       await wait(product?'.desk-root[data-product='+product+']':'#factory .fac-tabs')
     }
-    const product=async id=>{await click('#desks [data-product='+id+']');await wait('.desk-root[data-product='+id+']')}
+    const {openDesk}=await import('./workspace-navigation.mjs')
+    const product=async id=>{await openDesk(p,id);await wait('.desk-root[data-product='+id+']')}
     const api=async(path,data)=>{
       const response=await p.request.fetch(url+'/api/projects'+path,{method:data?'POST':'GET',data})
       const r=await response.json()

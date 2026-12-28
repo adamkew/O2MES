@@ -2,21 +2,29 @@
 version: alpha
 name: O2MES
 colors:
-  primary: '#1548B7'
-  on-primary: '#FFFFFF'
-  ink: '#18253B'
-  text: '#394860'
-  muted: '#455570'
+  primary: '#FFC68A'
+  on-primary: '#102238'
+  brand: '#F57818'
+  bright: '#FFAB57'
+  hover: '#FFD5AA'
+  pressed: '#FFC286'
+  accent-ink: '#7B3600'
+  ink: '#192B40'
+  text: '#33465C'
+  muted: '#42536B'
   surface: '#FFFFFF'
-  canvas: '#F7F9FC'
-  selection: '#ECF3FF'
-  rail: '#182B48'
-  on-rail: '#D9E5FA'
-  rule: '#E2E7EF'
-  focus: '#2864ED'
-  pending: '#754000'
-  pending-surface: '#FFF2DD'
-  recorded: '#07604B'
+  canvas: '#F3F6F9'
+  selection: '#FFF0E4'
+  rail: '#182F49'
+  raised: '#24405E'
+  on-rail: '#DEEAFA'
+  rule: '#DCE4ED'
+  focus: '#245AD8'
+  pending: '#694000'
+  pending-surface: '#FFF2CA'
+  error: '#962828'
+  error-surface: '#FFEBEB'
+  recorded: '#075844'
   recorded-surface: '#E4F6EF'
 typography:
   title:
@@ -40,7 +48,8 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
 rounded:
-  control: 8px
+  control: 4px
+  panel: 8px
   label: 4px
 spacing:
   xs: 4px
@@ -88,7 +97,7 @@ O2MES 统一工作台：按岗位找任务，沿工艺路线回查当时的证�
 
 ## Colors
 
-白色工作面、冷灰底、钢蓝导航。蓝色只标识当前选择、焦点、主要操作。琥珀表示待核对，绿色表示已记录；图标与文字必须独立表达状态。对比度按实际前景和底色审计。
+按 PDR-005 与 05 交互规范，深蓝框架、白色工作面、冷灰底。工业橙标识品牌与选中线，主操作使用浅橙底深蓝字；深色轨道用亮橙焦点，亮面用焦点蓝。琥珀表示待核对，绿色表示已记录；图标与文字必须独立表达状态。对比度按实际前景和底色审计。
 
 ## Typography
 
@@ -104,7 +113,7 @@ O2MES 统一工作台：按岗位找任务，沿工艺路线回查当时的证�
 
 ## Shapes
 
-控件圆角 8，状态标记 4。以底色和间距分区，列头与行用细分隔线，不用装饰卡片堆砌。
+控件与状态标记圆角 4，作业分区圆角 8。以底色和间距分区，列头与行用细分隔线，不用装饰卡片堆砌。
 
 ## Components
 

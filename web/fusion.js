@@ -31,14 +31,14 @@ const opt=(k,label,v)=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l
 const panels={events:'事件记录',materials:'物料实耗',quality:'检验依据',model:'执行版本'}
 const scopeNames={all:'制造工作台',mine:'本岗待办',other:'他岗协作',orders:'工单记录'}
 const identifiers=(e,lot)=>[...new Set(e.proofs?.filter(p=>p.kind==='bind-unit'&&p.lot===lot&&p.uid).map(p=>p.uid))].join('、')
-function tolerance(r){
+export function tolerance(r){
   const delta=r.value<r.lower?r.value-r.lower:r.value>r.upper?r.value-r.upper:0
   const range=Math.max(r.upper-r.lower,Math.abs(delta),1),min=r.lower-range/2,max=r.upper+range/2
   const x=n=>8+Math.max(0,Math.min(1,(n-min)/(max-min)))*240
   return `<svg class="fx-range" viewBox="0 0 256 24" aria-hidden="true"><path d="M8 12H248"/><path d="M${x(r.lower)} 12H${x(r.upper)}"/><path d="M${x(r.value)} 3v18"/></svg>${delta?`<mark>${delta<0?'低于下限':'高于上限'} ${Math.abs(delta)} ${esc(r.unit)}</mark>`:''}`
 }
 const identity=(job,lot)=>JSON.stringify([job,lot])
-function records(s,jobs,entries){
+export function records(s,jobs,entries){
   const rows=new Map()
   for(const x of entries){
     const key=JSON.stringify([x.title,x.object,x.why,x.job,x.lot,x.token])
@@ -55,7 +55,7 @@ function records(s,jobs,entries){
   }
   return {tasks:[...rows.values()],orders}
 }
-function trace(e,selected,tab){
+export function trace(e,selected,tab){
   const j=e.job
   if(!j||!e.visits)return '<p>没有明确的工单与批次关联，不推断实绩。</p>'
   const on=x=>!selected||x.token===selected.token
@@ -104,7 +104,7 @@ export function fusion(s,state,entries,live,other){
     <p>${live?'以下履历只读，生产办理请登录岗位终端。':'试制快照，非现场待办。'}岗位视角不授予权限。</p></aside>
     <div class="fx-center"><section><div class="fx-row"><h3>${label}</h3><input type="search" data-fx-search placeholder="筛选任务、工单或批次" aria-label="筛选任务、工单或批次" value="${esc(fx.query)}"></div>
       <div class="fx-queue"><div class="fx-head"><span>事项</span><span>工单 / 批次</span><span>绑定单件</span><span>责任岗位</span></div>
-      ${rows.map(x=>`<button type="button" data-fx-row="${esc(x.key)}" aria-pressed="${x===row}"><b>${esc(x.title)}</b><span>${esc([x.job||x.object,x.lot].filter(Boolean).join(' / '))}</span><span>${esc(x.uid||orders.find(y=>y.job===x.job&&y.lot===x.lot)?.uid||'—')}</span><span>${esc(who(x))}</span></button>`).join('')||'<p>没有符合条件的记录。</p>'}</div></section>
+      ${rows.map(x=>`<button type="button" data-fx-row="${esc(x.key)}" data-fx-job="${esc(x.job)}" aria-pressed="${x===row}"><b>${esc(x.title)}</b><span>${esc([x.job||x.object,x.lot].filter(Boolean).join(' / '))}</span><span>${esc(x.uid||orders.find(y=>y.job===x.job&&y.lot===x.lot)?.uid||'—')}</span><span>${esc(who(x))}</span></button>`).join('')||'<p>没有符合条件的记录。</p>'}</div></section>
       <section><div class="fx-row"><h3>工单流程</h3><small>${j?esc(trail):'未关联工单'}</small>${focused?'<button type="button" data-fx-token="">全部派工</button>':''}<span data-fx-pages hidden><button type="button" aria-label="前面的工序" data-fx-scroll="-1">${svg('ChevronLeft')}</button><button type="button" aria-label="后面的工序" data-fx-scroll="1">${svg('ChevronRight')}</button></span></div>
       <div class="fx-route">${process||'<p>当前没有关联派工。</p>'}</div><p>${j?esc(context):''}${visits.length?'　按实际派工排列，图为示意。':''}</p></section>
       <section><div class="fx-row">${Object.entries(panels).map(([k,l])=>`<button type="button" data-fx-panel="${k}" aria-pressed="${fx.panel===k}">${l}</button>`).join('')}</div>${token&&!focused?'<p>当前批次没有该派工的实绩。</p>':trace(e,focused,fx.panel)}</section>

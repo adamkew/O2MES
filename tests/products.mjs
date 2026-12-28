@@ -36,8 +36,9 @@ try{
   const el=s=>page.locator(s)
   const desk=el('.desk-root')
   const entry=(id,product)=>origin+'/?project='+id+'&product='+product
+  const {openDesk}=await import('./workspace-navigation.mjs')
   const product=async name=>{
-    await el('#desks [data-product='+name+']').click()
+    await openDesk(page,name)
     await el('.desk-root[data-product='+name+']').waitFor()
   }
   const shot=(name,p=page)=>p.screenshot({path:'test-results/product-'+name+'.png'})
