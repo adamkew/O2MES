@@ -80,6 +80,23 @@ test('linked history uses only the reviewed inverse and never falls back to ordi
   }
 })
 
+test('linked redo restores only the reviewed scene and leaves inactive inputs intact',async()=>{
+  for(const change of [false,true]){
+    const {project,draft,save,calls,prepared,result}=fixture()
+    project.source=draft.inverseOf='previous';draft.redo=true
+    project.cases=structuredClone(draft.intent.cases)
+    project.cases[0].scenario='(scenario ; earlier\n)'
+    if(change)project.cases[1].title='not reviewed'
+    const answer=await save((path,body)=>{
+      if(path==='/api/draft')return result
+      assert.equal(body.action,'redo-prepare')
+      return {ok:true,valid:true,draft:prepared({source:'compiled',expected:7,selected:'dry',scenario:'(scenario)'})}
+    })
+    assert.equal(answer.ok,!change);assert.equal(calls.length,change?1:2)
+    if(!change)assert.equal(answer.linkedOperation,'redo')
+  }
+})
+
 test('a lost reply is looked up without ever repeating the write or applying historical data',async()=>{
   const {save,calls,prepared,records,result}=fixture()
   const lost=await save((path,x)=>path.endsWith('/prepare')?prepared(x):{ok:false,offline:true})

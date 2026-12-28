@@ -1,5 +1,6 @@
 import {$,esc} from './ui.js'
 import {api,workspace} from './projects.js'
+import {languageClient} from './language-client.js'
 
 // Presentation hints only. The admissible commands, argument types and
 // transitions come from the compiler's capability signatures.
@@ -20,11 +21,19 @@ const field=(id,title,attrs='required maxlength="100"')=>`<label>${title}<input 
 const val=k=>$('ca-'+k).value.trim()
 const button=(id,label)=>`<button type="button" class="btn" id="ca-${id}">${label}</button>`
 
-export async function composeAction(run,modal,fail,apply){
-  let verified,epoch=0,changed=false
-  const form=modal('组合制造动作 · 本站应用','<div id="std-work">正在读取受信能力…</div>','保存已试制草稿',()=>{
-    if(verified)apply(verified.source,verified.scenario)
+export async function composeAction(run,modal,fail,committed){
+  let verified,epoch=0,changed=false,saving=false
+  const form=modal('组合制造动作 · 本站应用','<div id="std-work">正在读取受信能力…</div>','保存已试制草稿',async()=>{
+    if(!verified||saving)return
+    const proposal=verified
+    saving=true;form.inert=true
+    try{
+      const reply=await client.save(proposal,()=>verified===proposal)
+      changed=false;committed(reply)
+    }catch(e){if(form.isConnected)fail(e.message)}
+    finally{saving=false;form.inert=false}
   },true)
+  const client=languageClient(run,form)
   const root=$('std-work'),save=form.querySelector('[type=submit]')
   save.disabled=true;form.hasEdits=()=>changed
   const library=await api('/api/standards')
@@ -183,12 +192,10 @@ export async function composeAction(run,modal,fail,apply){
       const error=message=>{restore(i);return fail(`分支 ${i+1}：${message}`)}
       if(!b.chain.length)return error('请先追加事务步骤。')
       const args=b.chain.flatMap(e=>e.inputs)
-      const action={id:b.id,revision:1,inputs:args.map(({id,label,type})=>({id,label,type})),requirements:b.require?[{rule:b.require}]:[],
-        transactions:[{effects:b.chain.map(e=>({command:e.command,arguments:e.inputs.map(p=>({source:'input',value:p.id}))}))}],outputs:[{name:b.event}]}
       const guard=b.guard==='new'?{id:b.rule,mode:b.mode,dependencies:[],tests:b.tests}:false
-      const transition={action:b.id,from:b.chain[0].from,to:b.chain.at(-1).to,label:b.label,instruction:b.instruction,
-        guards:b.guard?[{rule:guard?guard.id:rules[+b.guard].id}]:[]}
-      changes.push({action,guard,transition})
+      changes.push({id:b.id,event:b.event,label:b.label,instruction:b.instruction,guard,
+        requirements:b.require?[b.require]:[],guards:b.guard?[guard?guard.id:rules[+b.guard].id]:[],
+        steps:b.chain.map(e=>({command:e.command,captions:e.inputs.map(p=>p.label)}))})
       if(!b.insert)continue
       const time=Number(b.time),values=args.map(p=>p.type==='positive'?Number(p.sample):p.sample.trim())
       if(!b.job||!b.actor||!b.time||!Number.isSafeInteger(time)||time<0||values.some(x=>!x||typeof x==='number'&&(!Number.isSafeInteger(x)||x<1)))return error('请填写试制工单、资源、时刻和所有现场输入。')
@@ -198,14 +205,15 @@ export async function composeAction(run,modal,fail,apply){
     }
     invalidate();const ticket=epoch
     $('ca-try').disabled=true;$('std-result').textContent='编译动作并核对执行实绩…'
-    const r=await api('/api/standards/compose',{expected:library.generation,recipe:route.id,step:step.id,application:val('app'),role:val('role'),changes,scenario})
-    if(!root.isConnected||ticket!==epoch)return
+    const data={object:[['recipe',route.id],['op',step.id]],application:val('app'),role:val('role'),branches:changes,scenario}
+    const r=await client.call('behavior-preview',data)
+    if(!client.current()||ticket!==epoch)return
     $('ca-try').disabled=false
-    if(!r.ok)$('std-result').textContent='校验未通过：'+r.error
+    if(!r.ok||!r.valid)$('std-result').textContent='校验未通过：'+(r.error||r.diagnostics.map(x=>x.message).join('；'))
     else{
       const receipts=r.status.operations.jobs.flatMap(j=>j.resource_actuals.flatMap(a=>(a.actions||[]).filter(x=>branches.some(b=>b.id===x.operation))
         .map(x=>`#${a.token} ${x.actor} · ${x.operation} → ${x.event} · ${routeText(x)}`)))
-      $('std-result').textContent='试制完成　'+receipts.join('　');verified=r;save.disabled=false
+      $('std-result').textContent='试制完成　'+receipts.join('　');verified={action:'behavior-preview',data,preview:r};save.disabled=false
     }
     $('std-result').scrollIntoView({block:'nearest'})
   }

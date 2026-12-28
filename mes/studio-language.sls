@@ -3,9 +3,10 @@
 (library (mes studio-language)
   (export language-request)
   (import (chezscheme) (swish json) (mes projects) (mes workbench)
-          (mes engineering-repository) (mes engineering-modules) (mes engineering-policy) (mes engineering-session) (mes studio-diagnostics) (mes engineering-evidence)
-          (only (mes factory model) factory-binding-notices factory-name factory-operations get)
-          (only (mes metamodel) valid-id?)
+          (mes engineering-behavior) (mes engineering-repository) (mes engineering-modules) (mes engineering-policy) (mes engineering-session) (mes studio-diagnostics) (mes engineering-evidence)
+          (only (mes factory model) factory-binding-notices factory-name factory-operations factory-schema recompile-factory get)
+          (only (mes representation) json->instance)
+          (only (mes metamodel) valid-id? read-one)
           (only (mes engineering-quantities) quantity-contract)
           (only (mes engineering-index) reference-contract)
           (only (mes factory manifest) factory-package-text factory-manifest)
@@ -28,14 +29,16 @@
           book)))
   (define (record-review db project old next result policies book)
     (define selected (field project 'selected))
+    (define prior-scenario (field (scenario-by-id (field project 'cases) selected) 'scenario))
     (define input (json:make-object [source (field result 'source)] [expected (field project 'generation)]
-      [selected selected] [scenario (field (scenario-by-id (field project 'cases) selected) 'scenario)]))
-    (define proof (json:make-object [rulebook book] [base (session-lineage old)] [lineage (session-lineage next)]
+      [selected selected] [scenario (json:ref result 'scenario prior-scenario)]))
+    (define proof (json:make-object [priorScenario prior-scenario] [rulebook book] [base (session-lineage old)] [lineage (session-lineage next)]
       [quantityContract (and (pair? policies) (quantity-contract))] [referenceContract (reference-contract)]
       [operation (json:ref result 'operation "change")] [inverseOf (json:ref result 'inverseOf #f)]
       [origin (json:ref result 'origin #f)] [parents (json:ref result 'parents '())]
       [basis (field project 'source)] [priorArtifact (factory-package-text (session-model old))]
       [artifact (factory-package-text (session-model next))]
+      [analysis (field result 'analysis)] [compilation (json:ref result 'compilation #f)]
       [impact (field result 'impact)] [changes (field result 'changes)] [diff (field result 'diff)] [policies policies] [diagnostics (field result 'diagnostics)]))
     (prepare-linked-draft! db project input proof))
   (define (trace-revision db project generation uid)
@@ -63,6 +66,7 @@
         [basis (factory-manifest prior)]
         [manifest (factory-manifest model)] [changes (field meta 'changes)] [diff (field meta 'diff)] [policies (field meta 'policies)]
         [diagnostics (field meta 'diagnostics)] [quantityContract (json:ref meta 'quantityContract #f)]
+        [analysis (json:ref meta 'analysis #f)] [compilation (json:ref meta 'compilation #f)]
         [rulebook (field meta 'rulebook)] [impact (field meta 'impact)] [before before] [after after]))))
   ;; Undo means another reviewed transaction, not moving the head backwards.
   ;; A later independent edit must never be overwritten by a historical undo.
@@ -143,21 +147,39 @@
              (for-each unidentified! (field result 'diagnostics))
              (json:extend-object result [origin origin] [source source] [manifest (factory-manifest model)]
                [warnings (binding-notices (factory-binding-notices model) source)])))]
-        [(equal? action "compare")
+        [(member action '("compare" "editor-check"))
          ;; A whole-model proposal is not a sequence of checked edits. Never
          ;; infer continuity or allow it to acquire a linked save ticket.
          (let ([text? (hashtable-contains? request 'source)])
            (shape (if text? '(source) '(model)) '(policies rulebook))
-           (let* ([model (require-family project (if text? (project-model (field request 'source))
-                              (project-compile-json "factory" (field request 'model))))]
+           (let* ([model (recompile-factory (session-model s)
+                           (if text? (read-one (open-input-string (field request 'source)) 'project)
+                               (json->instance factory-schema (field request 'model))))]
                   [source (if text? (field request 'source) (project-source model))]
                   [proposal (open-engineering id (json:make-object [epoch #f] [aliases '()]) model source)]
                   [result (session-check proposal policies)])
-             (unless (equal? (factory-name model) (factory-name (session-model s)))
-               (error 'studio "不能将不同工厂按路径比较"))
              (for-each unidentified! (field result 'diagnostics))
-             (json:extend-object result [comparison "path-only"] [diff (session-diff s proposal '())]
-               [manifest (factory-manifest model)] [warnings (binding-notices (factory-binding-notices model) source)])))]
+             (json:extend-object result [warnings (binding-notices (factory-binding-notices model) source)]
+               [manifest (factory-manifest model)] [compilation (compilation-report s proposal)])
+             (if (equal? action "editor-check")
+                 ;; Independent editors submit no identity evidence. Supply the
+                 ;; canonical source, never a linked confirmation or a UID.
+                 (json:extend-object result [source (project-source model)] [comparison "independent"])
+                 (begin
+                   (unless (equal? (factory-name model) (factory-name (session-model s)))
+                     (error 'studio "不能将不同工厂按路径比较"))
+                   (json:extend-object result [comparison "path-only"] [diff (session-diff s proposal '())])))))]
+        [(member action '("behavior-preview" "behavior-prepare"))
+         (shape '(object application role branches scenario) '(policies))
+         (let* ([site (session-inspect s (field request 'object) #f)]
+                [trial (compose-behavior project site request)] [model (project-model (field trial 'source))])
+           (let-values ([(next result) (session-add-behavior s site model (field request 'branches) policies)])
+             (json:extend-object result [operation "behavior"] [status (field trial 'status)]
+               [scenario (field trial 'scenario)] [origin (json:make-object [application (field request 'application)]
+                                                                    [role (field request 'role)])])
+             (when (and (equal? action "behavior-prepare") (field result 'valid))
+               (json:set! result 'draft (record-review db project s next result policies book)))
+             result))]
         [(member action '("undo-preview" "undo-prepare" "redo-preview" "redo-prepare"))
          (shape '() '())
          (let ([redo? (member action '("redo-preview" "redo-prepare"))])
@@ -165,6 +187,8 @@
            (let-values ([(next result) (inverse s proof)])
              (json:set! result 'operation (if redo? "redo" "undo"))
              (json:set! result 'inverseOf (field proof 'confirmation))
+             (when (hashtable-contains? proof 'priorScenario)
+               (json:set! result 'scenario (field proof 'priorScenario)))
              (when (and (member action '("undo-prepare" "redo-prepare")) (field result 'valid))
                (json:set! result 'draft (record-review db project s next result (field proof 'policies) book)))
              result))]
@@ -195,7 +219,7 @@
                             (json:make-object [epoch generation] [aliases '()]))])
           (when r (assert-basis r model source))
           (guard (e [else
-                     (let ([d (compile-diagnostic e (and (equal? action "compare") (json:ref request 'source #f)))])
+                     (let ([d (compile-diagnostic e (and (member action '("compare" "editor-check")) (json:ref request 'source #f)))])
                        (if d (json:extend-object (json-error (condition-message e)) [diagnostic d]) (raise e)))])
             (json:extend-object (dispatch (open-engineering id lineage model source) r)
               [ok #t] [project id] [generation generation] [epoch (field lineage 'epoch)]

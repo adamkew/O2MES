@@ -4,6 +4,7 @@ import {schemaView} from './modeling.js'
 import {hierarchy} from './hierarchy.js'
 import './engineering.css'
 import {diagnosticPath} from './compile-diagnostic.js'
+import {languageClient} from './language-client.js'
 
 const options=(items,current)=>items.map(row=>{
   const [key,name]=Array.isArray(row)?row:[row,row]
@@ -59,15 +60,19 @@ function attributeForm(model,index,modal,apply){
 
 // Walk the actual schema, including nested rules. The compiler still checks
 // typed references, local recipe scopes and downstream business conditions.
-export function schemaEditor(run,modal,apply){
+export function schemaEditor(run,modal,apply,committed){
   const model=structuredClone(run.model),defs=run.schema.entities
   const records=new Map(defs.map(e=>[e.id,[]])),paths=model.parts&&hierarchy(model)
-  function collect(e,obj,path,recipe){
+  function collect(e,obj,path,recipe,address=[]){
     if(e.id==='recipe'||e.id==='route')recipe=obj
     const name=e.id==='applies'?[obj.standard,obj.part,obj.recipe==='-'?'全部路线（含新增）':obj.recipe,obj.step].join(' / ')
       :paths?.trail[e.id]?.(obj.id)??obj[e.fields[0]?.key]??e.label
-    records.get(e.id).push({obj,path:[...path,name].join(' / '),recipe})
-    for(const c of e.children)for(const child of obj[c.key])collect(defs.find(t=>t.id===c.entity),child,[...path,name],recipe)
+    records.get(e.id).push({obj,path:[...path,name].join(' / '),recipe,address})
+    for(const c of e.children){
+      const spec=defs.find(t=>t.id===c.entity),first=spec.fields[0]
+      obj[c.key].forEach((child,i)=>collect(spec,child,[...path,name],recipe,
+        [...address,[spec.id,first?.type==='id'?child[first.key]:i+1]]))
+    }
   }
   collect(defs[0],model,[])
   const used=defs.filter(e=>records.get(e.id).length&&e.fields.length&&!e.id.startsWith('attribute'))
@@ -79,24 +84,58 @@ export function schemaEditor(run,modal,apply){
       custom+`<div class="eng-grid">${menu('objectType','对象类型',used.map(e=>[e.id,e.label+' · '+records.get(e.id).length+' 项']),model.parts?'op':'step')}
         <label>选择对象<select name="objectIndex"></select></label></div>
         <div role="status" id="edit-count"></div><div class="eng-grid" id="object-values"></div>
+        ${committed?'<button type="button" class="btn" data-linked>关联预审</button><p data-linked-result role="status"></p>':''}
         <div class="eng-heading"><b>内置类型参考</b><input type="search" id="schema-filter" placeholder="查找名称或字段" aria-label="查找名称或字段"></div>`+schemaView(run),
       '校验并保存草稿',d=>{
         if(!capture())return
-        // Preserve all edited rows across validation failures. The compiler
-        // validates their references together, including any paired renames.
-        const backups=[]
-        for(const [row,values] of edits){
-          backups.push([row.obj,{...row.obj}])
-          Object.assign(row.obj,values)
-        }
-        if(entity.id==='op')selectOperation(row.recipe,row.obj)
-        const modified=structuredClone(model)
-        for(const [obj,prior] of backups)Object.assign(obj,prior)
-        apply(modified)
+        apply(snapshot(true))
       },true)
     const {objectType,objectIndex}=form.elements
     const edits=new Map()
     let row,entity,index
+    function snapshot(select=false){
+      const backups=[]
+      for(const [r,values] of edits){backups.push([r.obj,{...r.obj}]);Object.assign(r.obj,values)}
+      try{
+        if(select&&entity.id==='op')selectOperation(row.recipe,row.obj)
+        return structuredClone(model)
+      }finally{for(const [obj,prior] of backups)Object.assign(obj,prior)}
+    }
+    if(committed){
+      const client=languageClient(run,form),button=form.querySelector('[data-linked]'),out=form.querySelector('[data-linked-result]')
+      let review=null
+      form.addEventListener('input',()=>{review=null;button.textContent='关联预审';out.textContent=''})
+      button.onclick=async()=>{
+        if(!capture()||!client.current())return
+        form.inert=true
+        try{
+          if(review){
+            const saved=await client.save(review)
+            edits.clear();committed(saved);return
+          }
+          if(!edits.size)throw Error('请先修改对象字段。')
+          const list=await client.call('catalog')
+          if(!list.ok)throw Error(list.error)
+          const ids=new Map(list.objects.map(o=>[JSON.stringify(o.path),o.objectId]))
+          // Only explicit edits against original rows, never a diff inferred
+          // from the final values. The server checks the entire JSON result.
+          const left=[]
+          for(const [r,values] of edits){
+            const uid=ids.get(JSON.stringify(r.address))
+            if(!uid)throw Error('未找到原工程对象，请核对草稿。')
+            for(const [field,after] of Object.entries(values))left.push({uid,field,before:r.obj[field],after})
+          }
+          const data={left,model:snapshot()},action='editor-preview',preview=await client.call(action,data)
+          if(!client.current())return
+          if(!preview.ok)throw Error(preview.error)
+          if(!preview.valid)throw Error(preview.diagnostics.map(d=>d.message).join('；'))
+          out.textContent=preview.diff.map(d=>`${d.path.map(x=>x[1]).join(' / ')} ${d.field}：${d.before} → ${d.after}`).concat(
+            [...preview.analysis.findings,...preview.warnings,...preview.diagnostics].map(d=>d.message||d.code)).join('；')
+          review={action,data,preview};button.textContent='确认关联保存草稿'
+        }catch(e){out.textContent=e.message}
+        finally{form.inert=false}
+      }
+    }
     function capture(){
       if(!row)return true
       const input=$('object-values').querySelector(':invalid')

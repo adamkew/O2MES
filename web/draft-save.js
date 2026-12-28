@@ -23,18 +23,24 @@ const changed=()=>failed('项目或场景已变化，请保留输入并重新核
 
 // Only store a lookup handle in this tab. Never retry a write after response
 // loss. A status read may explain an old save; it cannot apply an old preview.
-export async function saveDraft({base,intent,prepared,inverseOf},api,workspace,storage,current=()=>true){
+export async function resolveDraft(project,api,storage){
+  const slot='mes-draft:'+project,pending=storage.getItem(slot)
+  if(!pending)return null
+  const status=await api('/api/draft/status',{confirmation:pending},project)
+  if(!status.ok||status.confirmation!==pending||status.projectId!==project||
+     !['committed','stale'].includes(status.state)||storage.getItem(slot)!==pending)return null
+  storage.removeItem(slot)
+  return status
+}
+export async function saveDraft({base,intent,prepared,inverseOf,redo},api,workspace,storage,current=()=>true){
   const project=workspace()
   const valid=()=>project===workspace()&&project.id===base.project&&project.generation===base.expected&&
     project.selected===base.selected&&current()
   if(!valid()||intent.expected!==base.expected)return changed()
   const slot='mes-draft:'+base.project
-  const pending=storage.getItem(slot)
-  if(pending){
-    const status=await api('/api/draft/status',{confirmation:pending})
-    if(status.ok&&status.confirmation===pending&&status.projectId===base.project&&
-       (status.state==='committed'||status.state==='stale')){
-      storage.removeItem(slot)
+  if(storage.getItem(slot)){
+    const status=await resolveDraft(base.project,api,storage)
+    if(status){
       return failed(status.state==='committed'?`上次保存已提交至草稿第 ${status.generation} 代，请刷新核对。本次未保存。`:
         '上次确认已过期，请刷新并重新核对。本次未保存。')
     }
@@ -42,11 +48,13 @@ export async function saveDraft({base,intent,prepared,inverseOf},api,workspace,s
   }
   if(inverseOf){
     if(project.source!==inverseOf)return changed()
-    const inverse=await api('/api/language',{project:base.project,expected:base.expected,action:'undo-prepare'})
+    const priorCases=structuredClone(project.cases)
+    const inverse=await api('/api/language',{project:base.project,expected:base.expected,action:redo?'redo-prepare':'undo-prepare'})
     if(!inverse.ok)return inverse
     prepared=inverse.draft
     if(!inverse.valid||!prepared||prepared.intent.source!==intent.source||prepared.intent.selected!==intent.selected||
-       prepared.intent.scenario!==intent.scenario||!same(project.cases,intent.cases)||!valid())return changed()
+       prepared.intent.scenario!==intent.scenario||!same(project.cases,priorCases)||
+       !same(priorCases.map(c=>c.id===intent.selected?{...c,scenario:intent.scenario}:c),intent.cases)||!valid())return changed()
     intent=prepared.intent
   }
   const frozen=JSON.parse(JSON.stringify(intent))
@@ -66,6 +74,6 @@ export async function saveDraft({base,intent,prepared,inverseOf},api,workspace,s
   storage.removeItem(slot)
   if(!valid()||!result.source||!result.cases||result.selected!==frozen.selected)
     return failed('草稿已提交，但当前内容已变化，请保留输入并刷新核对。')
-  if(inverseOf)result.linkedPrior=inverseOf
+  if(inverseOf){result.linkedPrior=inverseOf;result.linkedOperation=redo?'redo':'undo'}
   return result
 }

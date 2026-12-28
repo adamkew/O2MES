@@ -254,7 +254,11 @@
               (let ([obj (parse-json body)])
                 (factory-study (read-input obj 'source)
                   (read-scenario-port (open-input-string (field obj 'scenario)) "scenario") (field obj 'asset)))]
-             [(equal? path "/api/compile") (compile-request project (parse-json body))]
+             [(equal? path "/api/compile")
+              (let ([input (parse-json body)])
+                (if (and factory-editor? (json:object? input) (equal? "editor-check" (json:ref input 'action #f)))
+                    (language-request index project input control)
+                    (compile-request project input)))]
              [(equal? path "/api/standards") (trial-standard project (parse-json body))]
              [(equal? path "/api/enterprise-standards") (enterprise-command index project (parse-json body))]
              [(equal? path "/api/standards/upgrade") (trial-upgrade project (parse-json body))]

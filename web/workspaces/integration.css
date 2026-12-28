@@ -9,6 +9,11 @@
   .eng-review{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--o2-m);font:var(--o2-body)/1.5 var(--o2-font);font-variant-numeric:tabular-nums}
   .er-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--o2-l)}
   .er-chain,.er-tools,.er-copy,li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--o2-s)}
+  .er-columns>section{min-width:0;overflow-wrap:anywhere}
+  .er-columns details{margin:0;padding-block:var(--o2-xs)}
+  [data-language-tools] :is(select,textarea,input){width:100%;min-width:0;max-width:100%}
+  [data-language-tools] summary{font-weight:600}
+  [data-language-tools] [open]>summary{color:var(--o2-accent-ink)}
   .er-chain{background:var(--o2-canvas);padding-inline:var(--o2-s)}
   .er-chain b,.er-chain span{padding:var(--o2-s)}
   .er-chain b{background:var(--o2-selection);border-bottom:var(--o2-xs) solid var(--o2-brand)}

@@ -3,15 +3,17 @@
 (library-directories (cons (cd) (library-directories)))
 (import (mes engineering-session) (mes engineering-index) (mes engineering-policy)
         (only (mes engineering-quantities) quantity-catalog)
-        (only (mes metamodel) schema-entities schema-version entity-id entity-fields)
-        (only (mes factory model) factory-schema factory-name get)
+        (only (mes metamodel) schema-entities schema-version entity-id entity-fields read-one)
+        (only (mes engineering-static) static-review)
+        (only (mes factory model) factory-schema factory-name get recompile-factory)
         (only (mes workbench) project-model model-family project-source)
         (only (mes factory manifest) factory-manifest)
         (mes engineering-modules)
         (only (mes protocol) render-json parse-json))
 (define (load-file path) (call-with-input-file path get-string-all))
-(define (open-file-session path)
-  (let* ([text (load-file path)] [f (project-model text)])
+(define (open-file-session path . prior)
+  (let* ([text (load-file path)] [f (if (null? prior) (project-model text)
+         (recompile-factory (session-model (car prior)) (read-one (open-input-string text) 'project)))])
     (unless (equal? (model-family f) "factory") (error 'language "需要 Factory 工程"))
     (open-engineering path (json:make-object [epoch #f] [aliases '()]) f text)))
 (define (audit files)
@@ -29,7 +31,7 @@
   (define (scan file)
     (define s (open-file-session file)) (define g (session-index s))
     (define links (apply append (map (lambda (n) (outgoing g (get n 'path))) (index-nodes g))))
-    (json:make-object [file file] [nodes (length (index-nodes g))] [edges (length links)]
+    (json:make-object [file file] [analysis (static-review (session-model s))] [nodes (length (index-nodes g))] [edges (length links)]
       [scopedEdges (length (filter (lambda (e) (eq? 'scoped (get e 'kind))) links))]))
   (for-each inventory entities)
   (json:make-object [metamodel (schema-version factory-schema)] [entities (length entities)]
@@ -51,10 +53,11 @@
        (exact-keys! request '(policies) '(policies))
        (session-check (open-file-session file) (json:ref request 'policies #f)))]
     [("diff" ,a ,b)
-     (let ([left (open-file-session a)] [right (open-file-session b)])
+     (let* ([left (open-file-session a)] [right (open-file-session b left)])
        (unless (equal? (factory-name (session-model left)) (factory-name (session-model right)))
          (error 'language "不跨厂推断差异"))
-       (json:make-object [comparison "path-only"] [diff (session-diff left right '())]))]
+       (json:make-object [comparison "path-only"] [compilation (compilation-report left right)]
+                         [analysis (static-review (session-model right))] [diff (session-diff left right '())]))]
     [,_ (error 'language "link BUNDLE [PRIOR-RESULT.json] | audit [FACTORY ...] | inspect FACTORY RECIPE STEP | check FACTORY RULES.json | diff BEFORE AFTER")]))
 (let ([r (run (command-line-arguments))])
   (display (render-json r)) (newline)

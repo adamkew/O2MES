@@ -289,7 +289,21 @@ function showPending(saved){
 }
 function sendRequest(path,payload,done){
   const form=dialog.open&&$('modal-form')
-  if(path==='/api/compile'&&form&&(form.diagnosticLocator||form.elements.namedItem('source'))){
+  if(path==='/api/compile'&&isFactory()&&!workspace().production){
+    const project=workspace(),expected=project.generation,finish=done
+    payload={...payload,project:project.id,expected,action:'editor-check'}
+    done=r=>{
+      if(!r.ok)return finish(r)
+      if(workspace()!==project||expected!==project.generation||r.project!==project.id||r.generation!==expected||r.comparison!=='independent')
+        return finish({ok:false,error:'工程已变化，请保留输入并重新核对。'})
+      if(!r.valid)return finish({ok:false,error:r.diagnostics.filter(x=>x.severity==='error').map(x=>x.message).join('；')})
+      const warnings=r.analysis.findings.map(d=>d.path.map(x=>x[1]).join(' / ')+'：'+d.message)
+      if(r.canUndo)warnings.push('独立保存会中断当前对象身份、规则继承与关联撤销。要保留这些关联，请取消并从“引用与变更”提交。')
+      if(warnings.length&&!confirm(warnings.join('\n')+'\n仍要独立保存草稿？'))return finish({ok:false,stale:true})
+      finish(r)
+    }
+  }
+  if(path==='/api/compile'&&form){
     const project=workspace(),generation=project.generation,stamp=Symbol()
     form.compileStamp=stamp
     const current=()=>form.isConnected&&dialog.open&&form.compileStamp===stamp&&
@@ -371,7 +385,9 @@ function action(name,arg){
     case 'app-step':if(live&&isFactory())return documentAction(run,arg,modal,command);return
     case 'business-designer':if(edit&&isFactory())return businessDesigner(run,modal,fail,
       (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}),name=>action(name,''));return
-    case 'case-board':case 'compose-action':case 'standard-work':if(edit&&isFactory())return (name==='case-board'?designReview:name==='compose-action'?composeAction:standardWork)(run,modal,fail,
+    case 'compose-action':if(edit&&isFactory()&&!workspace().production)return composeAction(run,modal,fail,
+      next=>emit('language-committed',next));return
+    case 'case-board':case 'standard-work':if(edit&&isFactory())return (name==='case-board'?designReview:standardWork)(run,modal,fail,
       (source,scenario)=>emit('apply',{input:{source},route:0,step:0,scenario}));return
     case 'unit-asset-save':{
       if(!edit||!isFactory()||workspace().production)return
@@ -396,7 +412,8 @@ function action(name,arg){
     case 'master-data':if(edit&&isFactory())return masterData(run,modal,
       (model,scenario)=>emit('apply',{input:{model},route:0,step:0,scenario}),arg);return
     case 'enterprise-governance':if(edit&&isFactory())return enterpriseGovernance(run,modal,fail,apply);return
-    case 'schema':return edit?schemaEditor(run,modal,apply):modal('制造元模型',schemaView(run),null,null,true)
+    case 'schema':return edit?schemaEditor(run,modal,apply,isFactory()&&!workspace().production?
+      next=>emit('language-committed',next):null):modal('制造元模型',schemaView(run),null,null,true)
     case 'new-factory':return projects(modal,fail,run,true)
     case 'project':return projects(modal,fail,run)
     case 'compare-plans':
@@ -738,7 +755,10 @@ window.studio={
   captureEdit(spec){return captureEdit(workspace(),spec)},draftData,
   historyData(target,head){
     const data=draftData(target,captureEdit(workspace(),target))
-    if(head.linkedPrior===target.source)data.inverseOf=head.source
+    if(head.linkedPrior===target.source){
+      data.inverseOf=head.source
+      data.redo=head.linkedOperation==='undo'
+    }
     return data
   },
   poll(done,afterCommand=false){

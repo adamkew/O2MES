@@ -1,12 +1,12 @@
 (library (mes factory model)
-  (export factory? factory-schema factory-unit-calls compose-units workflow-target-tail operation-unit operation-device device-dispatch-capable? operation-hooks operation-identity operation-feeds operation-selection operation-program operation-handoff charged-per feed-timing lot-labels lot-uid compile-factory read-factory factory-datum factory-name factory-version factory-binding-notices
+  (export factory? factory-schema factory-unit-calls compose-units workflow-target-tail operation-unit operation-device device-dispatch-capable? operation-hooks operation-identity operation-feeds operation-selection operation-program operation-handoff charged-per feed-timing lot-labels lot-uid compile-factory recompile-factory read-factory factory-datum factory-name factory-version factory-binding-notices
           source-entry factory-operational? factory-controlled? fulfillment-policy assurance-policy asset-certificates operation-specifications
           factory-operations factory-execution factory-apps app-components component-ref case-policy operation-control operation-kit operation-first operation-outside ops-item ops-find
           qualifications-at specifications-for factory-ontology factory-ir factory-knowledge operation-semantic asset-eligible?
           factory-lanes places place-path parts part-id part-label part-unit part-kind part-bin part-lot part-bom part-yield carrier-size separation-sites product operation-product
           stocks substitutions recipes recipe-id recipe-part recipe-ops recipe-of defaults
           operation-name operation-kind operation-machine-pool operation-worker-pool operation-setup operation-cycle operation-capacity
-          cycle-basis batch-differences shared-crew?
+          cycle-basis batch-differences shared-crew? simultaneous-crew?
           operation-batch operation-choice-policy operation-entry-source operation-release operation-visit operation-limits operation-dedications
           operation-back operation-limit operation-needs operation-consume-at operation-split-policy operation-branches operation-parallel operation-feature asset-has-pool? assets asset-id asset-pool asset-place
           asset-kind asset-calendar asset-overrides asset-of pool-kind unit-serial external-lot? require! get put row rows total)
@@ -266,6 +266,14 @@
                             (begin (hashtable-set! assigned a choices) #t)))))
               choices))
     (lambda (choices) (fill choices (make-eq-hashtable))))
+  ;; Unlike batching (one shared crew), concurrent operations must occupy
+  ;; distinct eligible resources. This says nothing about actual availability.
+  (define (simultaneous-crew? f ops)
+    (define assign! (make-matcher))
+    (define equipment (assets f))
+    (for-all (lambda (op)
+      (for-all (lambda (pool) (assign! (filter (lambda (a) (asset-eligible? op a pool)) equipment)))
+               (operation-needs op))) ops))
   (define (shared-crew? f a b)
     (define assign! (make-matcher))
     (define resources (assets f))
@@ -292,7 +300,13 @@
     (or (memp (lambda (stage) (and (equal? (get stage 'owner) (get node 'owner))
                                    (equal? (get stage 'id) target))) rest)
         (error 'factory "分支目标丢失" target)))
-  (define (compile-factory datum)
+  (define (compile-factory datum) (build-factory #f datum))
+  ;; Only the in-process compiler can provide a prior immutable program. Do
+  ;; not accept a serialized cache, a digest or a caller's invalidation list.
+  (define (recompile-factory previous datum)
+    (unless (factory? previous) (error 'factory "需要已编译的基线"))
+    (build-factory previous datum))
+  (define (build-factory previous datum)
     (define form (validate-instance factory-schema (expand-libraries datum)))
     (define named (make-source-index form))
     (define unit-at (link-units form named))
@@ -456,7 +470,20 @@
         (cddr (named 'shift (list-ref x 4)))
         (credentials-for organization (cadr x)) windows))
     ;; Keep binding diagnostics out of control, standard fingerprints and IR.
-    (define programs (map program (all 'recipe)))
+    ;; program closes over the normalized route and non-route environment.
+    ;; Inspection permission for an unchanged route depends only on its
+    ;; own part/step and the shared selectors. Always rebuild permission and
+    ;; unit indexes, and re-run *all* cross-route and feasibility checks.
+    (define (environment d) (remp (lambda (x) (and (pair? x) (eq? 'recipe (car x)))) d))
+    (define reusable
+      (and previous (equal? (environment (factory-source previous)) (environment form))
+           (let ([cache (make-hashtable string-hash string=?)])
+             (for-each (lambda (src r) (hashtable-set! cache (recipe-id r) (cons src r)))
+                       (rows 'recipe (cdddr (factory-source previous))) (factory-programs previous))
+             cache)))
+    (define programs (map (lambda (src)
+      (let ([hit (and reusable (hashtable-ref reusable (cadr src) #f))])
+        (if (and hit (equal? src (car hit))) (cdr hit) (program src)))) (all 'recipe)))
     (define equipment-list (map equipment (all 'asset)))
     ;; resources.start takes the first machine/skill slot, not an arbitrary
     ;; member of the crew. Include cross-qualified staff, but never use

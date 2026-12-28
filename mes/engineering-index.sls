@@ -3,7 +3,7 @@
 ;; Keep the executable Factory schema, normalized datum and package unchanged.
 (library (mes engineering-index)
   (export scoped-fields reference-contract step-owner model-index query-index index-nodes index-node incoming outgoing
-          index-candidates index-children node-fields id-field? node-attributes node-children index-diff)
+          index-candidates index-children node-fields id-field? node-attributes node-children index-diff dependent-paths)
   (import (chezscheme) (mes factory model) (mes engineering-query)
           (only (mes metamodel) schema-entities entity-id entity-fields entity-children schema-scoped-refs))
 
@@ -66,6 +66,18 @@
       (let ([p (get n 'path)])
         (unless (hashtable-contains? seen p) (record 'added #f p #f #f #f)))) (index-nodes after))
     (reverse changes))
+  ;; Changed children invalidate their enclosing declaration. Follow reverse
+  ;; links to a fixed point, including shared selectors; cycles are legal.
+  (define (dependent-paths g seeds)
+    (define seen (make-hashtable equal-hash equal?))
+    (let loop ([todo seeds])
+      (unless (null? todo)
+        (let ([p (car todo)])
+          (if (or (null? p) (hashtable-contains? seen p)) (loop (cdr todo))
+              (begin (hashtable-set! seen p #t)
+                (loop (append (map (lambda (link) (get link 'source)) (incoming g p))
+                              (cons (list-head p (- (length p) 1)) (cdr todo)))))))))
+    (filter (lambda (p) (hashtable-contains? seen p)) (map (lambda (n) (get n 'path)) (index-nodes g))))
   (define (model-index f) (query-index (make-engineering-query f)))
   (define (query-index q)
     (define f (query-factory q))
