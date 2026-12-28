@@ -1,0 +1,167 @@
+;; Software contract checks. These proposals are test inputs, not messages
+;; received from a plant. No HTTP listener or production database is used.
+(import (chezscheme) (swish imports) (swish mat) (mes studio) (mes model)
+        (mes protocol) (only (mes projects) field))
+
+(define (text path) (call-with-input-file path get-string-all))
+(define (with-catalog proc)
+  (define dir (path-combine (osi_get_temp_directory) (uuid->string (osi_make_uuid))))
+  (define (open) (make-studio-handler (read-model "examples/plant.scm") (text "examples/shift.scm") dir
+                   (lambda (_) (error 'aps "unexpected production call"))))
+  (mkdir dir)
+  (let ([studio (open)])
+    (dynamic-wind void
+      (lambda () (proc (lambda (path body)
+                        (parse-json (render-json (studio 'POST path (render-json body)))))
+                      (lambda () (studio) (set! studio (open)))))
+      (lambda () (studio)
+        (for-each (lambda (file) (delete-file (path-combine dir file))) (directory-list dir))
+        (delete-directory dir)))))
+(define (ok r) (unless (field r 'ok) (error 'aps (field r 'error))) r)
+(define (no r) (assert (not (field r 'ok))))
+(define (by xs k) (map (lambda (x) (field x k)) xs))
+(define (proposal project ticket revision job)
+  (json:make-object [project project] [ticket ticket] [generation 0] [title "试制接收"]
+    [aps (json:make-object [origin "test-input"] [plan "M-8"] [revision revision])]
+    [jobs (list job)] [windows '()]))
+(define (command ticket scene) (json:make-object [ticket ticket] [scene scene] [run "experiment-1"]))
+(define (order id sku unit qty recipe due)
+  (json:make-object [schedule "试制"] [id id] [part sku] [unit unit] [qty qty] [priority 5]
+    [earliest 0] [due due] [recipe recipe]))
+(define (fixture name) (parse-json (text (string-append "cases/aps/v1/" name ".json"))))
+(define (check-process name job)
+  (define readings (field job 'measurements))
+  (define (passed key)
+    (filter (lambda (m) (and (field m 'pass) (equal? (field m 'characteristic) key)
+                             (field m 'reference) (<= (field m 'lower) (field m 'value) (field m 'upper)))) readings))
+  (case (string->symbol name)
+    [(bearing) (assert (= 3 (length (passed "A-S游隙"))))]
+    [(bcm) (assert (member "rework" (by (field job 'decisions) 'action)))
+           (assert (>= (length (passed "Base软件构建号")) 4))]
+    [(harness)
+     (let loop ([pins '("J1.1" "J1.2" "J1.3" "J1.4" "J2.1" "J2.2" "J3.1" "J3.2")])
+       (unless (null? pins)
+         (for-each (lambda (pin) (assert (= 1 (length (passed (string-append "L-" (car pins) "-" pin)))))) (cdr pins))
+         (loop (cdr pins))))]
+    [(gearbox) (for-each (lambda (key) (assert (= 1 (length (passed key))))) '("温升" "振速" "声压级" "漏油" "H速比"))]))
+(define (study name request expected-step)
+  (with-catalog
+    (lambda (api restart!)
+      (define (file suffix) (text (string-append "examples/industrial/" name suffix ".scm")))
+      ;; The baseline BCM trial has no rework. Add the independent fault and
+      ;; operator inputs of factory-industrial.ms, not a prewritten disposition.
+      (define scenario
+        (if (not (equal? name "bcm")) (file "-trial")
+            (parameterize ([print-length #f] [print-level #f] [print-unicode #t])
+              (format "~s" (append (read (open-input-string (file "-trial")))
+                '((at 0 "service-image" (feedback "PCBA-Base" "读回校验" "rework" 1 35))
+                  (at 1284000 "authorize" (authorize-rework "@B5" "-" 0 "EPC" "FLASH-RETRY" "重写程序，无物料追加"))
+                  (at 1284010 "reader" (for-run "B-Base-01" "软件烧录" "prove-program" "M25" "FLASH-N" 1 "PG-RETRY" "供电" 5000 "mV"))
+                  (at 1284020 "flash" (for-run "B-Base-01" "软件烧录" "begin-work"))))))))
+      (define pid (field (ok (api "/api/projects" (json:make-object [name name] [source (file "")]
+                    [selected "full"] [cases (list (json:make-object [id "full"] [title "原始输入"] [scenario scenario]))]))) 'id))
+      (define (call op obj) (api (string-append "/api/projects/" pid "/plans/" op) obj))
+      (define baseline (fixture "baseline"))
+      (define basis (find (lambda (x) (equal? name (field x 'name))) (field baseline 'cases)))
+      (define input (json:extend-object (fixture name) [project pid] [ticket "P"]))
+      (define query (json:make-object [ticket "P"] [run "experiment-1"]))
+      (define receipt (ok (call "save" input)))
+      (define trial (ok (call "exercise" (command "P" "full"))))
+      (define result (car (field trial 'results)))
+      (define job (field result 'job))
+      (define flow (field job 'fulfillment))
+      (assert (equal? (render-json request) (render-json (car (field input 'jobs)))))
+      (assert (equal? (field basis 'recipe) (field request 'recipe)))
+      (assert (equal? (field basis 'step) expected-step))
+      (assert (equal? (field basis 'model) (field (field trial 'manifest) 'model)))
+      (for-each (lambda (k) (assert (equal? (field (field baseline 'contract) k) (field (field trial 'manifest) k))))
+                '(metamodel compiler rules runtime))
+      (assert (zero? (field receipt 'pending)))
+      (assert (equal? "isolated-fulfillment" (field trial 'kind)))
+      (assert (equal? (render-json input) (render-json (field trial 'input))))
+      (assert (equal? (field request 'id) (field job 'id)))
+      (assert (equal? (field request 'due) (field job 'due)))
+      (assert (equal? (map car (by (field result 'milestones) 'event))
+                      '("job-scheduled" "job-authorized" "job-released" "job-reconciled")))
+      (assert (member expected-step (by (field job 'resource_actuals) 'step)))
+      (assert (member "consumed" (by (field job 'material_actuals) 'action)))
+      (assert (pair? (field job 'measurements)))
+      (assert (pair? (field flow 'incoming)))
+      (assert (pair? (field flow 'balances)))
+      (assert (for-all zero? (by (field flow 'balances) 'difference)))
+      (assert (= (field request 'qty) (field result 'received) (apply + (by (field flow 'receipts) 'qty))))
+      (assert (field result 'closed))
+      (assert (equal? '("CLOSE") (by (field flow 'reconciliations) 'reference)))
+      (check-process name job)
+      ;; Base gearbox has four controlled handovers, not the separate
+      ;; outside-process extension exercised in factory-relations.ms.
+      (when (equal? name "gearbox")
+        (let* ([checks (apply append (map (lambda (x) (json:ref x 'wip_checks '())) (field job 'resource_actuals)))]
+               [receipts (filter (lambda (x) (equal? (field x 'phase) "received")) checks)])
+          (assert (= 4 (length receipts)))
+          (assert (member "RMA-G2-FURNACE7" (by receipts 'reference)))))
+      (no (call "exercise" (command "P" "full")))
+      (restart!)
+      (assert (equal? (render-json trial) (render-json (ok (call "evidence" query)))))
+      (no (api "/api/projects/factory/plans/evidence" query))
+      (mat:add-annotation! (json:make-object [factory name] [aps (field input 'aps)] [manifest (field trial 'manifest)]
+        [step expected-step] [events (field trial 'seq)]
+        [dispatches (length (field job 'resource_actuals))] [measurements (length (field job 'measurements))]
+        [received (field result 'received)] [closed (field result 'closed)])))))
+
+;; Different delivery limits from the case inputs ensure that the external
+;; proposal, not a previously evaluated project scenario, drove the run.
+(mat aps-bearing (studio) (study "bearing" (order "A-S-01" "A-S" "套" 3 "A-S-R1" 86400001) "径向游隙"))
+(mat aps-controller (studio) (study "bcm" (order "B-Base-01" "B-Base" "台" 4 "B-Base-R1" 28800001) "软件烧录"))
+(mat aps-harness (studio) (study "harness" (order "C-L-01" "C-L" "束" 1 "C-L-R1" 28800001) "针脚矩阵"))
+(mat aps-gearbox (studio) (study "gearbox" (order "D-H-01" "D-H" "台" 1 "D-H-R1" 28800001) "负载试验"))
+
+(mat aps-receipt-without-reconciliation (studio)
+  (with-catalog
+    (lambda (api restart!)
+      (define inputs (call-with-input-file "examples/industrial/bearing-trial.scm" read))
+      ;; Keep every warehouse receipt, withhold the separate reviewer's command.
+      (define scenario (parameterize ([print-length #f] [print-level #f] [print-unicode #t])
+                         (format "~s" (cons 'scenario (filter (lambda (e) (not (eq? 'reconcile-job (car (cadddr e))))) (cdr inputs))))))
+      (define pid (field (ok (api "/api/projects" (json:make-object [name "未复核"]
+                    [source (text "examples/industrial/bearing.scm")] [selected "open"]
+                    [cases (list (json:make-object [id "open"] [title "仅实收"] [scenario scenario]))]))) 'id))
+      (define (call op obj) (api (string-append "/api/projects/" pid "/plans/" op) obj))
+      (define (sample ticket) (json:extend-object (fixture "bearing") [project pid] [ticket ticket]))
+      (define pending (sample "pending"))
+      (define saved (ok (call "save" (sample "P"))))
+      (define result (car (field (ok (call "exercise" (command "P" "open"))) 'results)))
+      (assert (= 3 (field result 'received)))
+      (assert (not (field result 'closed)))
+      (assert (null? (field (field (field result 'job) 'fulfillment) 'reconciliations)))
+      (json:set! (field pending 'aps) 'revision "02")
+      (json:set! (car (field pending 'jobs)) 'recipe "A-S-R99")
+      (assert (= 1 (field (ok (call "save" pending)) 'pending)))
+      (no (call "exercise" (json:extend-object (command "pending" "open") [run "wrong-route"])))
+      (assert (null? (field (ok (call "exercises" (json:make-object [ticket "pending"]))) 'runs)))
+      (ok (api (string-append "/api/projects/" pid "/rename") (json:make-object [name "下一代"] [expected 0])))
+      (no (call "exercise" (json:extend-object (command "P" "open") [run "wrong-generation"])))
+      (assert (equal? (render-json saved) (render-json (ok (call "read" (json:make-object [ticket "P"]))))))
+      (assert (equal? '("experiment-1") (by (field (ok (call "exercises" (json:make-object [ticket "P"]))) 'runs) 'run))))))
+
+(mat aps-revisions-and-refusals (studio)
+  (with-catalog
+    (lambda (api restart!)
+      (define (call op obj) (api (string-append "/api/projects/closed-loop/plans/" op) obj))
+      (define (plan ticket rev n)
+        (proposal "closed-loop" ticket rev (json:extend-object (order "J" "BUSH" "件" n "A" 100000) [schedule "ERP"])))
+      (define (exercise ticket) (call "exercise" (command ticket "closed-loop-trial")))
+      (define query (json:make-object [ticket "a"]))
+      (ok (call "save" (plan "a" "01" 2)))
+      (let ([repeat (ok (call "save" (plan "b" "01" 2)))])
+        (assert (field repeat 'duplicate)) (assert (equal? "a" (field (field repeat 'input) 'ticket))))
+      (no (call "save" (plan "c" "01" 3)))
+      (no (call "read" (json:make-object [ticket "c"])))
+      (ok (call "save" (plan "d" "02" 3)))
+      (no (exercise "d"))
+      (no (call "exercise" (json:extend-object (command "a" "closed-loop-trial") [jobs '()])))
+      (no (call "exercise" (command "a" "missing")))
+      (assert (null? (field (ok (call "exercises" query)) 'runs)))
+      (ok (exercise "a"))
+      (assert (= 1 (length (field (ok (call "exercises" query)) 'runs))))
+      (assert (null? (field (ok (call "exercises" (json:make-object [ticket "d"]))) 'runs))))))

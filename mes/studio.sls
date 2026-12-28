@@ -5,7 +5,7 @@
           (only (swish io) path-combine)
           (mes derivation) (mes governance) (mes enterprise) (mes space-library) (mes unit-library) (mes metamodel) (mes representation) (mes protocol)
           (only (mes shadow run) shadow-catalog) (mes calendar) (mes projects) (mes workbench) (mes production)
-          (mes shadow evidence) (mes shadow experiment)
+          (mes shadow evidence) (mes shadow experiment) (mes planning) (mes plan-flow) (mes studio-language) (mes engineering-evidence)
           (only (mes factory model) factory-schema factory? factory-binding-notices)
           (mes factory standard-work) (mes studio-diagnostics)
           (only (mes factory service) factory-study))
@@ -153,6 +153,8 @@
     (define (dispatch method path body project)
       (define id (field project 'id))
       (define family (field project 'family))
+      (define factory-editor? (and (not production?) (equal? family "factory")))
+      (define planning? factory-editor?)
       (define (read-input obj key) (require-family project (project-model (field obj key))))
       (define (control msg)
         (writer
@@ -192,6 +194,7 @@
           [(GET)
            (cond
              [(equal? path "/api/workspace") (workspace)]
+             [(and planning? (equal? path "/api/plans")) (plan-list index project)]
              [(and (not production?) (equal? family "factory") (equal? path "/api/space-templates"))
               (space-catalog index project)]
              [(and (not production?) (equal? family "factory") (equal? path "/api/unit-assets"))
@@ -216,6 +219,16 @@
              [else (json-error "unknown API")])]
           [(POST)
            (cond
+             [(and factory-editor? (equal? path "/api/language"))
+              (language-request index project (parse-json body) control)]
+             [(and planning? (equal? path "/api/plans/read"))
+              (plan-load index project (field (parse-json body) 'ticket))]
+             [(and planning? (equal? path "/api/plans/review")) (plan-review project (parse-json body))]
+             [(and planning? (equal? path "/api/plans/save")) (plan-save! index project (parse-json body))]
+             [(and planning? (equal? path "/api/plans/trial")) (plan-trial project (parse-json body))]
+             [(and planning? (equal? path "/api/plans/exercise")) (exercise-plan! index project (parse-json body))]
+             [(and planning? (equal? path "/api/plans/exercises")) (plan-exercises index project (parse-json body))]
+             [(and planning? (equal? path "/api/plans/evidence")) (exercise-evidence index project (parse-json body))]
              [(and (not production?) (equal? path "/api/shadow"))
               (shadow-evidence (or (getenv "O2MES_SHADOW_DIR") ".runtime/shadow") (parse-json body))]
              [(and (not production?) (equal? path "/api/validation"))
@@ -268,7 +281,9 @@
                      [report (field check 'candidate)])
                 (when (hashtable-contains? obj 'target) (error 'studio "发布不接受回滚目标"))
                 (when (field report 'publishable)
-                  (release-evidence! index project obj model control report))
+                  (release-evidence! index project obj model control report)
+                  (when (and factory-editor? (hashtable-contains? obj 'draftGeneration))
+                    (bind-engineering! index project obj model report)))
                 (deployment obj (list 'publish (field obj 'expected) model script (field obj 'note) report) model))]
              [(equal? path "/api/rollback")
               (let* ([obj (parse-json body)] [m (release-input obj)]
@@ -284,7 +299,7 @@
           [else (json-error "unsupported method")]))
     (init-projects! index m scenario)
     (init-gates! index)
-    (unless production? (init-space-library! index) (init-unit-library! index))
+    (unless production? (init-space-library! index) (init-unit-library! index) (init-planning! index) (init-plan-flow! index))
     (when production?
       (let ([rows (transaction index
                     (execute "CREATE TABLE IF NOT EXISTS commissions(
